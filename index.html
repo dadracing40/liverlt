@@ -905,12 +905,12 @@ const LIGA = {
     // Adres bazy Firebase NIE jest w tym pliku. Strona wczytuje go z pliku podanego niżej (leży na serwerze obok strony),
     // np. dane/baza.json o treści: { "adres": "https://twoja-baza-default-rtdb.europe-west1.firebasedatabase.app" }
     plik: "dane/baza.json",
-    adres: "https://live-rlt-aed3d-default-rtdb.europe-west1.firebasedatabase.app/"                       // zostaw puste (adres jest w pliku powyżej)
+    adres: ""                       // zostaw puste (adres jest w pliku powyżej)
   },
   admin: {
     // Panel admina (#/admin): logowanie e-mailem (loginem) i hasłem.
     // Klucza API nie ma w tym pliku: wpisujesz go raz w polu logowania i przeglądarka zapamiętuje go tylko na tym urządzeniu.
-    apiKey: "AIzaSyCDS5bEsfii-5k54qQALv4fb8_GPKFeI-g",
+    apiKey: "",
     domena: ""                      // opcjonalnie: domena dopisywana do loginu bez @ (np. "gmail.com")
   },
   // wartości startowe, zanim dane przyjdą z bazy (nie wpisuj tu danych ligi)
@@ -1419,21 +1419,26 @@ async function loadRLT(manual){
     renderRLT(); if(manual) toast('Otwórz stronę z serwera, aby pobrać dane'); return; }
   loading=true; const bl=[], p={sezon:null,rundy:{}};
   try{
-    if(RLT.sezon){ try{p.sezon=await getJSON(RLT.sezon);}catch(e){bl.push(errMsg(e,RLT.sezon));} }
+    let brak=false;
+    if(RLT.sezon){ try{p.sezon=await getJSON(RLT.sezon);}catch(e){ if(e&&e.http===404) brak=true; else bl.push(errMsg(e,RLT.sezon)); } }
     if(RLT.rundy){
       let n=p.sezon&&p.sezon.season&&p.sezon.season.completedRounds;
       if(n==null&&p.sezon&&p.sezon.seasonStatistics) n=Math.max(0,...(p.sezon.seasonStatistics.driverStandings||[]).flatMap(d=>(d.events||[]).map(e=>Number(e.roundNumber)||0)));
       if(n==null) n=D.kalendarz.length;
-      const jobs=[]; for(let r=1;r<=n;r++){const u=RLT.rundy.replace('{n}',r).replace('{nn}',pad(r)); jobs.push(getJSON(u).then(j=>{if(detect(j)==='runda')p.rundy[r]=j;}).catch(e=>{if(!(e&&e.http===404))bl.push(errMsg(e,u));}));}
+      /* bez pliku sezonu najpierw sprawdzamy rundę 1: gdy jej nie ma, nie pytamy serwera o kolejne */
+      if(!p.sezon&&n>0){ const u=RLT.rundy.replace('{n}',1).replace('{nn}',pad(1));
+        try{ const j=await getJSON(u); if(detect(j)==='runda') p.rundy[1]=j; }catch(e){ if(e&&e.http===404) n=0; else bl.push(errMsg(e,u)); } }
+      const jobs=[]; for(let r=(!p.sezon&&p.rundy[1]?2:1);r<=n;r++){const u=RLT.rundy.replace('{n}',r).replace('{nn}',pad(r)); jobs.push(getJSON(u).then(j=>{if(detect(j)==='runda')p.rundy[r]=j;}).catch(e=>{if(!(e&&e.http===404))bl.push(errMsg(e,u));}));}
       await Promise.all(jobs);
     }
+    RS.brak=brak&&!Object.keys(p.rundy).length;
     if(p.sezon||Object.keys(p.rundy).length){
       const pp=prune(p), sig=JSON.stringify(pp), same=sig===lastSig;
       if(same||applyAll(p)){RS.zrodlo='Racing League Tools';RS.czas=new Date();lastSig=sig;if(!same)lsSet(LS_CACHE,{t:Date.now(),...pp});}
       else bl.push('Pobrane dane nie pasują do formatu eksportu Racing League Tools.');
       const chg=!same||String(bl)!==String(RS.bledy); RS.bledy=bl; if(chg&&!same) refresh(); else renderRLT();
     } else { RS.bledy=bl; renderRLT(); }
-    if(manual) toast(bl.length?'Nie udało się pobrać wszystkich danych':'Dane z RLT odświeżone');
+    if(manual) toast(bl.length?'Nie udało się pobrać wszystkich danych':RS.brak?'Na serwerze nie ma plików z RLT':'Dane z RLT odświeżone');
   } finally { loading=false; }
 }
 function refresh(){
@@ -1485,6 +1490,7 @@ function renderRLT(){
    <div><dt>Pliki rund</dt><dd class="mono">${esc(RLT.rundy||'nie ustawiono')}</dd></div>
    <div><dt>Odświeżanie</dt><dd>${RLT.odswiezanie>0?`co ${RLT.odswiezanie} min`:'przy otwarciu strony'}</dd></div></dl>
    ${DEMO?`<p class="mu sm">W podglądzie z przykładowymi danymi strona nie pobiera danych z RLT.</p>`:''}
+   ${RS.brak&&!RS.zrodlo&&!DEMO?`<p class="mu sm">Na serwerze nie ma pliku <code>${esc(RLT.sezon)}</code> z Racing League Tools. To nieobowiązkowe: wyniki możesz wpisywać w panelu admina (zakładka „Wyniki”). Jeśli chcesz, żeby strona sama brała wyniki z RLT, wyeksportuj w RLT statystyki sezonu (Season Statistics, JSON) i wgraj ten plik na serwer jako <code>${esc(RLT.sezon)}</code>.</p>`:''}
    ${RS.bledy.length?`<div class="errs" role="status">${RS.bledy.map(b=>`<span>${esc(b)}</span>`).join('')}</div>`:''}
    ${DEMO?'':`<div class="row"><button type="button" class="btn2 btn-sm" id="rltReload">${ico('clock')} Odśwież teraz</button></div>`}`;
   $('#rltLocal').innerHTML=IMP?`<div class="files"><p class="lbl">Wczytane pliki</p>${(IMP.pliki||[]).map(f=>`<span>${ico('check')}${esc(f)}</span>`).join('')}</div>
@@ -1732,7 +1738,14 @@ const dbProject=()=>{const m=/^https:\/\/([a-z0-9-]+)-default-rtdb\./i.exec(dbBa
 const ACFG=LIGA.admin||{};
 const akey=()=>{const k=String(ACFG.apiKey||'').trim(); if(k) return k; try{return localStorage.getItem(lsKey())||'';}catch(_){return '';}};
 const ADM={email:'',tok:null,exp:0,ref:null,err:'',tab:'txt',round:null,edit:null};
-try{ADM.ref=sessionStorage.getItem('drl-adm-ref')||null;ADM.email=sessionStorage.getItem('drl-adm-who')||'';}catch(_){}
+ADM.rem=true;
+try{ const l=localStorage.getItem('drl-adm-ref');
+  if(l){ADM.ref=l;ADM.email=localStorage.getItem('drl-adm-who')||'';}
+  else {ADM.ref=sessionStorage.getItem('drl-adm-ref')||null;ADM.email=sessionStorage.getItem('drl-adm-who')||''; if(ADM.ref) ADM.rem=false;}
+  ADM.lgn=localStorage.getItem('drl-adm-mail')||''; }catch(_){}
+/* „Zapamiętaj mnie”: sesja w localStorage (zostaje po zamknięciu przeglądarki), inaczej w sessionStorage */
+function admKeep(){ try{ const a=ADM.rem?localStorage:sessionStorage, b=ADM.rem?sessionStorage:localStorage;
+  if(ADM.ref){a.setItem('drl-adm-ref',ADM.ref);a.setItem('drl-adm-who',ADM.email);} b.removeItem('drl-adm-ref');b.removeItem('drl-adm-who'); }catch(_){} }
 const CFG={ready:false,err:'',src:''}, LS_DB='drl-adm-db';
 async function loadCfg(){
   const L=LIGA.live||(LIGA.live={}), f=String(L.plik||'').trim();
@@ -1788,9 +1801,9 @@ async function admToken(){
   const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(akey()),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(ADM.ref)});
   if(!r.ok){admOut();return null;}
   const j=await r.json(); ADM.tok=j.id_token; ADM.ref=j.refresh_token; ADM.exp=Date.now()+Number(j.expires_in)*1000;
-  try{sessionStorage.setItem('drl-adm-ref',ADM.ref);}catch(_){} return ADM.tok;
+  admKeep(); return ADM.tok;
 }
-function admOut(){ADM.email='';ADM.tok=null;ADM.ref=null;ADM.exp=0;try{sessionStorage.removeItem('drl-adm-ref');sessionStorage.removeItem('drl-adm-who');}catch(_){}}
+function admOut(){ADM.email='';ADM.tok=null;ADM.ref=null;ADM.exp=0;ADM.chk=false;try{['drl-adm-ref','drl-adm-who'].forEach(k=>{sessionStorage.removeItem(k);localStorage.removeItem(k);});}catch(_){}}
 async function admLogin(login,pw,key){
   login=String(login||'').trim();
   if(!login||!pw) throw new Error('Wpisz adres e-mail i hasło.');
@@ -1807,7 +1820,7 @@ async function admLogin(login,pw,key){
   const pid=dbProject(); let aud=''; try{aud=JSON.parse(atob(String(j.idToken).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aud||'';}catch(_){}
   if(pid&&aud&&aud!==pid){ try{localStorage.removeItem(lsKey());}catch(_){} throw new Error(`Ten klucz API jest z projektu „${aud}”, a strona używa bazy z projektu „${pid}”. Wpisz klucz z projektu ${pid} (Ustawienia projektu → Ogólne).`); }
   ADM.tok=j.idToken; ADM.ref=j.refreshToken; ADM.exp=Date.now()+Number(j.expiresIn)*1000; ADM.email=login.toLowerCase();
-  try{sessionStorage.setItem('drl-adm-ref',ADM.ref);sessionStorage.setItem('drl-adm-who',ADM.email);}catch(_){}
+  admKeep(); try{ if(ADM.rem) localStorage.setItem('drl-adm-mail',ADM.email); else localStorage.removeItem('drl-adm-mail'); }catch(_){}
 }
 async function admSave(next){
   const t=await admToken(); if(!t) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
@@ -1888,8 +1901,10 @@ ${askDb?`<p class="mu sm" style="margin-bottom:4px">${CFG.src==='local'?`Adres b
 <div class="field" style="margin-top:12px"><label for="a_login">Adres e-mail</label><input id="a_login" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="np. jan.kowalski@gmail.com" value="${esc(ADM.lgn||'')}"></div>
 <div class="field" style="margin-top:12px"><label for="a_pw">Hasło</label><input id="a_pw" type="password" autocomplete="current-password"></div>
 ${askKey?`<div class="field" style="margin-top:12px"><label for="a_key">Klucz API Firebase</label><input id="a_key" type="text" autocomplete="off" spellcheck="false" placeholder="AIza…" value="${esc(ADM.kt||'')}"><span class="mu sm" style="display:block;margin-top:6px">Podajesz go tylko za pierwszym razem na tym urządzeniu. Firebase → ⚙ Ustawienia projektu → Ogólne → Klucz Web API. Nie ma go w pliku strony.</span></div>`:''}
-<div class="row" style="gap:16px;align-items:center;margin-top:4px"><button type="button" class="btn btn-sm" data-a="login">Zaloguj</button>${askKey?'':`<button type="button" class="btn2 btn-sm" data-a="chgKey" style="margin-top:20px">Zmień klucz API</button>`}</div></div>`;
+<label class="check" style="margin-top:16px;font-size:14px"><input type="checkbox" id="a_rem" ${ADM.rem?'checked':''}> Zapamiętaj mnie na tym urządzeniu</label>
+<button type="button" class="btn btn-sm" data-a="login" style="margin-top:20px">Zaloguj</button></div>`;
     return;}
+  if(ADM.ref&&!ADM.tok&&!ADM.chk){ ADM.chk=true; admToken().then(t=>{ if(!t){ ADM.err='Sesja wygasła. Zaloguj się ponownie.'; renderAdmin(); } }).catch(()=>{}); }
   const T=[['txt','Teksty'],['news','Aktualności'],['drv','Kierowcy'],['team','Zespoły'],['cal','Kalendarz'],['res','Wyniki'],['set','Ustawienia'],['raw','JSON']];
   const noData=OVL&&!(OV&&OV.liga&&typeof OV.liga==='object'&&Object.keys(OV.liga).length);
   const mig=noData?`<div class="card adm-card" style="border-color:var(--ac)"><h2 class="tw h3">Wgraj dane ligi do bazy</h2><p class="mu sm" style="margin-bottom:12px">W bazie Firebase nie ma jeszcze danych ligi (kalendarz, zespoły, aktualności, ustawienia). Wybierz plik <b>liga.json</b>, a strona przeniesie je do bazy. Trzeba to zrobić tylko raz.</p><label class="btn btn-sm" style="cursor:pointer;margin-top:0">Wybierz liga.json<input type="file" id="a_imp" accept=".json,application/json" class="sr"></label></div>`:'';
@@ -1916,11 +1931,10 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(
 async function admClick(a,k){
   if(a==='tab'){ADM.tab=k;ADM.edit=null;renderAdmin();return;}
   if(a==='logout'){admOut();ADM.err='';renderAdmin();return;}
-  if(a==='chgKey'){ ADM.showKey=true; ADM.lgn=iv('a_login'); const d0=document.getElementById('a_db'); if(d0) ADM.dbt=d0.value; renderAdmin(); const f=document.getElementById('a_key'); if(f) f.focus(); return; }
   if(a==='dlCfg'){ const b=new Blob([JSON.stringify({adres:dbBase()},null,2)+'\n'],{type:'application/json'}), u=URL.createObjectURL(b), l=document.createElement('a');
     l.href=u; l.download='baza.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),1000); return; }
   if(a==='login'){ const kk=document.getElementById('a_key'), typed=kk?kk.value.replace(/["'`\s]/g,''):'', di=document.getElementById('a_db');
-    ADM.lgn=iv('a_login'); ADM.kt=typed; if(di) ADM.dbt=di.value;
+    ADM.lgn=iv('a_login'); ADM.kt=typed; if(di) ADM.dbt=di.value; const rm=document.getElementById('a_rem'); ADM.rem=!rm||rm.checked;
     const L=LIGA.live||(LIGA.live={}), oldDb=L.adres; let newDb=false;
     try{
       if(di){ const u=di.value.trim().replace(/[?#].*$/,'').replace(/\/+$/,'').replace(/\/(live|strona)(\.json)?$/,'');
@@ -2180,7 +2194,7 @@ compute(); bind(); renderStart(); renderRules(); renderJoin(); initForm(); initD
 txCheck(); txApply(); bind(); txBuild(); txUI();
 setInterval(tick,1000);
 loadRLT();
-loadCfg().then(()=>{ initLive(); renderRLT(); renderAdmin(); return loadOV(); }).finally(()=>{ document.documentElement.classList.remove('wait'); renderAdmin(); });
+loadCfg().then(()=>{ initLive(); renderRLT(); renderAdmin(); return loadOV(); }).finally(()=>{ document.documentElement.classList.remove('wait'); renderAdmin(); if(!lastSig&&RLT.rundy&&D.kalendarz.length) loadRLT(); });
 setInterval(()=>{if(!document.hidden) loadOV();},60000);
 if(RLT.odswiezanie>0&&!DEMO) setInterval(()=>{if(!document.hidden) loadRLT();},RLT.odswiezanie*60000);
 
