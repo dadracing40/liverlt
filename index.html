@@ -905,12 +905,12 @@ const LIGA = {
     // Adres bazy Firebase NIE jest w tym pliku. Strona wczytuje go z pliku podanego niżej (leży na serwerze obok strony),
     // np. dane/baza.json o treści: { "adres": "https://twoja-baza-default-rtdb.europe-west1.firebasedatabase.app" }
     plik: "dane/baza.json",
-    adres: ""                       // zostaw puste (adres jest w pliku powyżej)
+    adres: "https://live-rlt-aed3d-default-rtdb.europe-west1.firebasedatabase.app/"                       // zostaw puste (adres jest w pliku powyżej)
   },
   admin: {
     // Panel admina (#/admin): logowanie e-mailem (loginem) i hasłem.
     // Klucza API nie ma w tym pliku: wpisujesz go raz w polu logowania i przeglądarka zapamiętuje go tylko na tym urządzeniu.
-    apiKey: "",
+    apiKey: "AIzaSyCDS5bEsfii-5k54qQALv4fb8_GPKFeI-g",
     domena: ""                      // opcjonalnie: domena dopisywana do loginu bez @ (np. "gmail.com")
   },
   // wartości startowe, zanim dane przyjdą z bazy (nie wpisuj tu danych ligi)
@@ -1763,6 +1763,12 @@ async function loadCfg(){
   }
   CFG.ready=true;
 }
+async function findDb(pid){
+  if(!/^[a-z0-9-]+$/.test(pid||'')) return null;
+  const c=['europe-west1.firebasedatabase.app','firebaseio.com','asia-southeast1.firebasedatabase.app'].map(h=>`https://${pid}-default-rtdb.${h}`).concat(`https://${pid}.firebaseio.com`);
+  for(const u of c){ try{ const r=await fetch(u+'/strona.json?shallow=true',{cache:'no-store'}); if(r.ok||r.status===401) return u; }catch(_){} }
+  return null;
+}
 function dbBase(){ const u=String((LIGA.live&&LIGA.live.adres)||'').trim().replace(/\/+$/,'').replace(/\/live(\.json)?$/,''); return /firebasedatabase\.app|firebaseio\.com/i.test(u)?u:null; }
 const cp=o=>JSON.parse(JSON.stringify(o));
 let OVB={ref:null,snap:null};
@@ -1817,7 +1823,8 @@ async function admLogin(login,pw,key){
     if(/USER_DISABLED/i.test(m)) throw new Error('To konto jest zablokowane.');
     if(/API.?KEY/i.test(m)){ try{localStorage.removeItem(lsKey());}catch(_){} throw new Error('Nieprawidłowy klucz API Firebase. Wpisz go ponownie.'); }
     throw new Error('Nie udało się zalogować'+(m?': '+m:'')+'. Sprawdź klucz API i czy w Firebase włączono logowanie e-mail/hasło.');}
-  const pid=dbProject(); let aud=''; try{aud=JSON.parse(atob(String(j.idToken).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aud||'';}catch(_){}
+  const pid=(CFG.src==='plik'||CFG.src==='html')?dbProject():''; let aud=''; try{aud=JSON.parse(atob(String(j.idToken).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aud||'';}catch(_){}
+  ADM.aud=aud;
   if(pid&&aud&&aud!==pid){ try{localStorage.removeItem(lsKey());}catch(_){} throw new Error(`Ten klucz API jest z projektu „${aud}”, a strona używa bazy z projektu „${pid}”. Wpisz klucz z projektu ${pid} (Ustawienia projektu → Ogólne).`); }
   ADM.tok=j.idToken; ADM.ref=j.refreshToken; ADM.exp=Date.now()+Number(j.expiresIn)*1000; ADM.email=login.toLowerCase();
   admKeep(); try{ if(ADM.rem) localStorage.setItem('drl-adm-mail',ADM.email); else localStorage.removeItem('drl-adm-mail'); }catch(_){}
@@ -1893,11 +1900,8 @@ function renderAdmin(){
   if(!CFG.ready){v.innerHTML=empty('shield','Wczytywanie…','Strona wczytuje ustawienia bazy.');return;}
   const err=ADM.err?`<div class="errs" role="status" style="margin-bottom:20px"><span>${esc(ADM.err)}</span></div>`:'';
   if(!dbBase()||(!ADM.ref&&!ADM.tok)){
-    const askDb=CFG.src!=='plik'&&CFG.src!=='html', askKey=!akey()||ADM.showKey||!dbBase();
-    const f=(LIGA.live&&LIGA.live.plik)||'dane/baza.json';
-    v.innerHTML=`${err}<div class="card adm-card" style="max-width:520px"><h2 class="tw h3">${askDb&&!dbBase()?'Pierwsze logowanie':'Logowanie'}</h2>
-${askDb?`<p class="mu sm" style="margin-bottom:4px">${CFG.src==='local'?`Adres bazy jest zapisany w tej przeglądarce (na serwerze nie ma pliku ${esc(f)}).`:`Na serwerze nie ma jeszcze pliku ${esc(f)}, więc wpisz adres bazy. Zapisze się tylko w tej przeglądarce.`}</p>
-<div class="field" style="margin-top:12px"><label for="a_db">Adres bazy Firebase</label><input id="a_db" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…-default-rtdb.europe-west1.firebasedatabase.app" value="${esc(ADM.dbt!=null?ADM.dbt:(dbBase()||''))}"><span class="mu sm" style="display:block;margin-top:6px">Firebase → Realtime Database → Dane: adres na górze, nad drzewem danych.</span></div>`:''}
+    const askKey=!akey()||!dbBase();
+    v.innerHTML=`${err}<div class="card adm-card" style="max-width:520px"><h2 class="tw h3">${askKey?'Pierwsze logowanie':'Logowanie'}</h2>
 <div class="field" style="margin-top:12px"><label for="a_login">Adres e-mail</label><input id="a_login" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="np. jan.kowalski@gmail.com" value="${esc(ADM.lgn||'')}"></div>
 <div class="field" style="margin-top:12px"><label for="a_pw">Hasło</label><input id="a_pw" type="password" autocomplete="current-password"></div>
 ${askKey?`<div class="field" style="margin-top:12px"><label for="a_key">Klucz API Firebase</label><input id="a_key" type="text" autocomplete="off" spellcheck="false" placeholder="AIza…" value="${esc(ADM.kt||'')}"><span class="mu sm" style="display:block;margin-top:6px">Podajesz go tylko za pierwszym razem na tym urządzeniu. Firebase → ⚙ Ustawienia projektu → Ogólne → Klucz Web API. Nie ma go w pliku strony.</span></div>`:''}
@@ -1913,8 +1917,7 @@ ${askKey?`<div class="field" style="margin-top:12px"><label for="a_key">Klucz AP
   txUI();
 }
 document.addEventListener('keydown',e=>{ if(e.key!=='Enter'||!e.target) return;
-  if(e.target.id==='a_db'){e.preventDefault();const p=document.getElementById('a_login'); if(p) p.focus();}
-  else if(e.target.id==='a_login'){e.preventDefault();const p=document.getElementById('a_pw'); if(p) p.focus();}
+  if(e.target.id==='a_login'){e.preventDefault();const p=document.getElementById('a_pw'); if(p) p.focus();}
   else if(e.target.id==='a_pw'||e.target.id==='a_key'){e.preventDefault();admClick('login');} });
 document.addEventListener('change',e=>{ if(e.target&&e.target.id==='a_rsel'){ADM.round=e.target.value;renderAdmin();} });
 document.addEventListener('change',async e=>{ const t=e.target; if(!t||(t.id!=='a_imp'&&t.id!=='a_imp2')||!t.files||!t.files[0]) return;
@@ -1933,22 +1936,23 @@ async function admClick(a,k){
   if(a==='logout'){admOut();ADM.err='';renderAdmin();return;}
   if(a==='dlCfg'){ const b=new Blob([JSON.stringify({adres:dbBase()},null,2)+'\n'],{type:'application/json'}), u=URL.createObjectURL(b), l=document.createElement('a');
     l.href=u; l.download='baza.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),1000); return; }
-  if(a==='login'){ const kk=document.getElementById('a_key'), typed=kk?kk.value.replace(/["'`\s]/g,''):'', di=document.getElementById('a_db');
-    ADM.lgn=iv('a_login'); ADM.kt=typed; if(di) ADM.dbt=di.value; const rm=document.getElementById('a_rem'); ADM.rem=!rm||rm.checked;
-    const L=LIGA.live||(LIGA.live={}), oldDb=L.adres; let newDb=false;
+  if(a==='login'){ const kk=document.getElementById('a_key'), typed=kk?kk.value.replace(/["'`\s]/g,''):'';
+    ADM.lgn=iv('a_login'); ADM.kt=typed; const rm=document.getElementById('a_rem'); ADM.rem=!rm||rm.checked;
+    const L=LIGA.live||(LIGA.live={}), oldDb=L.adres, fixed=CFG.src==='plik'||CFG.src==='html'; let newDb=false;
     try{
-      if(di){ const u=di.value.trim().replace(/[?#].*$/,'').replace(/\/+$/,'').replace(/\/(live|strona)(\.json)?$/,'');
-        if(!u) throw new Error('Wpisz adres bazy Firebase.');
-        if(!/^https:\/\/[a-z0-9.-]+\.(firebasedatabase\.app|firebaseio\.com)$/i.test(u)) throw new Error('To nie wygląda na adres bazy. Skopiuj go z Firebase → Realtime Database → Dane (zaczyna się od https:// i kończy na firebasedatabase.app).');
-        if(u!==dbBase()){ L.adres=u; newDb=true; } }
       if(typed&&!/^AIza[0-9A-Za-z_-]{35}$/.test(typed)) throw new Error(/^AIza/.test(typed)
         ?`Klucz ma ${typed.length} ${pl(typed.length,'znak','znaki','znaków')}, a powinien mieć 39. Skopiuj go jeszcze raz: Ustawienia projektu → Ogólne → Twoje aplikacje → Konfiguracja → apiKey.`
         :'To nie jest klucz Web API. Klucz zaczyna się od „AIza” i ma 39 znaków (Ustawienia projektu → Ogólne).');
       await admLogin(ADM.lgn,document.getElementById('a_pw').value,typed||akey());
+      if(!fixed&&ADM.aud&&(!dbBase()||dbProject()!==ADM.aud)){
+        /* na serwerze nie ma pliku z adresem bazy: strona sama znajduje bazę projektu, z którego jest klucz */
+        const u=await findDb(ADM.aud);
+        if(!u) throw new Error(`E-mail, hasło i klucz są poprawne, ale w projekcie „${ADM.aud}” nie ma bazy Realtime Database. Sprawdź, czy klucz API jest z tego projektu Firebase, w którym masz bazę.`);
+        L.adres=u; newDb=true; }
       if(typed){try{localStorage.setItem(lsKey(),typed);}catch(_){}}
-      ADM.err=''; ADM.kt=''; ADM.showKey=false; ADM.dbt=null;
-      if(di){ lsSet(LS_DB,dbBase()); if(newDb||CFG.src!=='local'){ location.reload(); return; } } }
-    catch(x){ADM.err=x.message; if(newDb) L.adres=oldDb;} renderAdmin(); return; }
+      ADM.err=''; ADM.kt='';
+      if(!fixed){ lsSet(LS_DB,dbBase()); if(newDb){ admKeep(); location.reload(); return; } } }
+    catch(x){ADM.err=x.message; if(newDb) L.adres=oldDb; admOut();} renderAdmin(); return; }
   if(a==='editDrv'){const x=[...D.kierowcy,...(D.rezerwowi||[])].find(d=>d.nick===k);ADM.edit={t:'drv',v:x||{}};renderAdmin();return;}
   if(a==='editCal'){ADM.edit={t:'cal',v:D.kalendarz.find(c=>String(c.runda)===String(k))||{}};renderAdmin();return;}
   if(a==='expAll'){ const b=new Blob([JSON.stringify(OV||{},null,2)],{type:'application/json'}), u=URL.createObjectURL(b), l=document.createElement('a');
