@@ -418,6 +418,28 @@ body.tx-on [data-nx]:hover{outline:2px dashed var(--ac)}
 body.tx-on .phead.nx-mod{outline:none}
 body.tx-on input[data-nx]{outline:1px dashed rgba(255,91,31,.45)!important;outline-offset:2px}
 body.tx-on input.nx-mod{outline-color:rgba(127,214,168,.85)!important}
+/* edycja danych na stronie (admin) */
+body.tx-on [data-edk]{position:relative}
+.ted{position:absolute;top:2px;right:2px;z-index:6;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;font-family:var(--disp);font-weight:700;font-size:12px;line-height:1;letter-spacing:.02em;color:#fff;background:var(--ac);border-radius:2px;cursor:pointer;white-space:nowrap;text-transform:none;box-shadow:0 2px 12px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none}
+.ted .ico{width:13px;height:13px}
+.ted:hover,.ted:focus-visible{background:var(--tx);color:var(--ink);outline:none}
+.ted-add{position:static;justify-content:center;min-height:56px;padding:14px 18px;font-size:14px;background:transparent;color:var(--ac);border:1px dashed var(--ac);box-shadow:none}
+.ted-add:hover,.ted-add:focus-visible{background:rgba(255,91,31,.12);color:var(--tx)}
+.cal .ted-add{border-width:1px 0 0;border-radius:0;background:var(--s1)}
+h2>.ted{top:50%;transform:translateY(-50%);right:0}
+.edbox{position:fixed;inset:0;z-index:98;background:rgba(5,5,8,.74);display:flex;align-items:flex-start;justify-content:center;padding:clamp(12px,5vh,56px) 12px;overflow-y:auto;overscroll-behavior:contain}
+.edbox[hidden],.edbox [hidden]{display:none!important}
+#edFoot{position:sticky;bottom:calc(-1 * clamp(12px,5vh,56px));margin:0 calc(-1 * clamp(18px,3vw,28px)) calc(-1 * clamp(18px,3vw,28px));padding:14px clamp(18px,3vw,28px);background:var(--s1);border-top:1px solid var(--line);z-index:2}
+.edbox-in{width:min(780px,100%);background:var(--s1);border:1px solid var(--line2);border-top:3px solid var(--ac);border-radius:var(--r);padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+.edbox-in .adm-grid{margin-bottom:0}
+.edbody{display:flex;flex-direction:column;gap:14px}
+.edrow{display:grid;grid-template-columns:minmax(0,2fr) 84px 76px minmax(0,2fr) auto;gap:10px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}
+.edrow-b{display:flex;gap:6px}.edrow-b .btn2{min-height:48px;padding:0 14px}.edrow-b [disabled]{visibility:hidden}
+.edsel{min-width:240px}
+.edcolor{min-height:48px;width:100%;padding:4px;background:var(--bg);border:1px solid var(--line2);border-radius:2px;cursor:pointer}
+.edchk{display:flex;gap:10px;align-items:center;font-weight:600}.edchk input{width:20px;height:20px;accent-color:var(--ac)}
+body.ed-open{overflow:hidden}
+@media (max-width:640px){#edFoot{gap:8px;padding-top:10px;padding-bottom:10px}#edFoot .btn,#edFoot .btn2{min-height:42px;padding:0 12px;font-size:12px}#edFoot [data-ed-a=close]{display:none}.edrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.edrow .field:first-child,.edrow .field:nth-child(4),.edrow-b{grid-column:1/-1}.ted{font-size:11px;padding:5px 8px}}
 body.tx-on .phead[data-bg]::after{-webkit-text-stroke-color:rgba(255,91,31,.3)}
 body.tx-on .phead[data-bg].nx-mod::after{-webkit-text-stroke-color:rgba(127,214,168,.45)}
 body.tx-on .field .err{display:block}
@@ -427,7 +449,7 @@ body.tx-on .toast{bottom:calc(var(--txh,140px) + 8px)}
 body.tx-on .totop{display:none}
 .txbar{position:fixed;left:0;right:0;bottom:0;z-index:95;background:var(--s2);border-top:2px solid var(--ac);box-shadow:0 -10px 30px rgba(0,0,0,.45)}
 .txbar-in{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
-.txhint{flex:1 1 260px}
+.txhint{flex:1 1 260px;font-size:13px;line-height:1.45}
 .txbar.ed .txhint{display:none}
 .txr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
 .txbar .btn,.txbar .btn2,.txfab{margin-top:0}
@@ -613,7 +635,7 @@ body.tx-on .totop{display:none}
 
 <section class="sec alt"><div class="wrap">
 <div class="sec-head"><div class="t"><p class="eyebrow">Z padoku</p><h2 class="disp h2">Aktualności</h2></div></div>
-<div class="grid gridfit" id="news"></div>
+<div class="grid gridfit" id="news" data-eda="news"></div>
 </div></section>
 
 <section class="band"><div class="wrap band-in">
@@ -643,7 +665,7 @@ body.tx-on .totop{display:none}
 <div class="tabs" role="tablist" aria-label="Filtr rund" id="calTabs"><button type="button" role="tab" aria-selected="true" data-f="all">Wszystkie</button><button type="button" role="tab" aria-selected="false" data-f="up">Nadchodzące</button><button type="button" role="tab" aria-selected="false" data-f="done">Zakończone</button></div>
 <button type="button" class="btn2 btn-sm" data-ics="all" id="icsAll" hidden><i data-i="dl"></i> Dodaj sezon do kalendarza</button>
 </div>
-<div class="cal" id="calList"></div>
+<div class="cal" id="calList" data-eda="cal"></div>
 </div></div>
 </section>
 
@@ -719,7 +741,7 @@ body.tx-on .totop{display:none}
 <li>Kierowcy bez stałego miejsca trafiają na listę rezerwowych i zastępują nieobecnych.</li>
 <li>Numer startowy (2–99) wybierasz przy zapisie i zachowujesz go przez cały sezon. Numer 1 może nosić tylko aktualny mistrz Ligi.</li>
 </ol></article>
-<article class="rule" id="r3"><h2><span>§3</span>Ustawienia lobby</h2><p>Wszystkie wyścigi rozgrywamy w tym samym lobby i z tymi samymi ustawieniami.</p><div class="tbl-wrap"><table class="tbl" id="setTbl"></table></div></article>
+<article class="rule" id="r3"><h2><span>§3</span>Ustawienia lobby</h2><p>Wszystkie wyścigi rozgrywamy w tym samym lobby i z tymi samymi ustawieniami.</p><div class="tbl-wrap" data-edk="lobby"><table class="tbl" id="setTbl"></table></div></article>
 <article class="rule" id="r4"><h2><span>§4</span>Wieczór wyścigowy</h2><ol>
 <li data-bind="lobbyRule">Lobby otwiera się 30 minut przed startem kwalifikacji.</li>
 <li data-bind="briefRule">Na 10 minut przed startem odbywa się krótka odprawa na kanale głosowym.</li>
@@ -1108,7 +1130,7 @@ function renderStart(){
   $('#nextEyebrow').textContent=n?(n.isNext&&ST.played?'Następny wyścig':'Pierwszy wyścig'):'Sezon zakończony';
   $('#nextTitle').textContent=n?`Runda ${pad(n.runda)}`:'Mistrz sezonu';
   if(!n){const c=ST.drivers[0];$('#nextRace').innerHTML=empty('trophy',c?`Mistrz: ${esc(c.nick)}`:'Sezon zakończony',c?`${c.pts} punktów, ${c.wins} zwycięstw. Gratulacje!`:'Dziękujemy za wspólny sezon.',`<a class="btn" href="#/klasyfikacja">Klasyfikacja końcowa</a>`);}
-  else $('#nextRace').innerHTML=`<article class="card nr">
+  else $('#nextRace').innerHTML=`<article class="card nr" data-edk="cal:${n.runda}">
    <div class="nr-l">
     <div class="row-sb"><span class="lbl acc">Runda ${pad(n.runda)} z ${ST.R.length}</span>${chip(n)}</div>
     <div><span class="disp outline code-xl" aria-hidden="true">${esc(n.kod)}</span><h3 class="tw nr-name">${esc(n.gp)}</h3><p class="mu" style="margin-top:6px">${esc(n.tor)} · ${esc(n.miasto)}</p></div>
@@ -1118,7 +1140,7 @@ function renderStart(){
     ${n.d?`<div><p class="lbl">Start kwalifikacji</p><p class="tw nr-date">${dLong(n.d)}</p><p class="mu">godz. ${tHM(n.d)} czasu polskiego</p></div>${cdHTML(n.d)}`:`<div><p class="lbl">Termin</p><p class="tw nr-date">Ogłosimy wkrótce</p><p class="mu" style="margin-top:8px">Datę i godzinę startu podamy na Discordzie i na tej stronie. Zapisz się, żeby nie przegapić pierwszego wyścigu.</p></div>`}
     <div class="row"><a class="btn" href="#/gp/${n.runda}">Szczegóły GP ${ico('arrow')}</a>${n.d?`<button type="button" class="btn2" data-ics="${n.runda}">${ico('cal')} Do kalendarza</button>`:`<a class="btn2" href="#/zapisy">Zapisz się</a>`}</div>
    </div></article>`;
-  $('#calStrip').innerHTML=ST.R.map(r=>`<a class="card rc ${r.isNext?'next':''}" href="#/gp/${r.runda}">
+  $('#calStrip').innerHTML=ST.R.map(r=>`<a class="card rc ${r.isNext?'next':''}" href="#/gp/${r.runda}" data-edk="cal:${r.runda}">
     <div class="row-sb"><span class="lbl ${r.isNext?'acc':''}">Runda ${pad(r.runda)}</span><span class="disp outline ${r.isNext?'':'gray'} code-sm" aria-hidden="true">${esc(r.kod)}</span></div>
     <div><h3 class="tw">${esc(r.gp)}</h3><p class="mu sm" style="margin-top:4px">${r.d?dMid(r.d)+' · '+tHM(r.d):'Termin wkrótce'}</p>
     ${r.done?`<p class="win" style="margin-top:10px">${ico('trophy')}${esc(r.w.wyscig[0])}</p>`:''}</div></a>`).join('');
@@ -1130,15 +1152,15 @@ function renderStart(){
     $('#standPrev').innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"><div><p class="lbl" style="margin-bottom:12px">Kierowcy · po ${ST.played} z ${ST.R.length} rund</p>${tb('Klasyfikacja kierowców',dt,'Kierowca')}</div><div><p class="lbl" style="margin-bottom:12px">Konstruktorzy</p>${tb('Klasyfikacja konstruktorów',ct,'Zespół')}</div></div>`;
   }
   const cnt=id=>D.kierowcy.filter(k=>k.zespol===id).length;
-  $('#teamPrev').innerHTML=D.zespoly.map(t=>{const c=cnt(t.id);return `<a class="card tcard" style="--c:${esc(t.kolor)}" href="#/stawka"><h3 class="tw">${esc(t.nazwa)}</h3><div class="row-sb"><span class="seats" aria-hidden="true"><i class="${c>0?'f':''}"></i><i class="${c>1?'f':''}"></i></span><span class="mu sm">${c>=2?'Skład pełny':`${2-c} ${2-c===1?'wolne miejsce':'wolne miejsca'}`}</span></div></a>`;}).join('')+`<a class="card cta-card" href="#/zapisy"><b>Twoje miejsce w stawce</b><span>Zapisz się ${ico('arrow')}</span></a>`;
-  $('#news').innerHTML=(D.aktualnosci||[]).map(a=>`<article class="card news"><div class="row"><span class="chip">${esc(a.tag)}</span><span class="mu sm">${a.data?fD(new Date(a.data+'T12:00:00'),{day:'numeric',month:'long',year:'numeric'}):''}</span></div><h3 class="tw">${esc(a.tytul)}</h3><p>${esc(a.tekst)}</p></article>`).join('')||`<p class="mu">Brak aktualności.</p>`;
+  $('#teamPrev').innerHTML=D.zespoly.map(t=>{const c=cnt(t.id);return `<a class="card tcard" style="--c:${esc(t.kolor)}" href="#/stawka" data-edk="team:${esc(t.id)}"><h3 class="tw">${esc(t.nazwa)}</h3><div class="row-sb"><span class="seats" aria-hidden="true"><i class="${c>0?'f':''}"></i><i class="${c>1?'f':''}"></i></span><span class="mu sm">${c>=2?'Skład pełny':`${2-c} ${2-c===1?'wolne miejsce':'wolne miejsca'}`}</span></div></a>`;}).join('')+`<a class="card cta-card" href="#/zapisy"><b>Twoje miejsce w stawce</b><span>Zapisz się ${ico('arrow')}</span></a>`;
+  $('#news').innerHTML=(D.aktualnosci||[]).map(a=>`<article class="card news" data-edk="news:${esc(a.id)}"><div class="row"><span class="chip">${esc(a.tag)}</span><span class="mu sm">${a.data?fD(new Date(a.data+'T12:00:00'),{day:'numeric',month:'long',year:'numeric'}):''}</span></div><h3 class="tw">${esc(a.tytul)}</h3><p>${esc(a.tekst)}</p></article>`).join('')||`<p class="mu">Brak aktualności.</p>`;
 }
 
 /* ---------- KALENDARZ ---------- */
 let calF='all';
 function renderCal(){
   const list=ST.R.filter(r=>calF==='all'||(calF==='up'?!r.done:r.done));
-  $('#calList').innerHTML=list.length?list.map(r=>`<a class="${r.isNext?'next':''}" href="#/gp/${r.runda}">
+  $('#calList').innerHTML=list.length?list.map(r=>`<a class="${r.isNext?'next':''}" href="#/gp/${r.runda}" data-edk="cal:${r.runda}">
    <span class="c-r">${pad(r.runda)}</span>
    <span class="c-k disp outline ${r.isNext?'':'gray'}" aria-hidden="true">${esc(r.kod)}</span>
    <span class="c-g"><b class="tw">${esc(r.gp)}</b><span class="mu sm">${esc(r.tor)} · ${esc(r.miasto)}</span></span>
@@ -1180,11 +1202,11 @@ function renderGP(a){
    </div></header>
    <div class="sec" style="padding-top:48px"><div class="wrap">
     <div class="gp-body">
-     <div><h2 class="tw h3" style="margin-bottom:20px">Wyniki</h2>${resultsHTML(r)}</div>
+     <div data-edk="res:${r.runda}"><h2 class="tw h3" style="margin-bottom:20px">Wyniki</h2>${resultsHTML(r)}</div>
      <aside class="gp-side">
       ${r.d&&!r.done?`<div class="card side-card"><h3 class="tw">Do startu</h3>${cdHTML(r.d)}</div>`:''}
-      <div class="card side-card"><h3 class="tw">Tor</h3><dl class="kv"><div><dt>Obiekt</dt><dd>${esc(r.tor)}</dd></div><div><dt>Długość okrążenia</dt><dd>${km(r.dlugosc)}</dd></div><div><dt>Zakręty</dt><dd>${r.zakrety??'—'}</dd></div><div><dt>Okrążenia w F1</dt><dd>${r.okrazenia??'—'}</dd></div><div><dt>Dystans w lidze</dt><dd>${esc(setting('Dystans wyścigu'))}</dd></div></dl></div>
-      <div class="card side-card"><h3 class="tw">Harmonogram</h3>${sched}${r.d&&!r.done?`<button type="button" class="btn2 btn-sm" data-ics="${r.runda}">${ico('cal')} Dodaj do kalendarza</button>`:''}</div>
+      <div class="card side-card" data-edk="cal:${r.runda}"><h3 class="tw">Tor</h3><dl class="kv"><div><dt>Obiekt</dt><dd>${esc(r.tor)}</dd></div><div><dt>Długość okrążenia</dt><dd>${km(r.dlugosc)}</dd></div><div><dt>Zakręty</dt><dd>${r.zakrety??'—'}</dd></div><div><dt>Okrążenia w F1</dt><dd>${r.okrazenia??'—'}</dd></div><div><dt>Dystans w lidze</dt><dd>${esc(setting('Dystans wyścigu'))}</dd></div></dl></div>
+      <div class="card side-card" data-edk="cal:${r.runda}"><h3 class="tw">Harmonogram</h3>${sched}${r.d&&!r.done?`<button type="button" class="btn2 btn-sm" data-ics="${r.runda}">${ico('cal')} Dodaj do kalendarza</button>`:''}</div>
       <div class="card side-card"><h3 class="tw">Format</h3><dl class="kv"><div><dt>Kwalifikacje</dt><dd>${esc(setting('Kwalifikacje'))}</dd></div><div><dt>Osiągi aut</dt><dd>${esc(setting('Osiągi aut'))}</dd></div><div><dt>Pogoda</dt><dd>${esc(setting('Pogoda'))}</dd></div><div><dt>Uszkodzenia</dt><dd>${esc(setting('Uszkodzenia'))}</dd></div></dl><a class="ul sm mu" href="#/regulamin">Wszystkie ustawienia w regulaminie</a></div>
      </aside>
     </div>
@@ -1200,8 +1222,8 @@ function renderRes(){
   let h='';
   if(!done.length){const n=ST.next;h+=empty('flag','Jeszcze nie ma wyników',`Pierwsze wyniki pojawią się po ${esc(ST.R[0].gp)}${n&&n.d?` (${dLong(n.d)})`:''}.`,`<a class="btn" href="#/gp/${ST.R[0].runda}">Pierwsze Grand Prix</a><a class="btn2" href="#/kalendarz">Kalendarz</a>`);}
   else h+=`<div style="display:flex;flex-direction:column;gap:12px">`+done.slice().reverse().map(r=>{const w=r.w;const pod=w.wyscig.slice(0,3).map((n,i)=>`<div class="p${i+1}"><span class="p">P${i+1}</span>${drvCell(n)}<span class="mu sm">${esc(teamName(n))}</span></div>`).join('');
-    return `<article class="card res"><div class="res-h"><span class="lbl">Runda ${pad(r.runda)}${r.d?' · '+dMid(r.d):''}</span><b class="tw">${esc(r.gp)}</b><span class="mu sm">${w.kwalifikacje&&w.kwalifikacje[0]?`Pole: ${esc(w.kwalifikacje[0])}`:''}${w.najszybsze?` · Najszybsze okr.: ${esc(w.najszybsze)}`:''}</span></div><div class="podium">${pod}</div><a class="btn2 btn-sm" href="#/gp/${r.runda}">Pełne wyniki</a></article>`;}).join('')+`</div>`;
-  if(up.length&&done.length) h+=`<h2 class="tw h3" style="margin:48px 0 16px">Kolejne rundy</h2><div class="list-up">${up.map(r=>`<a href="#/gp/${r.runda}"><span><b class="tw">${pad(r.runda)} · ${esc(r.gp)}</b></span><span class="mu sm">${r.d?dMid(r.d)+' · '+tHM(r.d):'Termin wkrótce'}</span></a>`).join('')}</div>`;
+    return `<article class="card res" data-edk="res:${r.runda}"><div class="res-h"><span class="lbl">Runda ${pad(r.runda)}${r.d?' · '+dMid(r.d):''}</span><b class="tw">${esc(r.gp)}</b><span class="mu sm">${w.kwalifikacje&&w.kwalifikacje[0]?`Pole: ${esc(w.kwalifikacje[0])}`:''}${w.najszybsze?` · Najszybsze okr.: ${esc(w.najszybsze)}`:''}</span></div><div class="podium">${pod}</div><a class="btn2 btn-sm" href="#/gp/${r.runda}">Pełne wyniki</a></article>`;}).join('')+`</div>`;
+  if(up.length&&done.length) h+=`<h2 class="tw h3" style="margin:48px 0 16px">Kolejne rundy</h2><div class="list-up">${up.map(r=>`<a href="#/gp/${r.runda}" data-edk="cal:${r.runda}"><span><b class="tw">${pad(r.runda)} · ${esc(r.gp)}</b></span><span class="mu sm">${r.d?dMid(r.d)+' · '+tHM(r.d):'Termin wkrótce'}</span></a>`).join('')}</div>`;
   $('#resView').innerHTML=srcChip()+liveChip()+h;
 }
 
@@ -1229,11 +1251,11 @@ function renderGrid(){
   const pct=ST.seats?Math.round(ST.taken/ST.seats*100):0;
   const team=t=>{const m=D.kierowcy.filter(k=>k.zespol===t.id), slots=Math.max(2,m.length);const pts=n=>{const x=ST.drivers.find(d=>d.nick===n);return ST.has&&x?`<span class="pts">${x.pts} pkt</span>`:'';};
     const seat=k=>k?`<div class="seat"><span class="n">${k.nr??''}</span><span class="who"><b>${esc(k.nick)}</b><span>${esc(k.kraj||'')}</span></span>${pts(k.nick)}</div>`:`<div class="seat free"><span class="n" style="color:var(--mu)">—</span><span>Wolne miejsce</span>${D.zapisyOtwarte?`<a href="#/zapisy/${t.id}">Zajmij ${ico('arrow')}</a>`:''}</div>`;
-    return `<article class="card team" style="--c:${esc(t.kolor)}"><div class="row-sb"><h3 class="tw">${esc(t.nazwa)}</h3><span class="mu sm">${m.length}/${slots}</span></div>${Array.from({length:slots},(_,i)=>seat(m[i])).join('')}</article>`;};
+    return `<article class="card team" style="--c:${esc(t.kolor)}" data-edk="team:${esc(t.id)}"><div class="row-sb"><h3 class="tw">${esc(t.nazwa)}</h3><span class="mu sm">${m.length}/${slots}</span></div>${Array.from({length:slots},(_,i)=>seat(m[i])).join('')}</article>`;};
   const res=(D.rezerwowi||[]);
   $('#gridView').innerHTML=`<div class="card seatbar"><div><span class="lbl">Zajęte miejsca</span><p class="disp" style="font-size:34px;margin-top:6px">${ST.taken} <span class="mu" style="font-size:18px">/ ${ST.seats}</span></p></div><div class="bar" role="progressbar" aria-label="Zajęte miejsca w stawce" aria-valuenow="${ST.taken}" aria-valuemin="0" aria-valuemax="${ST.seats}"><i style="width:${pct}%"></i></div>${D.zapisyOtwarte&&ST.free?`<a class="btn" href="#/zapisy">Zajmij miejsce</a>`:''}</div>
-   <div class="teams">${D.zespoly.map(team).join('')}</div>
-   <h2 class="tw h3" style="margin:56px 0 16px">Kierowcy rezerwowi</h2>
+   <div class="teams" data-eda="team">${D.zespoly.map(team).join('')}</div>
+   <h2 class="tw h3" style="margin:56px 0 16px" data-edk="rez">Kierowcy rezerwowi</h2>
    ${res.length?`<div class="chips">${res.map(k=>`<span class="chip" style="font-size:14px;padding:8px 14px">${k.nr?`#${k.nr} `:''}${esc(k.nick)}</span>`).join('')}</div>`:`<p class="mu">Lista rezerwowych jest pusta. Jeśli nie znajdziesz wolnego miejsca w zespole, zapisz się jako rezerwowy: zastępujesz nieobecnych i masz pierwszeństwo, gdy zwolni się fotel.</p>`}`;
 }
 
@@ -2017,6 +2039,7 @@ const txT=()=>(OV&&OV.teksty)||{};
 const txHasK=k=>Object.prototype.hasOwnProperty.call(txT(),k);
 /* znaczniki trybu edycji (ramki, zmienione napisy) nie mogą trafić do zapisanego HTML */
 function txStrip(t){
+  t.content.querySelectorAll('.ted').forEach(s=>s.remove());
   t.content.querySelectorAll('.nx-ed').forEach(s=>s.replaceWith(...s.childNodes));
   t.content.querySelectorAll('[data-nx]').forEach(n=>n.removeAttribute('data-nx'));
   t.content.querySelectorAll('.nx-mod').forEach(n=>{n.classList.remove('nx-mod'); if(!n.classList.length) n.removeAttribute('class');});
@@ -2067,7 +2090,7 @@ function txUI(){
   const ed=!!(TX.cur||NX.cur), bx=!!(TX.btn||NX.bar);
   bar.classList.toggle('ed',ed||bx);
   $('#txEdBtns').hidden=!ed;
-  if(!NX.cur&&!NX.bar){ $('#txExtra').hidden=true; $('#txNote').hidden=true; }
+  if(!NX.cur&&!NX.bar){ $('#txExtra').hidden=true; $('#txNote').hidden=true; const d=$('#txData'); if(d) d.hidden=true; }
   const r=$('#txReset'); r.disabled=TX.lk==='nx'?!(NX.last&&nxHas(NX.last)):!(TX.last&&TX.last.dataset.tk&&txHasK(TX.last.dataset.tk));
   txGoOpts();
   const g=$('#txGo'); if([...g.options].some(o=>o.value===pid)) g.value=pid;
@@ -2078,11 +2101,11 @@ function txOnMode(){
   /* zwinięte odpowiedzi FAQ muszą być widoczne, żeby dało się je kliknąć */
   $$('details:not([open])').forEach(d=>{d.open=true; d.dataset.txo='1';});
   const pg=$('.page.on'); if(!pg||pg.dataset.page==='admin') location.hash='#/';
-  nxApply(); txUI(); toast('Tryb edycji: kliknij dowolny tekst, nawet jedną literę, aby go zmienić',3500);
+  nxApply(); txUI(); toast('Tryb edycji: kliknij tekst, żeby go zmienić, albo „Edytuj” przy rundzie lub zespole, żeby zmienić dane',4000);
 }
 function txOff(){
   txStop(); txBtnClose(); nxStop(); nxBarClose(); TX.on=false; TX.last=null; NX.last=null; TX.pend=null;
-  document.body.classList.remove('tx-on');
+  document.body.classList.remove('tx-on'); edClose(); $$('.ted').forEach(x=>x.remove());
   $$('details[data-txo]').forEach(d=>{d.open=false; delete d.dataset.txo;});
   txUI();
 }
@@ -2132,10 +2155,10 @@ function txBtnSave(){
 const NX={cur:null,bar:null,last:null,sel:null,tip:null,mode:'1',mo:null,idx:new Map(),src:undefined,applied:0,mods:new Set(),busy:false};
 const NXO=new WeakMap(), NXV=new WeakMap(), NXA=new WeakMap();   // oryginał i wstawiona wartość: węzły tekstu / atrybuty
 const NXSKT=new Set(['SCRIPT','STYLE','NOSCRIPT','TEMPLATE','TEXTAREA','IFRAME']);
-const NXSKI=new Set(['txBar','txFab','toast','admView']);
+const NXSKI=new Set(['txBar','txFab','toast','admView','edBox']);
 const NXANC=new Set(['TR','LI','ARTICLE','DETAILS','TABLE','THEAD','TBODY']);
 const NXATT=[['ph','placeholder'],['bg','data-bg'],['ti','title']];
-const NXSEL='#txBar,#txFab,#toast,#admView,textarea,script,style';
+const NXSEL='#txBar,#txFab,#toast,#admView,#edBox,.ted,textarea,script,style';
 const NXLBL={btn:'Tekst przycisku',svg:'Tekst na grafice',opt:'Opcja listy',ph:'Podpowiedź w polu',bg:'Duży napis w tle',ti:'Dymek po najechaniu'};
 const nxN=s=>String(s??'').replace(/\s+/g,' ').trim();
 const nxEq=(a,b)=>String(a??'')===String(b??'');
@@ -2184,7 +2207,7 @@ function nxScan(cb){
       if(c.nodeType===3){ const it=nxTxt(c,x); if(!it) continue; if(!it.st) it.i=seq(key('x',x,x.pt,it.ot)); cb(it); continue; }
       if(c.nodeType!==1) continue;
       const tg=c.tagName.toUpperCase(), id=c.getAttribute('id');
-      if(NXSKT.has(tg)||(id&&NXSKI.has(id))||c.hasAttribute('data-u')||c===TX.cur) continue;
+      if(NXSKT.has(tg)||(id&&NXSKI.has(id))||c.hasAttribute('data-u')||c.classList.contains('ted')||c===TX.cur) continue;
       if(NX.cur&&c===NX.cur.span){ const f=NX.cur.info; seq(key('x',x,x.pt,f.ot)); continue; }
       const y={s:x.s,a:x.a,st:x.st,bar:x.bar,pt:tg.toLowerCase(),pe:c}, pg=c.getAttribute('data-page');
       if(id){y.s=id; y.a='';} else if(pg){y.s='p:'+pg; y.a='';}
@@ -2224,6 +2247,7 @@ function nxApply(){
     NX.mods.forEach(e=>{ if(!mods.has(e)) e.classList.remove('nx-mod'); });
     mods.forEach(e=>{ if(!e.classList.contains('nx-mod')) e.classList.add('nx-mod'); });
     NX.mods=mods; NX.applied=n;
+    if(TX.on) edDecorate();
   } finally { NX.busy=false; if(NX.mo) NX.mo.takeRecords(); }
   if(NX.cur&&!NX.cur.span.isConnected) nxRewrap();
 }
@@ -2236,7 +2260,7 @@ function nxInit(){
     for(const r of rs){
       const t=r.target.nodeType===1?r.target:r.target.parentElement;
       if(!t||!t.isConnected) continue;
-      if(t.closest('[data-cd],#toast,#txBar,#txFab,#admView,.nx-ed')) continue;
+      if(t.closest('[data-cd],#toast,#txBar,#txFab,#admView,#edBox,.nx-ed,.ted')) continue;
       if(TX.cur&&TX.cur.contains(t)) continue;
       nxApply(); return;
     }
@@ -2311,8 +2335,10 @@ function nxPanel(info,keep){
   if(te&&(te===document.body||te.closest(NXSEL))) te=null;
   NX.tip=te; tip.hidden=!te; w.hidden=s.hidden&&tip.hidden;
   const h=info.pe&&info.pe.closest?TXHINT.find(([q])=>info.pe.closest(q)):null;
-  note.textContent=h?`Ten tekst strona składa z danych ligi. Gdy dane w tym miejscu się zmienią, wróci tekst automatyczny. Same dane poprawisz w panelu admina, zakładka „${h[1]}”.`:'';
-  note.hidden=!h;
+  const dk=edKeyFor(info.pe); NX.dk=dk; const db=$('#txData'); db.hidden=!dk; if(dk) db.textContent=EDN[dk.split(':')[0]]||'Zmień dane'; w.hidden=s.hidden&&tip.hidden&&!dk;
+  note.textContent=dk?`Ten tekst pochodzi z danych ligi. Tutaj zmienisz tylko sam napis w tym miejscu. Żeby zmienić dane wszędzie naraz (kalendarz, strona GP, stawka, zapisy), kliknij „${db.textContent}”.`
+    :h?`Ten tekst strona składa z danych ligi. Gdy dane w tym miejscu się zmienią, wróci tekst automatyczny. Same dane poprawisz w panelu admina, zakładka „${h[1]}”.`:'';
+  note.hidden=!note.textContent;
 }
 function nxPut(sp,off){
   const s=window.getSelection(); if(!s) return; const r=document.createRange(), n=sp.firstChild;
@@ -2399,12 +2425,13 @@ function txBuild(){
   document.body.insertAdjacentHTML('beforeend',`<button type="button" class="btn btn-sm txfab" id="txFab" hidden>${ico('edit')} Edytuj teksty</button>
 <div class="txbar" id="txBar" role="region" aria-label="Tryb edycji tekstów" hidden><div class="txbar-in">
 <span class="lbl" style="color:var(--ac)">Tryb edycji</span>
-<span class="mu sm txhint">Kliknij dowolny tekst, nawet jedną literę, i zmień go. Enter zapisuje, Esc anuluje, w stałych tekstach Shift+Enter robi nową linię. Puste miejsce w nagłówku podstrony zmienia duży napis w tle. Aktywną zakładkę kliknij drugi raz, żeby zmienić jej nazwę. Zielona ramka to zmieniony tekst.</span>
+<span class="mu sm txhint">Przycisk „Edytuj” zmienia dane ligi (rundy, zespoły, kierowców, wyniki). Kliknij dowolny tekst, nawet jedną literę, i zmień go. Enter zapisuje, Esc anuluje, w stałych tekstach Shift+Enter robi nową linię. Puste miejsce w nagłówku podstrony zmienia duży napis w tle. Aktywną zakładkę kliknij drugi raz, żeby zmienić jej nazwę. Zielona ramka to zmieniony tekst.</span>
 <span class="txbtn" id="txBtnEd" hidden><label class="lbl" for="txBtnIn" id="txBtnLbl">Tekst przycisku</label><label class="sr" for="txOpt">Która opcja</label><select id="txOpt" hidden></select><input id="txBtnIn" type="text" autocomplete="off"><button type="button" class="btn btn-sm" data-tx="bsave">Zapisz</button><button type="button" class="btn2 btn-sm" data-tx="bcancel">Anuluj</button></span>
 <span class="txed" id="txEdBtns" hidden><button type="button" class="btn btn-sm" data-tx="esave">Zapisz</button><button type="button" class="btn2 btn-sm" data-tx="ecancel">Anuluj</button></span>
-<span class="txx" id="txExtra" hidden><label class="sr" for="txScope">Gdzie zmienić</label><select id="txScope" hidden></select><button type="button" class="btn2 btn-sm" data-tx="tip" id="txTip" hidden>Zmień dymek</button></span>
+<span class="txx" id="txExtra" hidden><label class="sr" for="txScope">Gdzie zmienić</label><select id="txScope" hidden></select><button type="button" class="btn2 btn-sm" data-tx="tip" id="txTip" hidden>Zmień dymek</button><button type="button" class="btn btn-sm" data-tx="data" id="txData" hidden>Zmień dane</button></span>
 <span class="txr"><label class="sr" for="txGo">Przejdź do strony</label><select id="txGo"></select>
 <button type="button" class="btn2 btn-sm" id="txReset" data-tx="reset" disabled>Przywróć oryginał</button>
+<button type="button" class="btn2 btn-sm" data-tx="liga">Ustawienia ligi</button>
 <button type="button" class="btn btn-sm" data-tx="off">Zakończ edycję</button></span>
 <span class="mu sm txnote" id="txNote" hidden></span>
 </div></div>`);
@@ -2420,6 +2447,7 @@ function txBuild(){
     else if(a==='bcancel') txBarCancel();
     else if(a==='esave'){ if(TX.cur) txStop(); if(NX.cur) nxStop(); }
     else if(a==='ecancel'){ if(TX.cur){TX.cancel=true; txStop();} if(NX.cur){NX.cur.cancel=true; nxStop();} }
+    else if(a==='data'||a==='liga'){ const k=a==='liga'?'liga':NX.dk; if(NX.cur){NX.cur.cancel=true; nxStop();} txStop(); txBtnClose(); nxBarClose(); if(k) edOpen(k); }
     else if(a==='tip'){ const el=NX.tip; nxStop(); nxBarClose(); if(el&&el.isConnected) nxBarOpen({k:'ti',el,an:'title'}); }
     else if(a==='reset'){
       if(TX.lk==='nx'){ const info=NX.last; if(NX.cur){NX.cur.cancel=true; nxStop();} nxBarClose(); if(info) nxReset(info); }
@@ -2429,10 +2457,11 @@ function txBuild(){
   const bar=$('#txBar'), fit=()=>{ if(!bar.hidden) document.body.style.setProperty('--txh',(bar.offsetHeight+16)+'px'); };
   if(window.ResizeObserver) new ResizeObserver(fit).observe(bar);
 }
-const txIn=t=>!!(t&&t.closest&&t.closest('#txBar,#txFab,#toast'));
+const txIn=t=>!!(t&&t.closest&&t.closest('#txBar,#txFab,#toast,#edBox'));
 window.addEventListener('pointerdown',e=>{ TX.pend=null;
   if(!TX.on||txIn(e.target)||!e.target.closest||e.button>0) return;
   const t=e.target;
+  if(t.closest('.ted')){ e.preventDefault(); txStop(); txBtnClose(); nxStop(); nxBarClose(); return; }
   if(TX.cur&&TX.cur.contains(t)&&!t.closest('[data-bind]')) return;
   if(NX.cur&&NX.cur.span.contains(t)) return;
   /* nieaktywna zakładka działa normalnie (przełącza widok); aktywną klikasz drugi raz, żeby zmienić jej nazwę */
@@ -2457,6 +2486,7 @@ document.addEventListener('focusin',e=>{ const s=e.target; if(!TX.on||!s||s.tagN
 window.addEventListener('click',e=>{ if(!TX.on||txIn(e.target)||!e.target.closest) return;
   if(e.target.closest('.menu-btn,[role="tab"]')) return;
   e.preventDefault(); e.stopPropagation();
+  const te=e.target.closest('.ted'); if(te){ edOpen(te.dataset.ed); return; }
   if(TX.cur&&document.activeElement!==TX.cur&&TX.cur.contains(e.target)) TX.cur.focus();
   else if(NX.cur&&document.activeElement!==NX.cur.span){ NX.cur.span.focus({preventScroll:true}); nxPut(NX.cur.span,NX.cur.off); }
 },true);
@@ -2474,6 +2504,261 @@ document.addEventListener('focusout',e=>{ const c=NX.cur; if(!c||e.target!==c.sp
 document.addEventListener('paste',e=>{ const ed=TX.cur||(NX.cur&&NX.cur.span); if(!ed||!ed.contains(e.target)||ed.contentEditable==='plaintext-only') return;
   e.preventDefault(); document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text')); },true);
 window.addEventListener('hashchange',()=>{ if(TX.on&&location.hash.replace(/^#\/?/,'').split('/')[0]==='admin') txOff(); else txUI(); });
+
+/* ---------- edycja danych ligi prosto na stronie (tryb edycji) ----------
+   W trybie edycji przy rundach, zespołach, rezerwowych, aktualnościach, wynikach i ustawieniach pojawia się przycisk „Edytuj”,
+   a pod listami „Dodaj”. Zmiany zapisują się tak samo jak w panelu admina (dodaj/usun/kalendarz/wyniki/ustaw/zmien),
+   więc działają wszędzie: w kalendarzu, na stronie GP, w klasyfikacji, w zapisach i w pliku .ics. */
+const ED={cur:null};
+const EDL={cal:'Edytuj rundę',team:'Edytuj zespół',rez:'Edytuj rezerwowych',res:'Edytuj wyniki',news:'Edytuj aktualność',lobby:'Edytuj ustawienia lobby',liga:'Ustawienia ligi'};
+const EDN={cal:'Zmień dane rundy',team:'Zmień dane zespołu',rez:'Zmień rezerwowych',res:'Zmień wyniki',news:'Zmień aktualność',lobby:'Zmień ustawienia lobby'};
+const EDA={cal:'Dodaj rundę',team:'Dodaj zespół',news:'Dodaj aktualność'};
+const edV=id=>{const e=document.getElementById(id); return e?(e.type==='checkbox'?e.checked:String(e.value).trim()):'';};
+const edF=(id,l,v,t='text',x='')=>`<div class="field"><label for="${id}">${l}</label><input id="${id}" type="${t}" value="${esc(v??'')}" ${x}></div>`;
+const edT=(id,l,v,rows=6)=>`<div class="field"><label for="${id}">${l}</label><textarea id="${id}" rows="${rows}">${esc(v||'')}</textarea></div>`;
+const edB=(a,l,c='btn2')=>`<button type="button" class="${c} btn-sm" data-ed-a="${a}">${l}</button>`;
+function edDecorate(){
+  if(!TX.on) return;
+  $$('[data-edk]').forEach(el=>{ if(el.closest(NXSEL)) return; const k=el.dataset.edk;
+    const c=[...el.children].find(x=>x.classList.contains('ted')&&!x.classList.contains('ted-add'));
+    if(c&&c.dataset.ed===k) return; if(c) c.remove();
+    el.insertAdjacentHTML('beforeend',`<span class="ted" role="button" tabindex="0" data-ed="${esc(k)}">${ico('edit')}${esc(EDL[k.split(':')[0]]||'Edytuj')}</span>`); });
+  $$('[data-eda]').forEach(el=>{ if([...el.children].some(x=>x.classList.contains('ted-add'))) return; const k=el.dataset.eda;
+    el.insertAdjacentHTML('beforeend',`<span class="ted ted-add" role="button" tabindex="0" data-ed="${esc(k)}:+">+ ${esc(EDA[k]||'Dodaj')}</span>`); });
+}
+function edBox(){
+  let m=$('#edBox'); if(m) return m;
+  document.body.insertAdjacentHTML('beforeend',`<div class="edbox" id="edBox" hidden><div class="edbox-in" role="dialog" aria-modal="true" aria-labelledby="edTit">
+<div class="row-sb"><h2 class="tw h3" id="edTit"></h2><button type="button" class="btn2 btn-sm" data-ed-a="close">Zamknij</button></div>
+<div class="errs" id="edErr" role="status" hidden></div><div id="edBody" class="edbody"></div><div class="row" id="edFoot"></div></div></div>`);
+  m=$('#edBox');
+  m.addEventListener('click',e=>{ if(e.target===m){edClose();return;} const b=e.target.closest('[data-ed-a]'); if(b) edAct(b.dataset.edA,b.dataset.k); });
+  m.addEventListener('keydown',e=>{ if(e.key==='Escape'){e.preventDefault();edClose();}
+    else if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'&&!e.isComposing){e.preventDefault();edAct('save');} });
+  m.addEventListener('change',e=>{ if(e.target.id==='e_rsel') edAct('pull'); });
+  return m;
+}
+function edShow(title,body,foot){
+  txStop(); txBtnClose(); nxStop(); nxBarClose();
+  const m=edBox(); $('#edTit').textContent=title; $('#edBody').innerHTML=body; $('#edFoot').innerHTML=foot; edErr('');
+  m.hidden=false; document.body.classList.add('ed-open');
+  const f=m.querySelector('#edBody input:not([type=hidden]):not([type=checkbox]),#edBody textarea'); if(f) f.focus({preventScroll:true});
+}
+function edClose(){ const m=$('#edBox'); if(m) m.hidden=true; ED.cur=null; document.body.classList.remove('ed-open'); }
+function edErr(t){ const e=$('#edErr'); if(!e) return; e.textContent=t||''; e.hidden=!t; if(t) e.scrollIntoView({block:'nearest'}); }
+function edOpen(key){
+  if(!txLogged()){toast('Najpierw zaloguj się w panelu admina');return;}
+  const i=String(key).indexOf(':'), t=i<0?key:key.slice(0,i), id=i<0?'':key.slice(i+1);
+  ({cal:edCal,team:edTeam,rez:edRez,res:edRes,news:edNews,lobby:edLobby,liga:edLiga})[t]?.(id);
+}
+/* zapis jak w panelu admina; błąd walidacji zostaje w okienku */
+function edDo(fn,msg){
+  txQ=txQ.then(async()=>{
+    const n=cp(OV||{}); ['usun','dodaj','kalendarz','wyniki','ustaw','zmien'].forEach(k=>{n[k]=n[k]||{};});
+    try{ fn(n); }catch(e){ edErr(e.message||'Sprawdź pola formularza.'); return; }
+    try{ await admSave(n); toast(msg||'Zapisano'); edClose(); }
+    catch(e){ edErr(e.message||'Nie udało się zapisać.'); }
+    refresh(); txUI();
+  });
+  return txQ;
+}
+function edAct(a,k){
+  const c=ED.cur;
+  if(a==='close'){edClose();return;}
+  if(!c) return;
+  if(c.t==='team'||c.t==='rez'){
+    if(a==='up'||a==='rm'||a==='addn'||a==='pull'){ edRowsRead(); const i=Number(k);
+      if(a==='up'&&i>0){ const r=c.rows; [r[i-1],r[i]]=[r[i],r[i-1]]; }
+      if(a==='rm'){ const r=c.rows[i]; if(r){ c.rows.splice(i,1); if(r.src==='own') c.removed.push(r.o); } }
+      if(a==='addn') c.rows.push({o:null,src:'new',nick:'',nr:'',kraj:'PL',z:c.t==='team'?c.id:''});
+      if(a==='pull'){ const nk=edV('e_rsel'); const x=(D.rezerwowi||[]).find(r=>r.nick===nk); if(x&&!c.rows.some(r=>r.o===nk)) c.rows.push({o:nk,src:'pull',nick:nk,nr:x.nr??'',kraj:x.kraj||'',z:c.id}); }
+      $('#edRows').innerHTML=edRowsHTML(); if(a==='addn'){ const f=document.getElementById('e_dn_'+(c.rows.length-1)); if(f) f.focus(); } return; }
+  }
+  ({cal:edCalAct,team:edTeamAct,rez:edTeamAct,res:edResAct,news:edNewsAct,lobby:edLobbyAct,liga:edLigaAct})[c.t]?.(a,k);
+}
+
+/* ---- runda kalendarza ---- */
+function edCal(id){
+  const add=id==='+', r=add?null:D.kalendarz.find(c=>String(c.runda)===String(id));
+  if(!add&&!r){toast('Tej rundy nie ma już w kalendarzu');return;}
+  const nr=add?Math.max(0,...D.kalendarz.map(c=>Number(c.runda)||0))+1:Number(r.runda), e=r||{}, d=e.data?new Date(e.data):null;
+  const man=!add&&!!(OV&&OV.kalendarz&&OV.kalendarz[nr]);
+  ED.cur={t:'cal',id:nr,add};
+  edShow(add?'Nowa runda':`Runda ${pad(nr)}${e.gp?' · '+e.gp:''}`,
+    `<div class="adm-grid">${add?edF('e_run','Numer rundy',nr,'number','min="1" step="1"'):''}${edF('e_gp','Nazwa Grand Prix',e.gp)}${edF('e_kod','Kod (np. AUS)',e.kod,'text','maxlength="4"')}${edF('e_tor','Tor',e.tor)}${edF('e_mia','Miasto',e.miasto)}${edF('e_dat','Data kwalifikacji',d?ymd(d):'','date')}${edF('e_god','Godzina startu (czas polski)',d?tHM(d):'20:00','time')}${edF('e_dl','Długość okrążenia (km)',e.dlugosc??'','number','step="0.001" min="0"')}${edF('e_okr','Okrążenia w F1',e.okrazenia??'','number','min="0" step="1"')}${edF('e_zak','Zakręty',e.zakrety??'','number','min="0" step="1"')}</div>
+<p class="mu sm">Bez daty runda pokazuje „Termin wkrótce”. Godzina to start kwalifikacji, lobby i odprawa liczą się od niej same.</p>`,
+    edB('save','Zapisz rundę','btn')+(add?'':edB('del','Usuń rundę'))+(man?edB('auto','Przywróć dane automatyczne'):'')+edB('close','Anuluj'));
+}
+function edCalAct(a){
+  const c=ED.cur;
+  if(a==='save') return edDo(n=>{
+    const r=c.add?Number(edV('e_run')):c.id;
+    if(!Number.isInteger(r)||r<1) throw new Error('Podaj numer rundy (liczba od 1).');
+    if(c.add&&D.kalendarz.some(x=>Number(x.runda)===r)) throw new Error(`Runda ${r} już jest w kalendarzu. Wybierz inny numer.`);
+    if(!edV('e_gp')) throw new Error('Wpisz nazwę Grand Prix.');
+    n.usun.kalendarz=(n.usun.kalendarz||[]).filter(x=>Number(x)!==r);
+    const e={kod:edV('e_kod').toUpperCase(),gp:edV('e_gp'),tor:edV('e_tor'),miasto:edV('e_mia')};
+    [['dlugosc','e_dl'],['okrazenia','e_okr'],['zakrety','e_zak']].forEach(([f,id])=>{const x=edV(id); if(x!=='') e[f]=Number(x);});
+    e.data=edV('e_dat')?atWarsaw(edV('e_dat'),edV('e_god')||'20:00'):'';
+    n.kalendarz[r]=e;
+  },c.add?'Dodano rundę':'Zapisano rundę');
+  if(a==='del'){ if(!confirm(`Usunąć rundę ${c.id} z kalendarza?`)) return;
+    return edDo(n=>{ delete n.kalendarz[c.id]; addTo(n.usun,'kalendarz',c.id); },'Usunięto rundę'); }
+  if(a==='auto') return edDo(n=>{ delete n.kalendarz[c.id]; n.usun.kalendarz=(n.usun.kalendarz||[]).filter(x=>Number(x)!==c.id); },'Przywrócono dane automatyczne');
+}
+
+/* ---- zespół z kierowcami, lista rezerwowych ---- */
+function edTeamOpts(z){ return `<option value="">Rezerwowy</option>`+D.zespoly.map(t=>`<option value="${esc(t.id)}" ${t.id===z?'selected':''}>${esc(t.nazwa)}</option>`).join('')+(z&&!TEAM[z]?`<option value="${esc(z)}" selected>Nowy zespół</option>`:''); }
+function edRowsHTML(){
+  const c=ED.cur, rows=c.rows;
+  const list=rows.map((r,i)=>`<div class="edrow">
+<div class="field"><label for="e_dn_${i}">Nick</label><input id="e_dn_${i}" type="text" value="${esc(r.nick)}" autocomplete="off"></div>
+<div class="field"><label for="e_dr_${i}">Numer</label><input id="e_dr_${i}" type="number" min="0" max="99" value="${esc(r.nr)}"></div>
+<div class="field"><label for="e_dk_${i}">Kraj</label><input id="e_dk_${i}" type="text" maxlength="3" value="${esc(r.kraj)}"></div>
+<div class="field"><label for="e_dz_${i}">Zespół</label><select id="e_dz_${i}">${edTeamOpts(r.z)}</select></div>
+<div class="edrow-b"><button type="button" class="btn2 btn-sm" data-ed-a="up" data-k="${i}" title="Przesuń wyżej" aria-label="Przesuń wyżej" ${i>0?'':'disabled'}>↑</button><button type="button" class="btn2 btn-sm" data-ed-a="rm" data-k="${i}">${r.src==='own'?'Usuń z ligi':'Usuń'}</button></div></div>`).join('');
+  const res=c.t==='team'?(D.rezerwowi||[]).filter(x=>!rows.some(r=>r.o===x.nick)):[];
+  return (list||`<p class="mu sm" style="padding:10px 0">${c.t==='team'?'W tym zespole nie ma jeszcze kierowców.':'Lista rezerwowych jest pusta.'}</p>`)
+    +`<div class="row" style="margin-top:12px">${edB('addn',c.t==='team'?'+ Nowy kierowca':'+ Nowy rezerwowy')}${res.length?`<div class="field edsel"><label class="sr" for="e_rsel">Dodaj z listy rezerwowych</label><select id="e_rsel"><option value="">+ Z listy rezerwowych…</option>${res.map(x=>`<option value="${esc(x.nick)}">${esc(x.nick)}${x.nr!=null&&x.nr!==''?' #'+esc(x.nr):''}</option>`).join('')}</select></div>`:''}</div>`;
+}
+function edRowsRead(){ ED.cur.rows.forEach((r,i)=>{ const g=p=>document.getElementById(p+i); if(!g('e_dn_')) return; r.nick=edV('e_dn_'+i); r.nr=edV('e_dr_'+i); r.kraj=edV('e_dk_'+i).toUpperCase(); r.z=edV('e_dz_'+i); }); }
+const edRow=(k,src)=>({o:k.nick,src,nick:k.nick,nr:k.nr??'',kraj:k.kraj||'',z:k.zespol||''});
+function edTeam(id){
+  const add=id==='+', z=add?{id:'',nazwa:'',kolor:'#FF5B1F'}:D.zespoly.find(t=>t.id===id);
+  if(!z){toast('Tego zespołu już nie ma');return;}
+  const own=add?[]:D.kierowcy.filter(k=>k.zespol===z.id);
+  ED.cur={t:'team',id:add?'__new':z.id,add,orig:own.map(k=>k.nick),rows:own.map(k=>edRow(k,'own')),removed:[]};
+  const hex=/^#[0-9a-f]{6}$/i.test(z.kolor||'')?z.kolor:'#888888';
+  edShow(add?'Nowy zespół':`Zespół ${z.nazwa}`,
+    `<div class="adm-grid">${edF('e_tn','Nazwa zespołu',z.nazwa)}<div class="field"><label for="e_tc">Kolor</label><input type="color" id="e_tc" value="${esc(hex)}" class="edcolor"></div></div>
+<h3 class="tw" style="font-size:18px;margin-top:8px">Kierowcy</h3><p class="mu sm">Kolejność na liście to kolejność miejsc w zespole. Wybierz „Rezerwowy”, żeby przenieść kierowcę na listę rezerwowych. Zmiana nicku poprawia też wyniki wpisane ręcznie (wyniki z RLT zostają z nickiem z gry).</p>
+<div id="edRows"></div>`,
+    edB('save',add?'Dodaj zespół':'Zapisz zespół','btn')+(add?'':edB('del','Usuń zespół'))+edB('close','Anuluj'));
+  $('#edRows').innerHTML=edRowsHTML();
+}
+function edRez(){
+  const own=(D.rezerwowi||[]);
+  ED.cur={t:'rez',id:'',add:false,orig:own.map(k=>k.nick),rows:own.map(k=>edRow(k,'own')),removed:[]};
+  edShow('Kierowcy rezerwowi',`<p class="mu sm">Wybierz zespół przy kierowcy, żeby dać mu miejsce w stawce.</p><div id="edRows"></div>`,edB('save','Zapisz','btn')+edB('close','Anuluj'));
+  $('#edRows').innerHTML=edRowsHTML();
+}
+/* zapis kierowców: zmienione, przeniesione i nowe trafiają do "dodaj", usunięte do "usun" */
+function edSaveRows(n,c,tid){
+  const rows=c.rows.map(r=>({...r,z:r.z==='__new'?tid:r.z}));
+  rows.forEach(r=>{ if(!r.nick) throw new Error('Każdy kierowca musi mieć nick.'); if(r.nr!==''&&!(Number(r.nr)>=0&&Number(r.nr)<=99)) throw new Error(`Numer kierowcy ${r.nick} musi być od 0 do 99.`); });
+  const nicks=rows.map(r=>r.nick); if(new Set(nicks).size!==nicks.length) throw new Error('Dwóch kierowców ma ten sam nick.');
+  const mine=new Set([...c.orig,...rows.map(r=>r.o).filter(Boolean)]);
+  const clash=rows.find(r=>!mine.has(r.nick)&&DRV[r.nick]); if(clash) throw new Error(`Kierowca ${clash.nick} jest już w lidze. Dodaj go z listy rezerwowych albo zmień nick.`);
+  const ord=c.orig.join('|'), same=!c.removed.length&&rows.length===c.orig.length&&rows.map(r=>r.o).join('|')===ord
+    &&rows.every(r=>{const k=DRV[r.o]||{}; return r.nick===r.o&&String(r.nr)===String(k.nr??'')&&r.kraj===(k.kraj||'')&&r.z===(k.zespol||'');});
+  if(same) return false;
+  let L=[...(n.dodaj.kierowcy||[])]; n.usun.kierowcy=[...(n.usun.kierowcy||[])];
+  const drop=nk=>{ L=L.filter(x=>x.nick!==nk); addTo(n.usun,'kierowcy',nk); };
+  c.removed.forEach(drop);
+  rows.forEach(r=>{ if(!r.o||r.o===r.nick) return; drop(r.o);
+    /* nowy nick także w wynikach wpisanych ręcznie */
+    Object.values(n.wyniki||{}).forEach(w=>{ if(!w) return; ['kwalifikacje','wyscig','dnf'].forEach(f=>{ if(Array.isArray(w[f])) w[f]=w[f].map(x=>x===r.o?r.nick:x); }); if(w.najszybsze===r.o) w.najszybsze=r.nick; }); });
+  rows.forEach(r=>{ n.usun.kierowcy=n.usun.kierowcy.filter(x=>x!==r.nick);
+    const o={...(r.o&&DRV[r.o]?cp(DRV[r.o]):{}),nick:r.nick,zespol:r.z,kraj:r.kraj}; if(r.nr!=='') o.nr=Number(r.nr); else delete o.nr;
+    L=[...L.filter(x=>x.nick!==r.nick),o]; });
+  n.dodaj.kierowcy=L; return true;
+}
+function edTeamAct(a){
+  const c=ED.cur;
+  if(a==='save'){ edRowsRead(); return edDo(n=>{
+    if(c.t==='rez'){ edSaveRows(n,c,''); return; }
+    const nm=edV('e_tn'); if(!nm) throw new Error('Wpisz nazwę zespołu.');
+    let tid=c.id;
+    if(c.add){ tid=nm.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'')||'zespol'; while(D.zespoly.some(z=>z.id===tid)) tid+='2'; }
+    const kol=edV('e_tc')||'#FF5B1F';
+    const T=D.zespoly.map(t=>t.id===tid?{...t,nazwa:nm,kolor:kol}:{...t}); if(c.add) T.push({id:tid,nazwa:nm,kolor:kol});
+    n.ustaw.zespoly=T;
+    edSaveRows(n,c,tid);
+  },c.t==='rez'?'Zapisano rezerwowych':c.add?'Dodano zespół':'Zapisano zespół'); }
+  if(a==='del'){ const z=TEAM[c.id]; if(!z) return; const nk=D.kierowcy.filter(k=>k.zespol===z.id);
+    if(!confirm(`Usunąć zespół ${z.nazwa}?${nk.length?` Kierowcy (${nk.map(k=>k.nick).join(', ')}) trafią na listę rezerwowych.`:''}`)) return;
+    return edDo(n=>{ n.ustaw.zespoly=D.zespoly.filter(t=>t.id!==z.id).map(t=>({...t}));
+      let L=[...(n.dodaj.kierowcy||[])]; nk.forEach(k=>{ L=[...L.filter(x=>x.nick!==k.nick),{...cp(k),zespol:''}]; }); n.dodaj.kierowcy=L; },'Usunięto zespół'); }
+}
+
+/* ---- wyniki rundy ---- */
+function edRes(id){
+  const r=ST.R.find(x=>String(x.runda)===String(id)); if(!r){toast('Tej rundy nie ma już w kalendarzu');return;}
+  const w=r.w||{}, man=!!(OV&&OV.wyniki&&OV.wyniki[r.runda]), hid=((OV&&OV.usun&&OV.usun.wyniki)||[]).map(Number).includes(Number(r.runda));
+  const known=[...D.kierowcy,...(D.rezerwowi||[])].map(k=>k.nick);
+  ED.cur={t:'res',id:Number(r.runda)};
+  edShow(`Wyniki: runda ${pad(r.runda)} · ${r.gp}`,
+    `<p class="mu sm">Wpisz nicki od P1, jeden w wierszu. Punkty liczą się same wg tabeli 25-18-15-12-10-8-6-4-2-1. Teraz: ${man?'wyniki wpisane ręcznie':hid?'wyniki ukryte':w.live?'nieoficjalne z gry':w.wyscig&&w.wyscig.length?'oficjalne z RLT':'brak wyników'}.</p>
+<div class="adm-grid">${edT('e_q','Kwalifikacje (od P1)',(w.kwalifikacje||[]).join('\n'),8)}${edT('e_w','Wyścig, sklasyfikowani (od P1)',(w.wyscig||[]).join('\n'),8)}${edT('e_d','Niesklasyfikowani (DNF, DSQ)',(w.dnf||[]).join('\n'),8)}</div>
+${edF('e_fl','Najszybsze okrążenie (nick)',w.najszybsze||'','text','list="e_nicks"')}<datalist id="e_nicks">${known.map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
+${known.length?`<p class="mu sm">Kierowcy w lidze: ${known.map(esc).join(', ')}</p>`:''}`,
+    edB('save','Zapisz wyniki','btn')+edB('del','Usuń wyniki')+(man||hid?edB('auto','Przywróć automatyczne'):'')+edB('close','Anuluj'));
+}
+function edResAct(a){
+  const c=ED.cur, L=id=>String(edV(id)).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(a==='save') return edDo(n=>{ const w=L('e_w'), q=L('e_q'); if(!w.length&&!q.length) throw new Error('Wpisz wyniki wyścigu lub kwalifikacji.');
+    n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==c.id); n.wyniki[c.id]={kwalifikacje:q,wyscig:w,dnf:L('e_d'),najszybsze:edV('e_fl')}; },'Zapisano wyniki');
+  if(a==='del'){ if(!confirm('Usunąć wyniki tej rundy ze strony?')) return; return edDo(n=>{ delete n.wyniki[c.id]; addTo(n.usun,'wyniki',c.id); },'Usunięto wyniki'); }
+  if(a==='auto') return edDo(n=>{ delete n.wyniki[c.id]; n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==c.id); },'Przywrócono automatyczne wyniki');
+}
+
+/* ---- aktualności ---- */
+function edNews(id){
+  const add=id==='+', x=add?null:(D.aktualnosci||[]).find(z=>String(z.id)===String(id));
+  if(!add&&!x){toast('Tej aktualności już nie ma');return;}
+  const e=x||{tag:'Ogłoszenie',data:ymd(new Date())};
+  ED.cur={t:'news',id:add?null:x.id,add};
+  edShow(add?'Nowa aktualność':'Aktualność',`<div class="adm-grid">${edF('e_tag','Etykieta',e.tag)}${edF('e_data','Data',e.data,'date')}</div>${edF('e_tyt','Tytuł',e.tytul)}${edT('e_txt','Treść',e.tekst,6)}`,
+    edB('save',add?'Dodaj':'Zapisz','btn')+(add?'':edB('del','Usuń aktualność'))+edB('close','Anuluj'));
+}
+function edNewsAct(a){
+  const c=ED.cur;
+  if(a==='save') return edDo(n=>{ const t=edV('e_tyt'); if(!t) throw new Error('Wpisz tytuł.');
+    const v={tag:edV('e_tag')||'Ogłoszenie',data:edV('e_data'),tytul:t,tekst:edV('e_txt')};
+    if(c.add){ n.dodaj.aktualnosci=[...(n.dodaj.aktualnosci||[]),{id:'n'+Date.now(),...v}]; return; }
+    const L=n.dodaj.aktualnosci||[], i=L.findIndex(x=>x.id===c.id);
+    if(i>=0) L[i]={...L[i],...v}; else n.zmien.aktualnosci={...(n.zmien.aktualnosci||{}),[c.id]:v}; },c.add?'Dodano aktualność':'Zapisano aktualność');
+  if(a==='del'){ if(!confirm('Usunąć tę aktualność?')) return;
+    return edDo(n=>{ const L=n.dodaj.aktualnosci||[]; if(L.some(x=>x.id===c.id)) n.dodaj.aktualnosci=L.filter(x=>x.id!==c.id); else addTo(n.usun,'aktualnosci',c.id);
+      if(n.zmien.aktualnosci) delete n.zmien.aktualnosci[c.id]; },'Usunięto aktualność'); }
+}
+
+/* ---- ustawienia lobby i ligi ---- */
+function edLobby(){
+  ED.cur={t:'lobby'};
+  edShow('Ustawienia lobby',`${edT('e_ust','Ustawienia (jedno w wierszu: nazwa: wartość)',D.ustawienia.map(([a,b])=>`${a}: ${b}`).join('\n'),10)}
+<div class="adm-grid">${edF('e_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${edF('e_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>`,
+    edB('save','Zapisz','btn')+edB('close','Anuluj'));
+}
+function edLobbyAct(a){
+  if(a==='save') return edDo(n=>{
+    const us=String(edV('e_ust')).split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(l=>{const i=l.indexOf(':'); return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:[l,''];});
+    if(!us.length) throw new Error('Wpisz co najmniej jedno ustawienie.');
+    n.ustaw.ustawienia=us; const lb=edV('e_lob'), od=edV('e_odp');
+    if(lb!=='') n.ustaw.lobbyMin=Math.max(0,Number(lb)||0); if(od!=='') n.ustaw.odprawaMin=Math.max(0,Number(od)||0); },'Zapisano ustawienia lobby');
+}
+function edLiga(){
+  const L=D.linki||{}; ED.cur={t:'liga'};
+  edShow('Ustawienia ligi',`<div class="adm-grid">${edF('e_naz','Nazwa ligi',D.nazwa)}${edF('e_sez','Numer sezonu',D.sezon,'number','min="1"')}</div>
+<label class="edchk"><input type="checkbox" id="e_zap" ${D.zapisyOtwarte?'checked':''}> Zapisy otwarte</label>
+<div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>edF('e_l_'+k,cap(k)+' (link)',L[k]||'','url')).join('')}</div>`,
+    edB('save','Zapisz','btn')+edB('close','Anuluj'));
+}
+function edLigaAct(a){
+  if(a==='save') return edDo(n=>{ const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=edV('e_l_'+x);});
+    n.ustaw.nazwa=edV('e_naz')||D.nazwa; n.ustaw.sezon=Number(edV('e_sez'))||D.sezon; n.ustaw.zapisyOtwarte=!!edV('e_zap'); n.ustaw.linki=L; },'Zapisano ustawienia ligi');
+}
+document.addEventListener('keydown',e=>{ const t=e.target; if(!TX.on||!t||!t.classList||!t.classList.contains('ted')) return;
+  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); edOpen(t.dataset.ed); } },true);
+/* który edytor danych pasuje do klikniętego tekstu */
+function edKeyFor(pe){
+  if(!pe||!pe.closest) return null;
+  const e=pe.closest('[data-edk]'); if(e) return e.dataset.edk;
+  const a=pe.closest('a[href^="#/gp/"]'); if(a) return 'cal:'+decodeURIComponent(a.getAttribute('href').split('/')[2]||'');
+  if(pe.closest('#gpView')&&!pe.closest('.crumb')){ const m=location.hash.match(/^#\/gp\/([^/?#]+)/); if(m) return 'cal:'+decodeURIComponent(m[1]); }
+  return null;
+}
+window.addEventListener('hashchange',()=>{ if(ED.cur) edClose(); });
 
 /* ---------- router ---------- */
 const VIEWS={kalendarz:renderCal,gp:renderGP,wyniki:renderRes,klasyfikacja:renderStand,stawka:renderGrid,zapisy:renderJoin,start:renderStart,rlt:renderRLT,live:renderLive,admin:renderAdmin};
