@@ -412,20 +412,36 @@ body.tx-on [data-tk]{outline:1px dashed rgba(255,91,31,.45);outline-offset:3px;c
 body.tx-on [data-tk]:hover{outline:2px dashed var(--ac)}
 body.tx-on [data-tk].tx-mod{outline-color:rgba(127,214,168,.8)}
 body.tx-on [data-tk][contenteditable]{outline:2px solid var(--ac);background:rgba(255,91,31,.1)}
-body.tx-on{padding-bottom:132px}
-body.tx-on .toast{bottom:140px}
+body.tx-on [data-nx]{outline:1px dashed rgba(255,91,31,.3);outline-offset:1px;cursor:text}
+body.tx-on .nx-mod{outline:1px dashed rgba(127,214,168,.85);outline-offset:1px}
+body.tx-on [data-nx]:hover{outline:2px dashed var(--ac)}
+body.tx-on .phead.nx-mod{outline:none}
+body.tx-on input[data-nx]{outline:1px dashed rgba(255,91,31,.45)!important;outline-offset:2px}
+body.tx-on input.nx-mod{outline-color:rgba(127,214,168,.85)!important}
+body.tx-on .phead[data-bg]::after{-webkit-text-stroke-color:rgba(255,91,31,.3)}
+body.tx-on .phead[data-bg].nx-mod::after{-webkit-text-stroke-color:rgba(127,214,168,.45)}
+body.tx-on .field .err{display:block}
+.nx-ed{outline:2px solid var(--ac);outline-offset:1px;background:rgba(255,91,31,.16);caret-color:var(--ac);border-radius:1px;cursor:text}
+body.tx-on{padding-bottom:var(--txh,140px)}
+body.tx-on .toast{bottom:calc(var(--txh,140px) + 8px)}
 body.tx-on .totop{display:none}
 .txbar{position:fixed;left:0;right:0;bottom:0;z-index:95;background:var(--s2);border-top:2px solid var(--ac);box-shadow:0 -10px 30px rgba(0,0,0,.45)}
 .txbar-in{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
 .txhint{flex:1 1 260px}
+.txbar.ed .txhint{display:none}
 .txr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
 .txbar .btn,.txbar .btn2,.txfab{margin-top:0}
 .txbar select,.txbar input{background:var(--bg);color:var(--tx);border:1px solid var(--line2);border-radius:2px;min-height:44px;padding:8px 10px;font:inherit;font-size:14px}
-.txbtn{display:flex;gap:8px;align-items:center;flex:1 1 100%}
-.txbtn input{flex:1 1 240px;min-width:0}
+.txbtn{display:flex;gap:8px;align-items:center;flex:1 1 100%;flex-wrap:wrap}
+.txbtn .lbl{flex:none;color:var(--mu2)}
+.txbtn input{flex:1 1 220px;min-width:0}
+.txbtn select{flex:0 1 280px;min-width:0}
+.txed,.txx{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.txx select{max-width:100%}
+.txnote{flex:1 1 100%;color:var(--mu2)}
 .txfab{position:fixed;left:16px;bottom:16px;z-index:89;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-.txbar[hidden],.txfab[hidden],.txbtn[hidden]{display:none}
-@media (max-width:640px){.txhint{display:none}.txbar-in{padding:10px 14px}.txr{margin-left:0;width:100%}.txr select{flex:1 1 100%}body.tx-on{padding-bottom:170px}body.tx-on .toast{bottom:170px}}
+.txbar[hidden],.txfab[hidden],.txbar [hidden]{display:none!important}
+@media (max-width:640px){.txhint{display:none}.txbar-in{padding:10px 14px;gap:8px 12px}.txr{margin-left:0;width:100%}.txr select{flex:1 1 100%}.txx select{flex:1 1 100%}.txbar.ed .txr select,.txbar.ed .txr+.lbl{display:none}.txnote{font-size:12px;line-height:1.45}}
 .adm-row .field{margin:0}
 </style>
 </head>
@@ -1477,7 +1493,7 @@ function refresh(){
   compute(); txApply(); bind(); renderStart(); renderRules(); renderJoin();
   const [p,a]=decodeURIComponent(location.hash.replace(/^#\/?/,'')).split('/');
   if(p&&!['start','zapisy','rlt','admin'].includes(p)&&VIEWS[p]) VIEWS[p](a);
-  renderRLT(); tick();
+  renderRLT(); tick(); nxApply();
 }
 function readFiles(files){
   const imp=IMP?JSON.parse(JSON.stringify(IMP)):{sezon:null,rundy:{},pliki:[]}; let n=0;
@@ -1767,7 +1783,17 @@ const ACFG=LIGA.admin||{};
 const akey=()=>{const k=String(ACFG.apiKey||'').trim(); if(k) return k; try{return localStorage.getItem('drl-adm-key')||'';}catch(_){return '';}};
 const admMail=l=>{l=String(l||'').trim().toLowerCase(); if(!l||l.includes('@')) return l; const d=String(ACFG.domena||'').trim().replace(/^@/,''); return d?l+'@'+d:l;};
 const ADM={email:'',tok:null,exp:0,ref:null,err:'',tab:'txt',round:null,edit:null};
-try{ADM.ref=sessionStorage.getItem('drl-adm-ref')||null;ADM.email=sessionStorage.getItem('drl-adm-who')||'';}catch(_){}
+/* "Zapamiętaj mnie": sesja w localStorage (zostaje po zamknięciu przeglądarki), inaczej w sessionStorage (do zamknięcia karty) */
+const admSt=rem=>{try{return rem?localStorage:sessionStorage;}catch(_){return null;}};
+function admKeep(){ const s=admSt(ADM.rem), o=admSt(!ADM.rem);
+  try{ if(o){o.removeItem('drl-adm-ref');o.removeItem('drl-adm-who');}
+    if(s&&ADM.ref){s.setItem('drl-adm-ref',ADM.ref);s.setItem('drl-adm-who',ADM.email);}
+    localStorage.setItem('drl-adm-rem',ADM.rem?'1':'0');
+    if(ADM.rem&&ADM.email) localStorage.setItem('drl-adm-lgn',ADM.email); else if(!ADM.rem) localStorage.removeItem('drl-adm-lgn'); }catch(_){} }
+try{ ADM.rem=localStorage.getItem('drl-adm-rem')!=='0'; ADM.lgn=localStorage.getItem('drl-adm-lgn')||'';
+  const lr=localStorage.getItem('drl-adm-ref');
+  if(lr){ADM.ref=lr;ADM.email=localStorage.getItem('drl-adm-who')||'';ADM.rem=true;}
+  else{ADM.ref=sessionStorage.getItem('drl-adm-ref')||null;ADM.email=sessionStorage.getItem('drl-adm-who')||'';} }catch(_){}
 function dbBase(){ const u=String((LIGA.live&&LIGA.live.adres)||'').trim().replace(/\/+$/,'').replace(/\/live(\.json)?$/,''); return /firebasedatabase\.app|firebaseio\.com/i.test(u)?u:null; }
 const cp=o=>JSON.parse(JSON.stringify(o));
 let OVB={ref:null,snap:null};
@@ -1805,10 +1831,12 @@ async function admToken(){
   const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(akey()),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(ADM.ref)});
   if(!r.ok){admOut();return null;}
   const j=await r.json(); ADM.tok=j.id_token; ADM.ref=j.refresh_token; ADM.exp=Date.now()+Number(j.expires_in)*1000;
-  try{sessionStorage.setItem('drl-adm-ref',ADM.ref);}catch(_){} return ADM.tok;
+  admKeep(); return ADM.tok;
 }
-function admOut(){ADM.email='';ADM.tok=null;ADM.ref=null;ADM.exp=0;try{sessionStorage.removeItem('drl-adm-ref');sessionStorage.removeItem('drl-adm-who');}catch(_){}}
-async function admLogin(login,pw,key){
+function admOut(){ADM.email='';ADM.tok=null;ADM.ref=null;ADM.exp=0;[true,false].forEach(r=>{const s=admSt(r);try{if(s){s.removeItem('drl-adm-ref');s.removeItem('drl-adm-who');}}catch(_){}});}
+/* zapamiętana sesja mogła wygasnąć (np. zmiana hasła): sprawdzamy ją po otwarciu strony; brak internetu nie wylogowuje */
+if(ADM.ref) setTimeout(()=>{ admToken().then(t=>{ if(t) return; ADM.err='Sesja wygasła. Zaloguj się ponownie.'; try{renderAdmin();txUI();}catch(_){} }).catch(()=>{}); },0);
+async function admLogin(login,pw,key,rem){
   if(!login||!pw) throw new Error('Wpisz login i hasło.');
   if(!key) throw new Error('Wpisz klucz API Firebase.');
   const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:admMail(login),password:pw,returnSecureToken:true})});
@@ -1820,7 +1848,7 @@ async function admLogin(login,pw,key){
     if(/API.?KEY/i.test(m)){ try{localStorage.removeItem('drl-adm-key');}catch(_){} throw new Error('Nieprawidłowy klucz API Firebase. Wpisz go ponownie.'); }
     throw new Error('Nie udało się zalogować'+(m?': '+m:'')+'. Sprawdź klucz API i czy w Firebase włączono logowanie e-mail/hasło.');}
   ADM.tok=j.idToken; ADM.ref=j.refreshToken; ADM.exp=Date.now()+Number(j.expiresIn)*1000; ADM.email=String(login).trim();
-  try{sessionStorage.setItem('drl-adm-ref',ADM.ref);sessionStorage.setItem('drl-adm-who',ADM.email);}catch(_){}
+  ADM.rem=!!rem; admKeep();
 }
 async function admSave(next){
   const t=await admToken(); if(!t) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
@@ -1829,7 +1857,7 @@ async function admSave(next){
   OV=cp(next); ovSig=JSON.stringify(OV); lsSet(LS_OV,OV);
 }
 async function admDo(fn,msg){
-  const n=cp(OV||{}); ['usun','dodaj','kalendarz','wyniki','ustaw','zmien','teksty'].forEach(k=>{n[k]=n[k]||{};});
+  const n=cp(OV||{}); ['usun','dodaj','kalendarz','wyniki','ustaw','zmien','teksty','napisy'].forEach(k=>{n[k]=n[k]||{};});
   try{ fn(n); await admSave(n); toast(msg||'Zapisano'); ADM.err=''; }catch(e){ADM.err=e.message||'Błąd';}
   refresh(); renderAdmin();
 }
@@ -1846,8 +1874,17 @@ function admTab(){
     const where=el=>{ if(!el) return 'Tego tekstu nie ma już na stronie'; if(el.closest('footer')) return 'Stopka'; const p=el.closest('.page'); if(!p) return 'Nagłówek i menu'; return p.dataset.page==='start'?'Start':String(p.dataset.title||'').split(' — ')[0]; };
     const plain=h=>{const d=txParse(String(h??'').replace(/<br\s*\/?>/gi,' ')).content.textContent.replace(/\s+/g,' ').trim(); return d.length>140?d.slice(0,137)+'…':d;};
     const list=keys.map(k=>{const el=$(`[data-tk="${k}"]`), now=plain(T[k]); return `<div class="adm-row"><span style="flex:1 1 320px;min-width:0"><span class="mu sm">${esc(where(el))}</span><br><s class="mu sm">${esc(plain(TX.orig.get(k)||''))}</s><br><b>${now?esc(now):'<span class="mu">(pusty)</span>'}</b></span><button type="button" class="btn2 btn-sm" data-a="txBack" data-k="${esc(k)}">Przywróć oryginał</button></div>`;}).join('');
-    return `<div class="card adm-card"><h2 class="tw h3">Edycja tekstów na stronie</h2><p class="mu sm" style="margin-bottom:8px">Włącz tryb edycji, przejdź na dowolną podstronę, kliknij tekst i zmień go, nawet jedną literę. Enter zapisuje, Esc anuluje, Shift+Enter robi nową linię. Zmiany widzą od razu wszyscy.</p><p class="mu sm">Teksty tworzone z danych zmieniasz w pozostałych zakładkach: Aktualności, Kierowcy, Zespoły, Kalendarz, Wyniki i Ustawienia.</p><button type="button" class="btn btn-sm" data-a="txOn">Włącz tryb edycji</button></div>
-<div class="card adm-card"><h2 class="tw h3">Zmienione teksty (${keys.length})</h2>${list||'<p class="mu sm">Nic jeszcze nie zmieniono.</p>'}${keys.length?`<div class="row" style="margin-top:16px"><button type="button" class="btn2 btn-sm" data-a="txBackAll" style="margin-top:0">Przywróć wszystkie oryginały</button></div>`:''}</div>`;
+    const NR=(OV&&OV.napisy)||{}, nk=Object.keys(NR).filter(id=>NR[id]&&typeof NR[id].o==='string'&&typeof NR[id].v==='string');
+    const nwhere=r=>{ if(r.m==='*') return 'Cała strona'; const s=String(r.s||''); let w;
+      if(!s) w='Nagłówek, menu i stopka';
+      else if(s.startsWith('p:')){ const pg=$(`.page[data-page="${s.slice(2)}"]`); w=s==='p:start'?'Start':pg?String(pg.dataset.title||'').split(' — ')[0]:s.slice(2); }
+      else w=where(document.getElementById(s));
+      return w+(r.m==='S'?' · wszystkie takie same w sekcji':''); };
+    const NKIND={ph:' · podpowiedź w polu',bg:' · duży napis w tle',ti:' · dymek'};
+    const nlist=nk.map(id=>{const r=NR[id], now=plain(r.v); return `<div class="adm-row"><span style="flex:1 1 320px;min-width:0"><span class="mu sm">${esc(nwhere(r)+(NKIND[r.k]||''))}</span><br><s class="mu sm">${esc(plain(r.o))}</s><br><b>${now?esc(now):'<span class="mu">(pusty)</span>'}</b></span><button type="button" class="btn2 btn-sm" data-a="nxBack" data-k="${esc(id)}">Przywróć oryginał</button></div>`;}).join('');
+    const all=keys.length+nk.length;
+    return `<div class="card adm-card"><h2 class="tw h3">Edycja tekstów na stronie</h2><p class="mu sm" style="margin-bottom:8px">Włącz tryb edycji, przejdź na dowolną podstronę albo rundę Grand Prix, kliknij dowolny tekst i zmień go, nawet jedną literę. Działa to wszędzie: nagłówki, akapity, przyciski, zakładki, kalendarz, wyniki, klasyfikacje, stawka, liczniki, opcje list, podpowiedzi w polach, dymki, napis na bolidzie i duży napis w tle nagłówka (kliknij puste miejsce w nagłówku). Enter zapisuje, Esc anuluje, w stałych tekstach Shift+Enter robi nową linię. Zmiany widzą od razu wszyscy.</p><p class="mu sm" style="margin-bottom:8px">Gdy ten sam tekst powtarza się kilka razy (np. „Nadchodzący” przy każdej rundzie), na dole wybierzesz, czy zmienić tylko to miejsce, wszystkie w sekcji, czy wszystkie na stronie.</p><p class="mu sm">Tekst złożony z danych (z datą, nickiem albo wynikiem) zostaje zmieniony, dopóki dane w tym miejscu są takie same. Same dane najlepiej poprawiać w pozostałych zakładkach: Aktualności, Kierowcy, Zespoły, Kalendarz, Wyniki i Ustawienia.</p><button type="button" class="btn btn-sm" data-a="txOn">Włącz tryb edycji</button></div>
+<div class="card adm-card"><h2 class="tw h3">Zmienione teksty (${all})</h2>${(list+nlist)||'<p class="mu sm">Nic jeszcze nie zmieniono.</p>'}${all?`<div class="row" style="margin-top:16px"><button type="button" class="btn2 btn-sm" data-a="txBackAll" style="margin-top:0">Przywróć wszystkie oryginały</button></div>`:''}</div>`;
   }
   if(t==='news'){
     const e=ADM.edit&&ADM.edit.t==='news'?ADM.edit.v:null;
@@ -1884,14 +1921,14 @@ function admTab(){
     const L=D.linki||{};
     return `<div class="card adm-card"><h2 class="tw h3">Ustawienia ligi</h2><div class="adm-grid">${fld('a_naz','Nazwa ligi',D.nazwa)}${fld('a_sez','Numer sezonu',D.sezon,'number')}</div><label style="display:flex;gap:10px;align-items:center;margin:16px 0"><input type="checkbox" id="a_zap" ${D.zapisyOtwarte?'checked':''}> Zapisy otwarte</label><div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>fld('a_l_'+k,cap(k),L[k]||'')).join('')}</div><div class="adm-grid">${fld('a_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${fld('a_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>${area('a_ust','Ustawienia lobby (każde w osobnym wierszu, np. Pogoda: Dynamiczna)',(D.ustawienia||[]).map(([k,v])=>k+': '+v).join('\n'),10)}<button type="button" class="btn btn-sm" data-a="saveSet">Zapisz</button></div>`;
   }
-  return `<div class="card adm-card"><h2 class="tw h3">Wszystkie ręczne zmiany (JSON)</h2><p class="mu sm">Dla zaawansowanych. Klucz <code>ustaw</code> nadpisuje dowolne pole bloku DANE LIGI (np. <code>ustawienia</code>, <code>zespoly</code>, <code>linki</code>). Pozostałe klucze: <code>dodaj</code>, <code>usun</code>, <code>zmien</code>, <code>kalendarz</code>, <code>wyniki</code>, <code>teksty</code> (teksty zmienione w trybie edycji).</p>${area('a_json','',JSON.stringify(OV||{},null,2),16)}<div class="row" style="margin-top:20px"><button type="button" class="btn btn-sm" data-a="saveJson" style="margin-top:0">Zapisz JSON</button><button type="button" class="btn2 btn-sm" data-a="clearAll">Usuń wszystkie ręczne zmiany</button></div></div>`;
+  return `<div class="card adm-card"><h2 class="tw h3">Wszystkie ręczne zmiany (JSON)</h2><p class="mu sm">Dla zaawansowanych. Klucz <code>ustaw</code> nadpisuje dowolne pole bloku DANE LIGI (np. <code>ustawienia</code>, <code>zespoly</code>, <code>linki</code>). Pozostałe klucze: <code>dodaj</code>, <code>usun</code>, <code>zmien</code>, <code>kalendarz</code>, <code>wyniki</code>, <code>teksty</code> i <code>napisy</code> (teksty zmienione w trybie edycji).</p>${area('a_json','',JSON.stringify(OV||{},null,2),16)}<div class="row" style="margin-top:20px"><button type="button" class="btn btn-sm" data-a="saveJson" style="margin-top:0">Zapisz JSON</button><button type="button" class="btn2 btn-sm" data-a="clearAll">Usuń wszystkie ręczne zmiany</button></div></div>`;
 }
 function renderAdmin(){
   const v=$('#admView'); if(!v) return; txUI();
   if(DEMO){v.innerHTML=empty('shield','Panel jest wyłączony w podglądzie','Usuń ?demo z adresu strony.');return;}
   if(!dbBase()){v.innerHTML=empty('shield','Panel admina nie jest skonfigurowany','Wpisz adres bazy w live.adres w bloku DANE LIGI. Kroki są w pliku INSTRUKCJA.txt (sekcja ADMIN).');return;}
   const err=ADM.err?`<div class="errs" role="status" style="margin-bottom:20px"><span>${esc(ADM.err)}</span></div>`:'';
-  if(!ADM.ref&&!ADM.tok){v.innerHTML=`${err}<div class="card adm-card" style="max-width:480px"><h2 class="tw h3">Logowanie</h2><div class="field"><label for="a_login">Login</label><input id="a_login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(ADM.lgn||'')}"></div><div class="field" style="margin-top:12px"><label for="a_pw">Hasło</label><input id="a_pw" type="password" autocomplete="current-password"></div>${akey()?'':`<div class="field" style="margin-top:12px"><label for="a_key">Klucz API Firebase (tylko przy pierwszym logowaniu na tym urządzeniu)</label><input id="a_key" type="text" autocomplete="off" spellcheck="false" value="${esc(ADM.kt||'')}"></div>`}<button type="button" class="btn btn-sm" data-a="login">Zaloguj</button></div>`;return;}
+  if(!ADM.ref&&!ADM.tok){v.innerHTML=`${err}<div class="card adm-card" style="max-width:480px"><h2 class="tw h3">Logowanie</h2><div class="field"><label for="a_login">Login</label><input id="a_login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(ADM.lgn||'')}"></div><div class="field" style="margin-top:12px"><label for="a_pw">Hasło</label><input id="a_pw" type="password" autocomplete="current-password"></div>${akey()?'':`<div class="field" style="margin-top:12px"><label for="a_key">Klucz API Firebase (tylko przy pierwszym logowaniu na tym urządzeniu)</label><input id="a_key" type="text" autocomplete="off" spellcheck="false" value="${esc(ADM.kt||'')}"></div>`}<label style="display:flex;gap:10px;align-items:center;margin:16px 0 0;cursor:pointer"><input type="checkbox" id="a_rem" ${ADM.rem!==false?'checked':''}> Zapamiętaj mnie na tym urządzeniu</label><p class="mu sm" style="margin:6px 0 0">Nie zaznaczaj na wspólnym lub cudzym komputerze.</p><button type="button" class="btn btn-sm" data-a="login">Zaloguj</button></div>`;return;}
   const T=[['txt','Teksty'],['news','Aktualności'],['drv','Kierowcy'],['team','Zespoły'],['cal','Kalendarz'],['res','Wyniki'],['set','Ustawienia'],['raw','JSON']];
   v.innerHTML=`${err}<div class="row-sb" style="margin-bottom:24px;gap:16px;flex-wrap:wrap"><div class="tabs" role="tablist" aria-label="Panel admina">${T.map(([k,l])=>`<button type="button" role="tab" aria-selected="${ADM.tab===k}" data-a="tab" data-k="${k}">${l}</button>`).join('')}</div><span class="row" style="gap:12px;align-items:center">${ADM.email?`<span class="mu sm">Zalogowano: <b>${esc(ADM.email)}</b></span>`:''}<button type="button" class="btn2 btn-sm" data-a="logout">Wyloguj</button></span></div>${admTab()}`;
   txUI();
@@ -1905,12 +1942,12 @@ async function admClick(a,k){
   if(a==='tab'){ADM.tab=k;ADM.edit=null;renderAdmin();return;}
   if(a==='logout'){admOut();ADM.err='';renderAdmin();return;}
   if(a==='login'){ const kk=document.getElementById('a_key'), typed=kk?kk.value.replace(/["'`\s]/g,''):'';
-    ADM.lgn=iv('a_login'); ADM.kt=typed;
+    ADM.lgn=iv('a_login'); ADM.kt=typed; const rb=document.getElementById('a_rem'); ADM.rem=rb?rb.checked:true;
     try{
       if(typed&&!/^AIza[0-9A-Za-z_-]{35}$/.test(typed)) throw new Error(/^AIza/.test(typed)
         ?`Klucz ma ${typed.length} ${pl(typed.length,'znak','znaki','znaków')}, a powinien mieć 39. Skopiuj go jeszcze raz: Ustawienia projektu → Ogólne → Twoje aplikacje → Konfiguracja → apiKey.`
         :'To nie jest klucz Web API. Klucz zaczyna się od „AIza” i ma 39 znaków (Ustawienia projektu → Ogólne).');
-      await admLogin(ADM.lgn,document.getElementById('a_pw').value,typed||akey());
+      await admLogin(ADM.lgn,document.getElementById('a_pw').value,typed||akey(),ADM.rem);
       if(typed){try{localStorage.setItem('drl-adm-key',typed);}catch(_){}}
       ADM.err=''; ADM.kt=''; }
     catch(x){ADM.err=x.message;} renderAdmin(); return; }
@@ -1918,7 +1955,8 @@ async function admClick(a,k){
   if(a==='editCal'){ADM.edit={t:'cal',v:D.kalendarz.find(c=>String(c.runda)===String(k))||{}};renderAdmin();return;}
   if(a==='txOn'){ txOnMode(); return; }
   if(a==='txBack') return admDo(n=>{delete n.teksty[k];},'Przywrócono oryginał');
-  if(a==='txBackAll'){ if(!confirm('Przywrócić oryginalne wersje WSZYSTKICH zmienionych tekstów?')) return; return admDo(n=>{n.teksty={};},'Przywrócono wszystkie teksty'); }
+  if(a==='nxBack') return admDo(n=>{delete n.napisy[k];},'Przywrócono oryginał');
+  if(a==='txBackAll'){ if(!confirm('Przywrócić oryginalne wersje WSZYSTKICH zmienionych tekstów?')) return; return admDo(n=>{n.teksty={}; n.napisy={};},'Przywrócono wszystkie teksty'); }
   if(a==='cancelEdit'){ADM.edit=null;renderAdmin();return;}
   if(a==='editNews'){const x=(D.aktualnosci||[]).find(z=>String(z.id)===String(k)); if(!x) return; ADM.edit={t:'news',v:{...x}}; renderAdmin(); $('#admView').scrollIntoView({behavior:'smooth'}); return;}
   if(a==='saveNews'){ const e=ADM.edit&&ADM.edit.t==='news'?ADM.edit.v:null; if(!e) return; const t=iv('a_tyt'); if(!t){toast('Wpisz tytuł');return;}
@@ -1962,9 +2000,13 @@ async function admClick(a,k){
 }
 
 /* ---------- tryb edycji tekstów na stronie (tylko zalogowany admin) ----------
-   Każdy stały tekst strony dostaje klucz data-tk. Zmienione teksty trafiają do Firebase (strona/teksty)
-   i widzą je wszyscy odwiedzający. Teksty tworzone z danych (kalendarz, wyniki itd.) zmienia się w panelu. */
-const TX={on:false,cur:null,before:'',cancel:false,last:null,btn:null,orig:new Map(),own:new Map()};
+   Dwie warstwy zmian, obie w Firebase i widoczne od razu dla wszystkich:
+   1) "teksty": stałe teksty strony. Element dostaje klucz data-tk, zmieniony HTML trafia do strona/teksty (można robić nowe linie).
+   2) "napisy": wszystko inne, nawet pojedyncza litera: teksty tworzone z danych (kalendarz, wyniki, klasyfikacje, stawka, live),
+      liczniki, przyciski, zakładki, opcje list, napis na grafice, podpowiedzi w polach, duże napisy w tle i dymki.
+      Zmiana to reguła "oryginalny tekst -> nowy tekst" w jednym miejscu, w całej sekcji albo na całej stronie (strona/napisy).
+      Gdy dane się zmienią i oryginalnego tekstu już nie ma, strona sama wraca do tekstu automatycznego. */
+const TX={on:false,cur:null,before:'',cancel:false,last:null,btn:null,lk:'tk',pend:null,px:0,py:0,goSig:'',tabHint:false,orig:new Map(),own:new Map()};
 const TXDENY=new Set(['nextEyebrow','nextTitle','lvEyebrow','lvTitle','nrErr']);
 const TXSKIP='script,style,svg,noscript,template,textarea,select,option,[data-bind],#toast,#txBar,#txFab';
 const TXHINT=[['#news','Aktualności'],['#nextRace,#nextEyebrow,#nextTitle,#calStrip,#calList,#gpView','Kalendarz'],['#teamPrev,#gridView,#fTeam','Zespoły lub Kierowcy'],['#standPrev,#standView,#resView','Wyniki'],['#setTbl,#joinKv,[data-bind]','Ustawienia']];
@@ -1973,14 +2015,21 @@ const txOwn=el=>[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue)
 const txParse=h=>{const t=document.createElement('template');t.innerHTML=String(h??'');return t;};
 const txT=()=>(OV&&OV.teksty)||{};
 const txHasK=k=>Object.prototype.hasOwnProperty.call(txT(),k);
+/* znaczniki trybu edycji (ramki, zmienione napisy) nie mogą trafić do zapisanego HTML */
+function txStrip(t){
+  t.content.querySelectorAll('.nx-ed').forEach(s=>s.replaceWith(...s.childNodes));
+  t.content.querySelectorAll('[data-nx]').forEach(n=>n.removeAttribute('data-nx'));
+  t.content.querySelectorAll('.nx-mod').forEach(n=>{n.classList.remove('nx-mod'); if(!n.classList.length) n.removeAttribute('class');});
+  return t;
+}
 function txClean(h){
-  const t=txParse(h);
+  const t=txStrip(txParse(h));
   t.content.querySelectorAll('script,style,iframe,frame,object,embed,link,meta,base,form,input,textarea,select,button').forEach(n=>n.remove());
   t.content.querySelectorAll('*').forEach(n=>{[...n.attributes].forEach(a=>{const nm=a.name.toLowerCase(), v=String(a.value).replace(/[\s\u0000-\u001f]+/g,'').toLowerCase();
     if(nm.startsWith('on')||nm==='contenteditable'||nm==='srcdoc'||(/^(href|src|xlink:href|action|formaction)$/.test(nm)&&/^(javascript|vbscript|data):/.test(v))) n.removeAttribute(a.name);});});
   return t.innerHTML;
 }
-function txNorm(h){const t=txParse(h); t.content.querySelectorAll('[data-bind]').forEach(n=>{n.textContent='';}); t.content.querySelectorAll('[contenteditable]').forEach(n=>n.removeAttribute('contenteditable')); return t.innerHTML.replace(/\s+/g,' ').trim();}
+function txNorm(h){const t=txStrip(txParse(h)); t.content.querySelectorAll('[data-bind]').forEach(n=>{n.textContent='';}); t.content.querySelectorAll('[contenteditable]').forEach(n=>n.removeAttribute('contenteditable')); return t.innerHTML.replace(/\s+/g,' ').trim();}
 function txInit(){
   const cnt={};
   $$('body *').forEach(el=>{
@@ -1992,7 +2041,7 @@ function txInit(){
     const k=h+'_'+cnt[h]; el.dataset.tk=k; TX.orig.set(k,el.innerHTML); TX.own.set(el,txOwn(el));
   });
 }
-/* teksty, które skrypt strony sam zmienia (np. liczniki), nie są edytowalne */
+/* teksty, które skrypt strony sam zmienia (np. liczniki), obsługuje warstwa "napisy" */
 function txCheck(){ $$('[data-tk]').forEach(el=>{ if(TX.own.has(el)&&TX.own.get(el)!==txOwn(el)) el.removeAttribute('data-tk'); }); TX.own.clear(); }
 function txApply(){
   if(DEMO) return; const T=txT();
@@ -2002,23 +2051,43 @@ function txApply(){
     const w=txClean(T[k]); if(txNorm(el.innerHTML)!==txNorm(w)) el.innerHTML=w; });
 }
 const txLogged=()=>!DEMO&&!!(ADM.ref||ADM.tok);
+function txGoOpts(){
+  const g=$('#txGo'); if(!g||!ST||!ST.R) return;
+  const sig=ST.R.map(r=>r.runda+'\u0001'+r.gp).join('|'); if(sig===TX.goSig&&g.options.length) return; TX.goSig=sig;
+  const pages=$$('.page').map(p=>p.dataset.page).filter(p=>p!=='gp'&&p!=='admin');
+  const nm=p=>p==='start'?'Start':String($(`.page[data-page="${p}"]`).dataset.title||p).split(' — ')[0];
+  g.innerHTML=pages.map(p=>`<option value="${esc(p)}">${esc(nm(p))}</option>`).join('')
+    +(ST.R.length?`<optgroup label="Grand Prix">${ST.R.map(r=>`<option value="gp/${esc(r.runda)}">${pad(r.runda)} · ${esc(r.gp)}</option>`).join('')}</optgroup>`:'');
+}
 function txUI(){
   const fab=$('#txFab'), bar=$('#txBar'); if(!fab||!bar) return;
   if(!txLogged()&&TX.on){txOff();return;}
-  let pid=decodeURIComponent(location.hash.replace(/^#\/?/,'')).split('/')[0]||'start'; if(pid==='gp') pid='kalendarz';
+  const [p0,a0]=decodeURIComponent(location.hash.replace(/^#\/?/,'')).split('/'); let pid=p0||'start'; if(pid==='gp') pid='gp/'+a0;
   fab.hidden=!txLogged()||TX.on||pid==='admin'; bar.hidden=!TX.on;
-  const r=$('#txReset'); r.disabled=!(TX.last&&TX.last.dataset.tk&&txHasK(TX.last.dataset.tk));
+  const ed=!!(TX.cur||NX.cur), bx=!!(TX.btn||NX.bar);
+  bar.classList.toggle('ed',ed||bx);
+  $('#txEdBtns').hidden=!ed;
+  if(!NX.cur&&!NX.bar){ $('#txExtra').hidden=true; $('#txNote').hidden=true; }
+  const r=$('#txReset'); r.disabled=TX.lk==='nx'?!(NX.last&&nxHas(NX.last)):!(TX.last&&TX.last.dataset.tk&&txHasK(TX.last.dataset.tk));
+  txGoOpts();
   const g=$('#txGo'); if([...g.options].some(o=>o.value===pid)) g.value=pid;
 }
 function txOnMode(){
   if(!txLogged()){toast('Najpierw zaloguj się w panelu admina');return;}
   TX.on=true; document.body.classList.add('tx-on');
+  /* zwinięte odpowiedzi FAQ muszą być widoczne, żeby dało się je kliknąć */
+  $$('details:not([open])').forEach(d=>{d.open=true; d.dataset.txo='1';});
   const pg=$('.page.on'); if(!pg||pg.dataset.page==='admin') location.hash='#/';
-  txUI(); toast('Tryb edycji: kliknij dowolny tekst, aby go zmienić',3500);
+  nxApply(); txUI(); toast('Tryb edycji: kliknij dowolny tekst, nawet jedną literę, aby go zmienić',3500);
 }
-function txOff(){ txStop(); txBtnClose(); TX.on=false; TX.last=null; document.body.classList.remove('tx-on'); txUI(); }
+function txOff(){
+  txStop(); txBtnClose(); nxStop(); nxBarClose(); TX.on=false; TX.last=null; NX.last=null; TX.pend=null;
+  document.body.classList.remove('tx-on');
+  $$('details[data-txo]').forEach(d=>{d.open=false; delete d.dataset.txo;});
+  txUI();
+}
 function txStart(el){
-  TX.cur=el; TX.last=el; TX.before=el.innerHTML; TX.cancel=false;
+  TX.cur=el; TX.last=el; TX.lk='tk'; TX.before=el.innerHTML; TX.cancel=false;
   el.querySelectorAll('[data-bind],svg').forEach(b=>b.setAttribute('contenteditable','false'));
   try{el.contentEditable='plaintext-only';}catch(_){}
   if(el.contentEditable!=='plaintext-only') el.contentEditable='true';
@@ -2043,10 +2112,11 @@ function txSave(k,h){
   return txQ;
 }
 function txBtnOpen(el){
-  txStop(); TX.btn=el; TX.last=el;
+  txStop(); nxStop(); nxBarClose(); TX.btn=el; TX.last=el; TX.lk='tk';
+  $('#txBtnLbl').textContent='Tekst przycisku'; $('#txOpt').hidden=true;
   const w=$('#txBtnEd'), i=$('#txBtnIn'); w.hidden=false; i.value=el.textContent.replace(/\s+/g,' ').trim(); i.focus(); i.select(); txUI();
 }
-function txBtnClose(){ TX.btn=null; const w=$('#txBtnEd'); if(w) w.hidden=true; }
+function txBtnClose(){ TX.btn=null; const w=$('#txBtnEd'); if(w&&!NX.bar) w.hidden=true; }
 function txBtnSave(){
   const el=TX.btn; if(!el) return; const v=$('#txBtnIn').value.replace(/\s+/g,' ').trim(); txBtnClose();
   const c=el.cloneNode(true), tn=[];
@@ -2057,48 +2127,351 @@ function txBtnSave(){
   if(txNorm(c.innerHTML)===txNorm(el.innerHTML)){txUI();return;}
   txSave(el.dataset.tk,txClean(c.innerHTML));
 }
+
+/* ---------- warstwa "napisy": edycja każdego tekstu, także tworzonego z danych ---------- */
+const NX={cur:null,bar:null,last:null,sel:null,tip:null,mode:'1',mo:null,idx:new Map(),src:undefined,applied:0,mods:new Set(),busy:false};
+const NXO=new WeakMap(), NXV=new WeakMap(), NXA=new WeakMap();   // oryginał i wstawiona wartość: węzły tekstu / atrybuty
+const NXSKT=new Set(['SCRIPT','STYLE','NOSCRIPT','TEMPLATE','TEXTAREA','IFRAME']);
+const NXSKI=new Set(['txBar','txFab','toast','admView']);
+const NXANC=new Set(['TR','LI','ARTICLE','DETAILS','TABLE','THEAD','TBODY']);
+const NXATT=[['ph','placeholder'],['bg','data-bg'],['ti','title']];
+const NXSEL='#txBar,#txFab,#toast,#admView,textarea,script,style';
+const NXLBL={btn:'Tekst przycisku',svg:'Tekst na grafice',opt:'Opcja listy',ph:'Podpowiedź w polu',bg:'Duży napis w tle',ti:'Dymek po najechaniu'};
+const nxN=s=>String(s??'').replace(/\s+/g,' ').trim();
+const nxEq=(a,b)=>String(a??'')===String(b??'');
+/* najbardziej szczegółowa reguła wygrywa: jedno miejsce > sekcja > cała strona */
+function nxPick(list,it){
+  let b=null,bp=0;
+  (list||[]).forEach(r=>{ let p=0;
+    if(r.m==='*') p=1;
+    else if(!it.st&&nxEq(r.s,it.s)&&nxEq(r.t,it.t)){ if(r.m==='S') p=2; else if(r.m==='1'&&nxEq(r.a,it.a)&&Number(r.i)===it.i) p=3; }
+    if(p>bp){bp=p;b=r;} });
+  return b;
+}
+function nxMap(N){
+  const m=new Map();
+  Object.keys(N||{}).forEach(id=>{ const r=N[id]; if(!r||typeof r!=='object'||typeof r.o!=='string'||typeof r.v!=='string') return;
+    const k=(r.k||'x')+'\u0001'+r.o; if(!m.has(k)) m.set(k,[]); m.get(k).push(r); });
+  return m;
+}
+function nxIndex(){ const N=DEMO?null:((OV&&OV.napisy)||null); if(N!==NX.src){NX.src=N; NX.idx=nxMap(N);} return NX.idx; }
+const nxBest=(m,it)=>nxPick(m.get(it.k+'\u0001'+it.ot),it);
+function nxIds(N,it){
+  return Object.keys(N||{}).filter(id=>{ const r=N[id]; if(!r||(r.k||'x')!==it.k||r.o!==it.ot) return false;
+    return r.m==='*'||(!it.st&&nxEq(r.s,it.s)&&nxEq(r.t,it.t)&&(r.m==='S'||(r.m==='1'&&nxEq(r.a,it.a)&&Number(r.i)===it.i))); });
+}
+const nxHas=it=>nxIds(OV&&OV.napisy,it).length>0;
+const nxId=r=>'n'+txHash(JSON.stringify([r.m,r.k,r.s??'',r.t??'',r.a??'',r.i??'',r.o]));
+function nxTxt(n,x){
+  const cur=n.nodeValue; let o=NXO.get(n);
+  if(o!==undefined&&cur!==NXV.get(n)){o=undefined; NXO.delete(n); NXV.delete(n);}   // skrypt strony sam zmienił ten tekst
+  const raw=o===undefined?cur:o; if(!/\S/.test(raw)) return null;
+  return {k:'x',n,cur,raw,ot:nxN(raw),s:x.s,t:x.pt,a:x.a,st:x.st,bar:x.bar,pe:x.pe,i:0};
+}
+function nxAtt(el,an,k,y,st){
+  const m=NXA.get(el), cur=el.getAttribute(an); let o=m?m[an]:undefined;
+  if(o!==undefined&&cur!==m['='+an]){o=undefined; delete m[an]; delete m['='+an];}
+  const raw=o===undefined?cur:o; if(!raw||!/\S/.test(raw)) return null;
+  return {k,el,an,cur,raw,ot:nxN(raw),s:y.s,t:el.tagName.toLowerCase(),a:y.a,st,pe:el,i:0};
+}
+/* przechodzi po całej stronie; kontekst: sekcja (najbliższe id lub podstrona), kotwica (link, wiersz, karta), numer wystąpienia */
+function nxScan(cb){
+  const cnt=new Map(), seq=k=>{const v=cnt.get(k)||0; cnt.set(k,v+1); return v;};
+  const key=(k,x,t,ot)=>k+'\u0001'+x.s+'\u0001'+t+'\u0001'+x.a+'\u0001'+ot;
+  const rec=(el,x)=>{
+    const tc={};
+    for(let c=el.firstChild;c;c=c.nextSibling){
+      if(c.nodeType===3){ const it=nxTxt(c,x); if(!it) continue; if(!it.st) it.i=seq(key('x',x,x.pt,it.ot)); cb(it); continue; }
+      if(c.nodeType!==1) continue;
+      const tg=c.tagName.toUpperCase(), id=c.getAttribute('id');
+      if(NXSKT.has(tg)||(id&&NXSKI.has(id))||c.hasAttribute('data-u')||c===TX.cur) continue;
+      if(NX.cur&&c===NX.cur.span){ const f=NX.cur.info; seq(key('x',x,x.pt,f.ot)); continue; }
+      const y={s:x.s,a:x.a,st:x.st,bar:x.bar,pt:tg.toLowerCase(),pe:c}, pg=c.getAttribute('data-page');
+      if(id){y.s=id; y.a='';} else if(pg){y.s='p:'+pg; y.a='';}
+      else if(tg==='A'&&c.hasAttribute('href')) y.a='h:'+c.getAttribute('href');
+      else if(NXANC.has(tg)){ const n=tc[tg]=(tc[tg]||0)+1; y.a=(x.a?x.a+'/':'')+y.pt+(n-1); }
+      if(c.hasAttribute('data-tk')) y.st=true; else if(c.hasAttribute('data-bind')) y.st=false;
+      if(tg==='BUTTON') y.bar='btn'; else if(tg==='SVG') y.bar='svg'; else if(tg==='SELECT') y.bar='opt';
+      if(x.bar==='opt') y.pe=x.pe;
+      for(const [k,an] of NXATT){
+        if(k==='ph'&&tg!=='INPUT') continue;
+        if(!c.hasAttribute(an)) continue;
+        const it=nxAtt(c,an,k,y,x.st); if(!it) continue; if(!it.st) it.i=seq(key(k,y,it.t,it.ot)); cb(it);
+      }
+      rec(c,y);
+    }
+  };
+  rec(document.body,{s:'',a:'',st:false,bar:'',pt:'body',pe:document.body});
+}
+function nxApply(){
+  if(NX.busy||!document.body) return;
+  const m=nxIndex();
+  if(!m.size&&!NX.applied&&!TX.on) return;
+  NX.busy=true; let n=0; const mods=new Set();
+  try{
+    nxScan(it=>{
+      if(TX.on&&!it.st&&(it.k==='x'||it.k==='ph')&&it.pe&&it.pe!==document.body&&!it.pe.hasAttribute('data-nx')) it.pe.setAttribute('data-nx','');
+      const r=m.size?nxBest(m,it):null;
+      if(it.k==='x'){
+        if(r){ const nv=it.raw.match(/^\s*/)[0]+r.v+it.raw.match(/\s*$/)[0]; if(it.cur!==nv) it.n.nodeValue=nv; NXO.set(it.n,it.raw); NXV.set(it.n,nv); n++; if(it.pe) mods.add(it.pe); }
+        else if(NXO.has(it.n)){ it.n.nodeValue=it.raw; NXO.delete(it.n); NXV.delete(it.n); }
+      } else {
+        let a=NXA.get(it.el);
+        if(r){ if(!a){a={}; NXA.set(it.el,a);} if(it.cur!==r.v) it.el.setAttribute(it.an,r.v); a[it.an]=it.raw; a['='+it.an]=r.v; n++; mods.add(it.el); }
+        else if(a&&a[it.an]!==undefined){ it.el.setAttribute(it.an,it.raw); delete a[it.an]; delete a['='+it.an]; }
+      }
+    });
+    NX.mods.forEach(e=>{ if(!mods.has(e)) e.classList.remove('nx-mod'); });
+    mods.forEach(e=>{ if(!e.classList.contains('nx-mod')) e.classList.add('nx-mod'); });
+    NX.mods=mods; NX.applied=n;
+  } finally { NX.busy=false; if(NX.mo) NX.mo.takeRecords(); }
+  if(NX.cur&&!NX.cur.span.isConnected) nxRewrap();
+}
+function nxInit(){
+  nxApply();
+  if(!window.MutationObserver) return;
+  NX.mo=new MutationObserver(rs=>{
+    if(NX.busy) return;
+    if(!nxIndex().size&&!NX.applied&&!TX.on&&!NX.cur) return;
+    for(const r of rs){
+      const t=r.target.nodeType===1?r.target:r.target.parentElement;
+      if(!t||!t.isConnected) continue;
+      if(t.closest('[data-cd],#toast,#txBar,#txFab,#admView,.nx-ed')) continue;
+      if(TX.cur&&TX.cur.contains(t)) continue;
+      nxApply(); return;
+    }
+  });
+  NX.mo.observe(document.body,{childList:true,subtree:true,characterData:true});
+}
+/* dane o miejscu: sekcja, kotwica, numer wystąpienia, ile takich samych tekstów jest w sekcji i na całej stronie */
+function nxInfo(h){
+  let f=null; const cS=new Map(), cA=new Map();
+  nxScan(it=>{ const kA=it.k+'\u0001'+it.ot; cA.set(kA,(cA.get(kA)||0)+1);
+    if(!it.st){const kS=kA+'\u0001'+it.s+'\u0001'+it.t; cS.set(kS,(cS.get(kS)||0)+1);}
+    if(!f&&(h.n?it.n===h.n:(it.el===h.el&&it.an===h.an))) f=it; });
+  if(!f||f.st) return null;
+  const kA=f.k+'\u0001'+f.ot;
+  f.cntA=cA.get(kA)||1; f.cntS=cS.get(kA+'\u0001'+f.s+'\u0001'+f.t)||1;
+  f.rule=nxBest(nxIndex(),f); f.disp=nxN(f.cur);
+  return f;
+}
+function nxCaret(x,y){
+  let n=null,o=0;
+  try{
+    if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y); if(p){n=p.offsetNode;o=p.offset;}}
+    else if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y); if(r){n=r.startContainer;o=r.startOffset;}}
+  }catch(_){}
+  if(!n||n.nodeType!==3||!/\S/.test(n.nodeValue)) return null;
+  const r=document.createRange(); r.selectNodeContents(n);
+  return [...r.getClientRects()].some(b=>x>=b.left-1&&x<=b.right+1&&y>=b.top-1&&y<=b.bottom+1)?{n,o}:null;
+}
+function nxFirstText(el,noSvg){
+  if(!el) return null;
+  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>(noSvg&&n.parentElement&&n.parentElement.closest('svg'))?NodeFilter.FILTER_REJECT:(/\S/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP)});
+  return w.nextNode();
+}
+/* co jest pod kursorem: stały tekst (tk), węzeł tekstu, opcja listy, atrybut albo komunikat (miss) */
+function nxHit(e){
+  const t=e.target; if(!t||!t.closest||t.closest(NXSEL)) return null;
+  const sel=t.closest('select'); if(sel) return sel.options.length?{k:'x',sel}:null;
+  const inp=t.closest('input');
+  if(inp) return (inp.getAttribute('placeholder')||'').trim()?{k:'ph',el:inp,an:'placeholder'}:{miss:'To pole nie ma tekstu. Kliknij opis pola, aby go zmienić.'};
+  const sv=t.closest('text'); if(sv&&sv.closest('svg')){ const n=nxFirstText(sv); if(n) return {k:'x',n,bar:'svg'}; }
+  const c=nxCaret(e.clientX,e.clientY);
+  if(c){
+    const p=c.n.parentElement; if(!p||p.closest(NXSEL)) return null;
+    if(p.closest('[data-u]')) return {miss:'Odliczanie zmienia się samo, więc nie da się go edytować. Podpisy pod liczbami możesz zmienić.'};
+    const nb=p.closest('[data-tk],[data-bind]'); if(nb&&nb.hasAttribute('data-tk')) return {tk:nb};
+    if(p.closest('button')) return {k:'x',n:c.n,bar:'btn'};
+    return {k:'x',n:c.n,o:c.o};
+  }
+  if(t.closest('[data-u]')) return {miss:'Odliczanie zmienia się samo, więc nie da się go edytować. Podpisy pod liczbami możesz zmienić.'};
+  const bd=t.closest('[data-bind]'); if(bd){ const n=nxFirstText(bd,true); if(n) return bd.closest('button')?{k:'x',n,bar:'btn'}:{k:'x',n,o:0}; }
+  const tk=t.closest('[data-tk]'); if(tk) return {tk};
+  const b=t.closest('button'); if(b){ const n=nxFirstText(b,true); if(n) return {k:'x',n,bar:'btn'}; }
+  const dn=t.closest('[data-nx]'); if(dn){ const n=nxFirstText(dn,true); if(n) return {k:'x',n,o:0}; }
+  const ph=t.closest('.phead[data-bg]'); if(ph&&!t.closest('a')) return {k:'bg',el:ph,an:'data-bg'};
+  const ti=t.closest('[title]'); if(ti&&ti!==document.body) return {k:'ti',el:ti,an:'title'};
+  return null;
+}
+function nxOpen(h){
+  txStop(); txBtnClose(); nxStop(); nxBarClose();
+  if(h.sel) return nxBarOpt(h.sel);
+  if(h.k==='x'&&!h.bar){ if(h.n.isConnected&&h.n.parentNode) nxInline(h.n,h.o||0); return; }
+  nxBarOpen(h);
+}
+function nxPanel(info,keep){
+  const w=$('#txExtra'), s=$('#txScope'), tip=$('#txTip'), note=$('#txNote');
+  const o=[['1','Tylko to miejsce']];
+  if(info.cntS>1) o.push(['S',`Wszystkie takie same w tej sekcji (${info.cntS})`]);
+  if(info.cntA>info.cntS) o.push(['*',`Wszystkie takie same na całej stronie (${info.cntA})`]);
+  if(!keep||!o.some(x=>x[0]===NX.mode)) NX.mode=info.rule&&o.some(x=>x[0]===info.rule.m)?info.rule.m:'1';
+  s.innerHTML=o.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join(''); s.value=NX.mode; s.hidden=o.length<2;
+  let te=(info.k==='x'||info.k==='ph')&&info.pe&&info.pe.closest?info.pe.closest('[title]'):null;
+  if(te&&(te===document.body||te.closest(NXSEL))) te=null;
+  NX.tip=te; tip.hidden=!te; w.hidden=s.hidden&&tip.hidden;
+  const h=info.pe&&info.pe.closest?TXHINT.find(([q])=>info.pe.closest(q)):null;
+  note.textContent=h?`Ten tekst strona składa z danych ligi. Gdy dane w tym miejscu się zmienią, wróci tekst automatyczny. Same dane poprawisz w panelu admina, zakładka „${h[1]}”.`:'';
+  note.hidden=!h;
+}
+function nxPut(sp,off){
+  const s=window.getSelection(); if(!s) return; const r=document.createRange(), n=sp.firstChild;
+  if(off!=null&&n&&n.nodeType===3){ r.setStart(n,Math.min(off,n.length)); r.collapse(true); }
+  else { r.selectNodeContents(sp); r.collapse(false); }
+  s.removeAllRanges(); s.addRange(r);
+}
+function nxWrap(n,info,off,typed,keep){
+  const sp=document.createElement('span'); sp.className='nx-ed';
+  n.parentNode.insertBefore(sp,n); sp.appendChild(n);
+  const before=n.nodeValue; if(typed!=null) n.nodeValue=typed;
+  try{sp.contentEditable='plaintext-only';}catch(_){}
+  if(sp.contentEditable!=='plaintext-only') sp.contentEditable='true';
+  NX.cur={span:sp,info,before,cancel:false,off}; NX.last=info; TX.lk='nx';
+  sp.focus({preventScroll:true}); nxPut(sp,typed!=null?null:off);
+  nxPanel(info,keep); txUI();
+}
+function nxInline(n,off){ const info=nxInfo({n}); if(!info){toast('Tego tekstu nie da się tu zmienić.');return;} nxWrap(n,info,off,null,false); }
+/* strona przerysowała fragment w trakcie edycji: wracamy do tego samego miejsca z wpisanym tekstem */
+function nxRewrap(){
+  const c=NX.cur, f=c.info; let hit=null;
+  nxScan(it=>{ if(!hit&&it.k==='x'&&!it.st&&it.ot===f.ot&&it.s===f.s&&it.t===f.t&&it.a===f.a&&it.i===f.i) hit=it; });
+  if(!hit||!hit.n.parentNode){ nxStop(); return; }
+  const typed=c.span.textContent; NX.cur=null;
+  nxWrap(hit.n,nxInfo({n:hit.n})||f,null,typed,true);
+}
+function nxStop(){
+  const c=NX.cur; if(!c) return; NX.cur=null;
+  const sp=c.span, typed=sp.textContent, t=document.createTextNode(c.before);
+  if(sp.parentNode) sp.parentNode.replaceChild(t,sp);
+  if(c.info.raw!==c.before){NXO.set(t,c.info.raw); NXV.set(t,c.before);}
+  if(!c.cancel){ const v=nxN(typed); if(v!==nxN(c.before)||NX.mode!==(c.info.rule?c.info.rule.m:'1')) nxSave(c.info,NX.mode,v); }
+  txUI();
+}
+function nxBarOpen(h){
+  const info=nxInfo(h); if(!info){toast('Tego tekstu nie da się tu zmienić.');return;}
+  NX.bar={info,h}; NX.last=info; TX.lk='nx';
+  $('#txBtnLbl').textContent=NXLBL[h.bar||h.k]||'Tekst'; $('#txOpt').hidden=!h.sel;
+  const w=$('#txBtnEd'), i=$('#txBtnIn'); w.hidden=false; i.value=info.disp;
+  nxPanel(info,false); i.focus(); i.select(); txUI();
+}
+function nxBarOpt(sel,j){
+  const o=$('#txOpt'); NX.sel=sel; j=j==null?Math.max(0,sel.selectedIndex):j;
+  o.innerHTML=[...sel.options].map((x,q)=>`<option value="${q}">${esc(nxN(x.textContent)||'(pusta)')}</option>`).join(''); o.value=String(j);
+  const n=nxFirstText(sel.options[j]); if(!n){toast('Ta opcja nie ma tekstu.');return;}
+  nxBarOpen({k:'x',n,bar:'opt',sel});
+}
+function nxBarClose(){ if(!NX.bar) return; NX.bar=null; NX.sel=null; $('#txOpt').hidden=true; if(!TX.btn) $('#txBtnEd').hidden=true; }
+function txBarSave(){
+  if(!NX.bar) return txBtnSave();
+  const {info}=NX.bar, v=nxN($('#txBtnIn').value), mode=NX.mode; nxBarClose();
+  if(v!==info.disp||mode!==(info.rule?info.rule.m:'1')) nxSave(info,mode,v);
+  txUI();
+}
+function txBarCancel(){ nxBarClose(); txBtnClose(); txUI(); }
+function nxSave(info,m,v){
+  txQ=txQ.then(async()=>{
+    const n=cp(OV||{}), N={...(n.napisy||{})};
+    Object.keys(N).forEach(id=>{ const r=N[id]; if(!r||(r.k||'x')!==info.k||r.o!==info.ot) return;
+      if(m==='*'||(m==='S'&&r.m!=='*'&&nxEq(r.s,info.s)&&nxEq(r.t,info.t))||(m==='1'&&r.m==='1'&&nxEq(r.s,info.s)&&nxEq(r.t,info.t)&&nxEq(r.a,info.a)&&Number(r.i)===info.i)) delete N[id]; });
+    const base=nxPick(nxMap(N).get(info.k+'\u0001'+info.ot),info), bv=base?base.v:info.ot;
+    let add=false;
+    if(v!==bv){ const r={m,k:info.k,o:info.ot,v}; if(m!=='*'){r.s=info.s; r.t=info.t;} if(m==='1'){r.a=info.a; r.i=info.i;} N[nxId(r)]=r; add=true; }
+    if(Object.keys(N).length) n.napisy=N; else delete n.napisy;
+    const c=m==='*'?info.cntA:m==='S'?info.cntS:1;
+    try{ await admSave(n); toast(add?(c>1?`Zapisano w ${c} miejscach`:'Zapisano'):(base?'Zapisano':'Przywrócono oryginalny tekst')); }
+    catch(e){ toast('Nie zapisano: '+(e.message||'błąd zapisu'),6000); }
+    refresh(); txUI();
+  });
+  return txQ;
+}
+function nxReset(info){
+  txQ=txQ.then(async()=>{
+    const n=cp(OV||{}), N={...(n.napisy||{})}, ids=nxIds(N,info); if(!ids.length) return;
+    ids.forEach(id=>{delete N[id];}); if(Object.keys(N).length) n.napisy=N; else delete n.napisy;
+    try{ await admSave(n); toast('Przywrócono oryginał'); }catch(e){ toast('Nie zapisano: '+(e.message||'błąd zapisu'),6000); }
+    refresh(); txUI();
+  });
+  return txQ;
+}
+
 function txBuild(){
   I.edit=I.edit||'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>';
-  const pages=$$('.page').map(p=>p.dataset.page).filter(p=>p!=='gp'&&p!=='admin');
-  const nm=p=>p==='start'?'Start':String($(`.page[data-page="${p}"]`).dataset.title||p).split(' — ')[0];
   document.body.insertAdjacentHTML('beforeend',`<button type="button" class="btn btn-sm txfab" id="txFab" hidden>${ico('edit')} Edytuj teksty</button>
 <div class="txbar" id="txBar" role="region" aria-label="Tryb edycji tekstów" hidden><div class="txbar-in">
 <span class="lbl" style="color:var(--ac)">Tryb edycji</span>
-<span class="mu sm txhint">Kliknij tekst i zmień go. Enter zapisuje, Esc anuluje, Shift+Enter robi nową linię. Zielona ramka to zmieniony tekst.</span>
-<span class="txbtn" id="txBtnEd" hidden><label class="sr" for="txBtnIn">Tekst przycisku</label><input id="txBtnIn" type="text" autocomplete="off"><button type="button" class="btn btn-sm" data-tx="bsave">Zapisz</button><button type="button" class="btn2 btn-sm" data-tx="bcancel">Anuluj</button></span>
-<span class="txr"><label class="sr" for="txGo">Przejdź do strony</label><select id="txGo">${pages.map(p=>`<option value="${esc(p)}">${esc(nm(p))}</option>`).join('')}</select>
+<span class="mu sm txhint">Kliknij dowolny tekst, nawet jedną literę, i zmień go. Enter zapisuje, Esc anuluje, w stałych tekstach Shift+Enter robi nową linię. Puste miejsce w nagłówku podstrony zmienia duży napis w tle. Aktywną zakładkę kliknij drugi raz, żeby zmienić jej nazwę. Zielona ramka to zmieniony tekst.</span>
+<span class="txbtn" id="txBtnEd" hidden><label class="lbl" for="txBtnIn" id="txBtnLbl">Tekst przycisku</label><label class="sr" for="txOpt">Która opcja</label><select id="txOpt" hidden></select><input id="txBtnIn" type="text" autocomplete="off"><button type="button" class="btn btn-sm" data-tx="bsave">Zapisz</button><button type="button" class="btn2 btn-sm" data-tx="bcancel">Anuluj</button></span>
+<span class="txed" id="txEdBtns" hidden><button type="button" class="btn btn-sm" data-tx="esave">Zapisz</button><button type="button" class="btn2 btn-sm" data-tx="ecancel">Anuluj</button></span>
+<span class="txx" id="txExtra" hidden><label class="sr" for="txScope">Gdzie zmienić</label><select id="txScope" hidden></select><button type="button" class="btn2 btn-sm" data-tx="tip" id="txTip" hidden>Zmień dymek</button></span>
+<span class="txr"><label class="sr" for="txGo">Przejdź do strony</label><select id="txGo"></select>
 <button type="button" class="btn2 btn-sm" id="txReset" data-tx="reset" disabled>Przywróć oryginał</button>
 <button type="button" class="btn btn-sm" data-tx="off">Zakończ edycję</button></span>
+<span class="mu sm txnote" id="txNote" hidden></span>
 </div></div>`);
   $('#txFab').addEventListener('click',txOnMode);
-  $('#txGo').addEventListener('change',e=>{txStop(); txBtnClose(); location.hash=e.target.value==='start'?'#/':'#/'+e.target.value;});
+  $('#txGo').addEventListener('change',e=>{txStop(); txBtnClose(); nxStop(); nxBarClose(); location.hash=e.target.value==='start'?'#/':'#/'+e.target.value;});
+  $('#txScope').addEventListener('change',e=>{ NX.mode=e.target.value; if(NX.cur){NX.cur.span.focus({preventScroll:true}); nxPut(NX.cur.span,null);} else if(NX.bar) $('#txBtnIn').focus(); });
+  $('#txOpt').addEventListener('change',e=>{ const s=NX.sel; if(s&&s.isConnected) nxBarOpt(s,Number(e.target.value)); });
+  /* przyciski paska nie zabierają fokusu edytowanemu tekstowi */
+  $('#txBar').addEventListener('mousedown',e=>{ if(e.target.closest('button')) e.preventDefault(); });
   $('#txBar').addEventListener('click',e=>{const b=e.target.closest('[data-tx]'); if(!b) return; const a=b.dataset.tx;
     if(a==='off') txOff();
-    else if(a==='bsave') txBtnSave();
-    else if(a==='bcancel'){txBtnClose();txUI();}
-    else if(a==='reset'){const el=TX.last, k=el&&el.dataset.tk; if(k&&txHasK(k)) txSave(k,TX.orig.get(k));}});
-  $('#txBtnIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();txBtnSave();} else if(e.key==='Escape'){e.preventDefault();txBtnClose();txUI();}});
+    else if(a==='bsave') txBarSave();
+    else if(a==='bcancel') txBarCancel();
+    else if(a==='esave'){ if(TX.cur) txStop(); if(NX.cur) nxStop(); }
+    else if(a==='ecancel'){ if(TX.cur){TX.cancel=true; txStop();} if(NX.cur){NX.cur.cancel=true; nxStop();} }
+    else if(a==='tip'){ const el=NX.tip; nxStop(); nxBarClose(); if(el&&el.isConnected) nxBarOpen({k:'ti',el,an:'title'}); }
+    else if(a==='reset'){
+      if(TX.lk==='nx'){ const info=NX.last; if(NX.cur){NX.cur.cancel=true; nxStop();} nxBarClose(); if(info) nxReset(info); }
+      else { const el=TX.last, k=el&&el.dataset.tk; if(TX.cur){TX.cancel=true; txStop();} txBtnClose(); if(k&&txHasK(k)) txSave(k,TX.orig.get(k)); }
+    }});
+  $('#txBtnIn').addEventListener('keydown',e=>{ if(e.isComposing) return; if(e.key==='Enter'){e.preventDefault();txBarSave();} else if(e.key==='Escape'){e.preventDefault();txBarCancel();}});
+  const bar=$('#txBar'), fit=()=>{ if(!bar.hidden) document.body.style.setProperty('--txh',(bar.offsetHeight+16)+'px'); };
+  if(window.ResizeObserver) new ResizeObserver(fit).observe(bar);
 }
 const txIn=t=>!!(t&&t.closest&&t.closest('#txBar,#txFab,#toast'));
-window.addEventListener('pointerdown',e=>{ if(!TX.on||txIn(e.target)||!e.target.closest) return;
-  const el=e.target.closest('[data-tk]');
-  if(el&&el.tagName==='BUTTON'){e.preventDefault();txBtnOpen(el);return;}
-  if(el&&el!==TX.cur){txStop();txBtnClose();txStart(el);}
+window.addEventListener('pointerdown',e=>{ TX.pend=null;
+  if(!TX.on||txIn(e.target)||!e.target.closest||e.button>0) return;
+  const t=e.target;
+  if(TX.cur&&TX.cur.contains(t)&&!t.closest('[data-bind]')) return;
+  if(NX.cur&&NX.cur.span.contains(t)) return;
+  /* nieaktywna zakładka działa normalnie (przełącza widok); aktywną klikasz drugi raz, żeby zmienić jej nazwę */
+  const tab=t.closest('[role="tab"]');
+  if(tab&&tab.getAttribute('aria-selected')!=='true'){ txStop(); nxStop(); if(!TX.tabHint){TX.tabHint=true; toast('Zakładka przełączona. Kliknij ją jeszcze raz, żeby zmienić jej nazwę.',3500);} return; }
+  const h=nxHit(e);
+  if(h&&h.tk){ const el=h.tk; nxStop(); nxBarClose();
+    if(el.tagName==='BUTTON'){e.preventDefault(); txBtnOpen(el); return;}
+    if(el!==TX.cur){txStop(); txBtnClose(); txStart(el);} return; }
+  txStop(); nxStop();
+  if(h){ e.preventDefault(); TX.pend=h; TX.px=e.clientX; TX.py=e.clientY; }
 },true);
+window.addEventListener('pointerup',e=>{ const h=TX.pend; TX.pend=null; if(!h||!TX.on) return;
+  if(Math.abs(e.clientX-TX.px)>10||Math.abs(e.clientY-TX.py)>10) return;
+  if(h.miss){toast(h.miss,4000);return;}
+  nxOpen(h);
+},true);
+window.addEventListener('pointercancel',()=>{TX.pend=null;},true);
+document.addEventListener('mousedown',e=>{ if(TX.on&&e.target.closest&&e.target.closest('select')&&!txIn(e.target)) e.preventDefault(); },true);
+document.addEventListener('focusin',e=>{ const s=e.target; if(!TX.on||!s||s.tagName!=='SELECT'||txIn(s)||s.closest(NXSEL)) return;
+  s.blur(); if(!NX.bar||NX.sel!==s) nxOpen({k:'x',sel:s}); },true);
 window.addEventListener('click',e=>{ if(!TX.on||txIn(e.target)||!e.target.closest) return;
-  if(e.target.closest('.menu-btn')) return;
+  if(e.target.closest('.menu-btn,[role="tab"]')) return;
   e.preventDefault(); e.stopPropagation();
-  if(e.target.closest('[data-tk]')){ if(TX.cur&&document.activeElement!==TX.cur) TX.cur.focus(); return; }
-  const h=TXHINT.find(([s])=>e.target.closest(s));
-  if(h) toast(`Ten tekst strona tworzy z danych ligi. Zmienisz go w panelu admina, zakładka „${h[1]}”.`,4500);
-  else if([...e.target.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())) toast('Tego tekstu nie da się zmienić w tym miejscu.');
+  if(TX.cur&&document.activeElement!==TX.cur&&TX.cur.contains(e.target)) TX.cur.focus();
+  else if(NX.cur&&document.activeElement!==NX.cur.span){ NX.cur.span.focus({preventScroll:true}); nxPut(NX.cur.span,NX.cur.off); }
 },true);
 document.addEventListener('keydown',e=>{ if(!TX.cur||!TX.cur.contains(e.target)) return;
   if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();TX.cur.blur();}
   else if(e.key==='Escape'){e.preventDefault();TX.cancel=true;TX.cur.blur();}
 },true);
-document.addEventListener('focusout',e=>{ const el=TX.cur; if(el&&e.target===el) setTimeout(()=>{ if(TX.cur===el&&document.activeElement!==el) txStop(); },0); },true);
-document.addEventListener('paste',e=>{ if(!TX.cur||!TX.cur.contains(e.target)||TX.cur.contentEditable==='plaintext-only') return;
+document.addEventListener('keydown',e=>{ const c=NX.cur; if(!c||!c.span.contains(e.target)||e.isComposing) return;
+  if(e.key==='Enter'){e.preventDefault(); nxStop();}
+  else if(e.key==='Escape'){e.preventDefault(); c.cancel=true; nxStop();}
+},true);
+document.addEventListener('focusout',e=>{ const el=TX.cur; if(el&&e.target===el) setTimeout(()=>{ if(TX.cur!==el) return; const a=document.activeElement; if(a===el||(a&&a.closest&&a.closest('#txBar'))) return; txStop(); },0); },true);
+document.addEventListener('focusout',e=>{ const c=NX.cur; if(!c||e.target!==c.span) return;
+  setTimeout(()=>{ if(NX.cur!==c||!c.span.isConnected) return; const a=document.activeElement; if(a===c.span||(a&&a.closest&&a.closest('#txBar'))) return; nxStop(); },0); },true);
+document.addEventListener('paste',e=>{ const ed=TX.cur||(NX.cur&&NX.cur.span); if(!ed||!ed.contains(e.target)||ed.contentEditable==='plaintext-only') return;
   e.preventDefault(); document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text')); },true);
 window.addEventListener('hashchange',()=>{ if(TX.on&&location.hash.replace(/^#\/?/,'').split('/')[0]==='admin') txOff(); else txUI(); });
 
@@ -2153,7 +2526,7 @@ txInit();
 {const c=DEMO?null:lsGet(LS_OV); if(c&&typeof c==='object'){OV=c; ovSig=JSON.stringify(c);}}
 initRLT();
 compute(); bind(); renderStart(); renderRules(); renderJoin(); initForm(); initDrop(); route(); renderRLT();
-txCheck(); txApply(); bind(); txBuild(); txUI();
+txCheck(); txApply(); bind(); txBuild(); txUI(); nxInit();
 setInterval(tick,1000);
 loadRLT();
 initLive();
