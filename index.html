@@ -261,6 +261,7 @@ body.menu-open{overflow:hidden}body.menu-open .mnav{display:flex}
 .seat .n{font-family:var(--disp);font-weight:900;font-size:26px;color:var(--c);min-width:40px}
 .seat .who{display:flex;flex-direction:column;min-width:0}
 .seat .who b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat.pend{border-style:dashed}.seat.pend .who span{color:var(--ac)}
 .seat .who span{font-size:13px;color:var(--mu)}
 .seat.free{border-style:dashed;color:var(--mu)}
 .seat.free a{margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:var(--ac);font-weight:600;font-size:14px;min-height:44px}
@@ -894,7 +895,7 @@ body.tx-on .totop{display:none}
 <li><span>W Racing League Tools wyeksportuj statystyki sezonu do pliku JSON (eksport <b>Season Statistics</b>) i zapisz go jako <code>sezon.json</code>.</span></li>
 <li><span>Opcjonalnie wyeksportuj każdą rundę (eksport <b>Event</b>) jako <code>runda-1.json</code>, <code>runda-2.json</code> i tak dalej. Strona pokaże wtedy czasy, straty i najszybsze okrążenie.</span></li>
 <li><span>Wgraj stronę razem z folderem <code>dane</code> na hosting, np. GitHub Pages albo Netlify. Po każdym wyścigu podmieniasz tylko pliki w tym folderze.</span></li>
-<li><span>Masz RLT Pro z Public API? Wpisz  API w polu <code>rlt.sezon</code> w bloku DANE LIGI. Wtedy niczego nie wgrywasz ręcznie.</span></li>
+<li><span>Masz RLT Pro z Public API? Wpisz adres API w polu <code>rlt.sezon</code> w bloku DANE LIGI. Wtedy niczego nie wgrywasz ręcznie.</span></li>
 </ol></div>
 </div></div>
 </section>
@@ -958,7 +959,7 @@ const LIGA = {
     // (Klucz: Firebase -> Ustawienia projektu -> Ogólne -> "Klucz interfejsu Web API".)
     apiKey: "",
     // Login "admin" to w Firebase konto "admin@" + domena. Zakładasz je w Authentication -> Users -> Add user.
-    domena: "live-rlt.firebaseapp.com"
+    domena: "live-rlt-aed3d.firebaseapp.com"
   },
   lobbyMin: 30,
   odprawaMin: 10,
@@ -1056,6 +1057,14 @@ const ico=(n,c='ico')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke
 /* ---------- dane pochodne ---------- */
 let TEAM={}, DRV={};
 function maps(){TEAM={};D.zespoly.forEach(t=>TEAM[t.id]=t);DRV={};[...D.kierowcy,...(D.rezerwowi||[])].forEach(k=>DRV[k.nick]=k);}
+/* ---------- rezerwacje: zgłoszenia oczekujące na zatwierdzenie (węzeł "zgloszenia" w Firebase) ---------- */
+let PEND=[], pendSig='';
+const inRoster=n=>D.kierowcy.some(k=>k.nick===n)||(D.rezerwowi||[]).some(k=>k.nick===n);
+const pendAll=()=>PEND.filter(p=>!inRoster(p.nick)).sort((a,b)=>(a.czas||0)-(b.czas||0));
+/* wstępnie zarezerwowane miejsca w zespole: nie więcej, niż zostało wolnych */
+const pendSeats=tid=>pendAll().filter(p=>p.zespol===tid).slice(0,Math.max(0,2-D.kierowcy.filter(k=>k.zespol===tid).length));
+const seatCnt=tid=>D.kierowcy.filter(k=>k.zespol===tid).length+pendSeats(tid).length;
+const resOn=()=>!DEMO&&!!dbBase();
 maps();
 let ST;
 function compute(){
@@ -1104,7 +1113,7 @@ function compute(){
       teams.sort((a,b)=>b.pts-a.pts||(b.wins||0)-(a.wins||0)||(a.poz??1e3)-(b.poz??1e3)); teams.forEach((t,i)=>t.poz=i+1);
     }
   }
-  const counts=D.zespoly.map(t=>D.kierowcy.filter(k=>k.zespol===t.id).length);
+  const counts=D.zespoly.map(t=>seatCnt(t.id));
   const seats=counts.reduce((s,c)=>s+Math.max(2,c),0), taken=counts.reduce((s,c)=>s+c,0);
   ST={R,next,drivers,teams,seats,taken,free:Math.max(0,seats-taken),played:lim?lim+R.filter(r=>r.done&&(r.w.live||r.w.reczne)&&r.runda>lim).length:R.filter(r=>r.done).length,has:R.some(r=>r.done)||drivers.some(d=>d.pts>0)};
   LIVE_R=R.filter(r=>r.done&&r.w.live).map(r=>r.runda);
@@ -1152,7 +1161,7 @@ function renderStart(){
     const tb=(cap,rows,h)=>`<div class="tbl-wrap"><table class="tbl"><caption class="sr">${cap}</caption><thead><tr><th scope="col" style="width:15%">Poz.</th><th scope="col" style="width:65%">${h}</th><th scope="col" class="num" style="width:20%">Pkt</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     $('#standPrev').innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"><div><p class="lbl" style="margin-bottom:12px">Kierowcy · po ${ST.played} z ${ST.R.length} rund</p>${tb('Klasyfikacja kierowców',dt,'Kierowca')}</div><div><p class="lbl" style="margin-bottom:12px">Konstruktorzy</p>${tb('Klasyfikacja konstruktorów',ct,'Zespół')}</div></div>`;
   }
-  const cnt=id=>D.kierowcy.filter(k=>k.zespol===id).length;
+  const cnt=id=>seatCnt(id);
   $('#teamPrev').innerHTML=D.zespoly.map(t=>{const c=cnt(t.id);return `<a class="card tcard" style="--c:${esc(t.kolor)}" href="#/stawka" data-edk="team:${esc(t.id)}"><h3 class="tw">${esc(t.nazwa)}</h3><div class="row-sb"><span class="seats" aria-hidden="true"><i class="${c>0?'f':''}"></i><i class="${c>1?'f':''}"></i></span><span class="mu sm">${c>=2?'Skład pełny':`${2-c} ${2-c===1?'wolne miejsce':'wolne miejsca'}`}</span></div></a>`;}).join('')+`<a class="card cta-card" href="#/zapisy"><b>Twoje miejsce w stawce</b><span>Zapisz się ${ico('arrow')}</span></a>`;
   $('#news').innerHTML=(D.aktualnosci||[]).map(a=>`<article class="card news" data-edk="news:${esc(a.id)}"><div class="row"><span class="chip">${esc(a.tag)}</span><span class="mu sm">${a.data?fD(new Date(a.data+'T12:00:00'),{day:'numeric',month:'long',year:'numeric'}):''}</span></div><h3 class="tw">${esc(a.tytul)}</h3><p>${esc(a.tekst)}</p></article>`).join('')||`<p class="mu">Brak aktualności.</p>`;
 }
@@ -1250,20 +1259,20 @@ function renderStand(){
 /* ---------- STAWKA ---------- */
 function renderGrid(){
   const pct=ST.seats?Math.round(ST.taken/ST.seats*100):0;
-  const team=t=>{const m=D.kierowcy.filter(k=>k.zespol===t.id), slots=Math.max(2,m.length);const pts=n=>{const x=ST.drivers.find(d=>d.nick===n);return ST.has&&x?`<span class="pts">${x.pts} pkt</span>`:'';};
-    const seat=k=>k?`<div class="seat"><span class="n">${k.nr??''}</span><span class="who"><b>${esc(k.nick)}</b><span>${esc(k.kraj||'')}</span></span>${pts(k.nick)}</div>`:`<div class="seat free"><span class="n" style="color:var(--mu)">—</span><span>Wolne miejsce</span>${D.zapisyOtwarte?`<a href="#/zapisy/${t.id}">Zajmij ${ico('arrow')}</a>`:''}</div>`;
-    return `<article class="card team" style="--c:${esc(t.kolor)}" data-edk="team:${esc(t.id)}"><div class="row-sb"><h3 class="tw">${esc(t.nazwa)}</h3><span class="mu sm">${m.length}/${slots}</span></div>${Array.from({length:slots},(_,i)=>seat(m[i])).join('')}</article>`;};
-  const res=(D.rezerwowi||[]);
+  const team=t=>{const m=D.kierowcy.filter(k=>k.zespol===t.id), pd=pendSeats(t.id), slots=Math.max(2,m.length);const pts=n=>{const x=ST.drivers.find(d=>d.nick===n);return ST.has&&x?`<span class="pts">${x.pts} pkt</span>`:'';};
+    const seat=(k,p)=>k?`<div class="seat"><span class="n">${k.nr??''}</span><span class="who"><b>${esc(k.nick)}</b><span>${esc(k.kraj||'')}</span></span>${pts(k.nick)}</div>`:p?`<div class="seat pend"><span class="n">${p.nr||''}</span><span class="who"><b>${esc(p.nick)}</b><span>Oczekuje na zatwierdzenie</span></span></div>`:`<div class="seat free"><span class="n" style="color:var(--mu)">—</span><span>Wolne miejsce</span>${D.zapisyOtwarte?`<a href="#/zapisy/${t.id}">Zajmij ${ico('arrow')}</a>`:''}</div>`;
+    return `<article class="card team" style="--c:${esc(t.kolor)}" data-edk="team:${esc(t.id)}"><div class="row-sb"><h3 class="tw">${esc(t.nazwa)}</h3><span class="mu sm">${m.length+pd.length}/${slots}</span></div>${Array.from({length:slots},(_,i)=>seat(m[i],pd[i-m.length])).join('')}</article>`;};
+  const res=[...(D.rezerwowi||[]),...pendAll().filter(p=>p.zespol==='rezerwa').map(p=>({nick:p.nick,nr:p.nr,pend:true}))];
   $('#gridView').innerHTML=`<div class="card seatbar"><div><span class="lbl">Zajęte miejsca</span><p class="disp" style="font-size:34px;margin-top:6px">${ST.taken} <span class="mu" style="font-size:18px">/ ${ST.seats}</span></p></div><div class="bar" role="progressbar" aria-label="Zajęte miejsca w stawce" aria-valuenow="${ST.taken}" aria-valuemin="0" aria-valuemax="${ST.seats}"><i style="width:${pct}%"></i></div>${D.zapisyOtwarte&&ST.free?`<a class="btn" href="#/zapisy">Zajmij miejsce</a>`:''}</div>
    <div class="teams" data-eda="team">${D.zespoly.map(team).join('')}</div>
    <h2 class="tw h3" style="margin:56px 0 16px" data-edk="rez">Kierowcy rezerwowi</h2>
-   ${res.length?`<div class="chips">${res.map(k=>`<span class="chip" style="font-size:14px;padding:8px 14px">${k.nr?`#${k.nr} `:''}${esc(k.nick)}</span>`).join('')}</div>`:`<p class="mu">Lista rezerwowych jest pusta. Jeśli nie znajdziesz wolnego miejsca w zespole, zapisz się jako rezerwowy: zastępujesz nieobecnych i masz pierwszeństwo, gdy zwolni się fotel.</p>`}`;
+   ${res.length?`<div class="chips">${res.map(k=>`<span class="chip" style="font-size:14px;padding:8px 14px">${k.nr?`#${k.nr} `:''}${esc(k.nick)}${k.pend?' <span class="mu sm">· oczekuje</span>':''}</span>`).join('')}</div>`:`<p class="mu">Lista rezerwowych jest pusta. Jeśli nie znajdziesz wolnego miejsca w zespole, zapisz się jako rezerwowy: zastępujesz nieobecnych i masz pierwszeństwo, gdy zwolni się fotel.</p>`}`;
 }
 
 /* ---------- ZAPISY ---------- */
 function renderJoin(teamId){
   const sel=$('#fTeam'), cur=teamId||sel.value;
-  const cnt=id=>D.kierowcy.filter(k=>k.zespol===id).length;
+  const cnt=id=>seatCnt(id);
   sel.innerHTML=`<option value="">Bez preferencji</option>`+D.zespoly.map(t=>{const full=cnt(t.id)>=2;return `<option value="${t.id}" ${full?'disabled':''}>${esc(t.nazwa)}${full?' (skład pełny)':` (wolne: ${2-cnt(t.id)})`}</option>`;}).join('')+`<option value="rezerwa">Lista rezerwowych</option>`;
   if(cur&&TEAM[cur]&&cnt(cur)<2) sel.value=cur; else if(cur==='rezerwa') sel.value='rezerwa';
   $('#joinKv').innerHTML=`<div><dt>Wolne miejsca</dt><dd>${ST.free} z ${ST.seats}</dd></div><div><dt>Pierwszy wyścig</dt><dd>${esc(ST.R[0].gp)}</dd></div><div><dt>Termin</dt><dd>${ST.R[0].d?dMid(ST.R[0].d):'Ogłosimy wkrótce'}</dd></div><div><dt>Odpowiedź</dt><dd>na Discordzie</dd></div>`;
@@ -1310,10 +1319,12 @@ function initForm(){
     e.preventDefault();
     const fd=new FormData(f), g=k=>String(fd.get(k)||'').trim();
     const bad=[];
-    if(g('nick').length<2)bad.push('nick'); if(g('discord').length<2)bad.push('discord');
+    const nErr=$('.field[data-f="nick"] .err',f); nErr.textContent='Podaj nick, którego używasz w F1 25.';
+    if(g('nick').length<2)bad.push('nick'); else if(resOn()&&(inRoster(g('nick'))||PEND.some(p=>p.id===pendKey(g('nick'))))){nErr.textContent='Ten nick jest już na liście albo ma oczekujące zgłoszenie.';bad.push('nick');}
+    if(g('discord').length<2)bad.push('discord');
     if(!g('platforma'))bad.push('platforma'); if(!g('sterowanie'))bad.push('sterowanie');
     if(!fd.get('zgoda'))bad.push('zgoda');
-    const nr=g('nr'), taken=new Set(D.kierowcy.map(k=>Number(k.nr)));
+    const nr=g('nr'), taken=new Set([...D.kierowcy,...pendAll()].map(k=>Number(k.nr)));
     if(nr){const n=Number(nr);if(!Number.isInteger(n)||n<2||n>99){$('#nrErr').textContent='Wybierz numer od 2 do 99.';bad.push('nr');}else if(taken.has(n)){$('#nrErr').textContent=`Numer ${n} jest już zajęty. Wybierz inny.`;bad.push('nr');}}
     $$('.field[data-f]',f).forEach(x=>x.classList.toggle('bad',bad.includes(x.dataset.f)));
     if(bad.length){const first=$(`.field[data-f="${bad[0]}"] input, .field[data-f="${bad[0]}"] select`,f);if(first)first.focus();return;}
@@ -1327,11 +1338,14 @@ function initForm(){
     const wh=DEMO?'':webhookUrl(D.webhook); /* w podglądzie ?demo nic nie wysyłamy */
     if(wh) jobs.push(sendWebhook(wh,{nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),zespol:team,nr:nr||'dowolny',doswiadczenie:g('doswiadczenie')||'—',uwagi:g('uwagi')||'—'},txt));
     const auto=jobs.length>0;
+    const resJob=resOn()?reserve({nick:g('nick'),zespol:g('zespol'),nr}):Promise.resolve(false); /* rezerwacja miejsca w bazie */
     const sent=auto&&(await Promise.all(jobs)).some(Boolean);
+    const reserved=await resJob;
+    const rtxt=reserved&&TEAM[g('zespol')]?`<p class="mu">Miejsce w zespole ${esc(TEAM[g('zespol')].nazwa)} zostało wstępnie zarezerwowane do czasu zatwierdzenia przez administrację.</p>`:'';
     btn.disabled=false; btn.innerHTML=btnHTML;
     out.hidden=false;
-    out.innerHTML=sent?`<span class="eyebrow">Gotowe</span><h2 class="tw h3">Zgłoszenie wysłane</h2><p class="mu">Dzięki, ${esc(g('nick'))}! Odezwiemy się na Discordzie. W międzyczasie dołącz do serwera ligi.</p><div class="row"><a class="btn" data-discord href="${esc(discordHref())}">Discord ligi ${ico('ext')}</a></div>`
-     :`<span class="eyebrow">Prawie gotowe</span><h2 class="tw h3">Wyślij zgłoszenie na Discordzie</h2><p class="mu">${auto?'Nie udało się wysłać zgłoszenia automatycznie. ':''}Skopiuj poniższy tekst i wklej go na kanale #zapisy na Discordzie ligi.</p><label class="sr" for="outTxt">Treść zgłoszenia</label><textarea id="outTxt" readonly>${esc(txt)}</textarea><div class="row"><button type="button" class="btn" id="copyBtn">${ico('copy')} Skopiuj zgłoszenie</button>${D.linki.discord?`<a class="btn2" href="${esc(D.linki.discord)}" target="_blank" rel="noopener">Otwórz Discord ${ico('ext')}</a>`:''}</div>`;
+    out.innerHTML=sent?`<span class="eyebrow">Gotowe</span><h2 class="tw h3">Zgłoszenie wysłane</h2><p class="mu">Dzięki, ${esc(g('nick'))}! Odezwiemy się na Discordzie. W międzyczasie dołącz do serwera ligi.</p>${rtxt}<div class="row"><a class="btn" data-discord href="${esc(discordHref())}">Discord ligi ${ico('ext')}</a></div>`
+     :`<span class="eyebrow">Prawie gotowe</span><h2 class="tw h3">Wyślij zgłoszenie na Discordzie</h2><p class="mu">${auto?'Nie udało się wysłać zgłoszenia automatycznie. ':''}Skopiuj poniższy tekst i wklej go na kanale #zapisy na Discordzie ligi.</p>${rtxt}<label class="sr" for="outTxt">Treść zgłoszenia</label><textarea id="outTxt" readonly>${esc(txt)}</textarea><div class="row"><button type="button" class="btn" id="copyBtn">${ico('copy')} Skopiuj zgłoszenie</button>${D.linki.discord?`<a class="btn2" href="${esc(D.linki.discord)}" target="_blank" rel="noopener">Otwórz Discord ${ico('ext')}</a>`:''}</div>`;
     out.scrollIntoView({behavior:'smooth',block:'center'});
     $('#copyBtn')?.addEventListener('click',()=>copy(txt));
   });
@@ -1891,6 +1905,31 @@ async function loadOV(){
   try{ const r=await fetch(b+'/strona.json',{cache:'no-store'}); if(!r.ok) return; const j=await r.json(), sg=JSON.stringify(j||{});
     if(sg===ovSig) return; ovSig=sg; OV=j||{}; lsSet(LS_OV,OV); refresh(); }catch(_){}
 }
+/* zgłoszenia oczekujące: publiczny odczyt, dopisać może każdy (jednorazowo), usuwa tylko admin */
+const pendKey=n=>norm(n).replace(/ /g,'_').slice(0,40)||('n'+Date.now().toString(36));
+async function loadPend(force){
+  if(DEMO) return; const b=dbBase(); if(!b) return;
+  try{ const r=await fetch(b+'/zgloszenia.json',{cache:'no-store'}); if(!r.ok) return; const j=(await r.json())||{};
+    const arr=Object.keys(j).map(id=>({id,v:j[id]})).filter(x=>x.v&&typeof x.v==='object'&&typeof x.v.nick==='string')
+      .map(({id,v})=>({id,nick:v.nick.slice(0,32),zespol:String(v.zespol||'').slice(0,40),nr:Number(v.nr)||'',czas:Number(v.czas)||0}));
+    const sg=JSON.stringify(arr); if(sg===pendSig&&!force) return; pendSig=sg; PEND=arr; refresh(); }catch(_){}
+}
+async function reserve(d){
+  const b=dbBase(); if(!b) return false;
+  const id=pendKey(d.nick), rec={nick:d.nick,czas:{'.sv':'timestamp'}}; if(d.zespol) rec.zespol=d.zespol; if(d.nr) rec.nr=Number(d.nr);
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(),10000);
+  try{ const r=await fetch(b+'/zgloszenia/'+encodeURIComponent(id)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec),signal:ac.signal});
+    if(r.ok){ PEND=PEND.filter(p=>p.id!==id).concat({id,nick:d.nick,zespol:d.zespol||'',nr:d.nr?Number(d.nr):'',czas:Date.now()}); pendSig=''; refresh(); }
+    return r.ok; }
+  catch(_){ return false; }
+  finally{ clearTimeout(t); }
+}
+async function pendDel(id){
+  const t=await admToken(); if(!t) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
+  const r=await fetch(dbBase()+'/zgloszenia/'+encodeURIComponent(id)+'.json?auth='+encodeURIComponent(t),{method:'DELETE'});
+  if(!r.ok) throw new Error(r.status===401||r.status===403?'Baza odrzuciła usunięcie zgłoszenia. Dodaj reguły dla węzła „zgloszenia” w Firebase.':'Błąd usuwania zgłoszenia ('+r.status+').');
+  PEND=PEND.filter(p=>p.id!==id); pendSig='';
+}
 async function admToken(){
   if(ADM.tok&&Date.now()<ADM.exp-60000) return ADM.tok; if(!ADM.ref) return null;
   const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(akey()),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(ADM.ref)});
@@ -1974,6 +2013,12 @@ function admTab(){
     const opts=`<option value="">Rezerwowy (bez zespołu)</option>`+D.zespoly.map(z=>`<option value="${esc(z.id)}" ${e.zespol===z.id?'selected':''}>${esc(z.nazwa)}</option>`).join('');
     return `<div class="card adm-card"><h2 class="tw h3">${e.nick?'Edytuj kierowcę':'Dodaj kierowcę'}</h2><div class="adm-grid">${fld('a_nick','Nick',e.nick||'')}${fld('a_nr','Numer startowy',e.nr??'','number')}<div class="field"><label for="a_zesp">Zespół</label><select id="a_zesp">${opts}</select></div>${fld('a_kraj','Kraj (kod, np. PL)',e.kraj||'')}</div><button type="button" class="btn btn-sm" data-a="addDrv">Zapisz</button></div><div class="card adm-card"><h2 class="tw h3">Kierowcy (${all.length})</h2>${list}</div>`;
   }
+  if(t==='zgl'){
+    const Lz=pendAll(), tn=p=>TEAM[p.zespol]?TEAM[p.zespol].nazwa:(p.zespol==='rezerwa'?'Lista rezerwowych':'Bez preferencji');
+    const opts=p=>`<option value="">Rezerwowy (bez zespołu)</option>`+D.zespoly.map(z=>{const n=D.kierowcy.filter(k=>k.zespol===z.id).length;return `<option value="${esc(z.id)}" ${p.zespol===z.id?'selected':''}>${esc(z.nazwa)} (${n}/2)</option>`;}).join('');
+    const list=Lz.map(p=>`<div class="adm-row"><span style="flex:1 1 200px;min-width:0"><b>${esc(p.nick)}</b><br><span class="mu sm">Wybrał: ${esc(tn(p))}${p.czas?' · '+esc(dMid(new Date(p.czas))+' '+tHM(new Date(p.czas))):''}</span></span><span class="row" style="flex:1 1 440px;justify-content:flex-end;align-items:center"><div class="field" style="flex:1 1 200px;max-width:260px;margin:0"><select id="zt_${esc(p.id)}" aria-label="Zespół dla ${esc(p.nick)}">${opts(p)}</select></div><div class="field" style="flex:0 0 92px;margin:0"><input id="zn_${esc(p.id)}" type="number" min="2" max="99" placeholder="Nr" value="${esc(p.nr||'')}" aria-label="Numer startowy dla ${esc(p.nick)}"></div><button type="button" class="btn btn-sm" data-a="pendOk" data-k="${esc(p.id)}" style="margin-top:0">Przypisz</button><button type="button" class="btn2 btn-sm" data-a="pendNo" data-k="${esc(p.id)}">Odrzuć</button></span></div>`).join('')||'<p class="mu sm">Brak oczekujących zgłoszeń.</p>';
+    return `<div class="card adm-card"><h2 class="tw h3">Zgłoszenia (${Lz.length})</h2><p class="mu sm">Kto wypełni formularz zapisów, od razu zajmuje miejsce w wybranym zespole jako „oczekuje”. Wybierz zespół i numer (domyślnie to, co wpisał zgłaszający) i kliknij Przypisz, żeby dodać kierowcę do składu. Odrzuć zwalnia miejsce. Dane kontaktowe są w wiadomości z webhooka na Discordzie.</p>${list}<div class="row" style="margin-top:16px"><button type="button" class="btn2 btn-sm" data-a="pendRef">Odśwież listę</button></div></div>`;
+  }
   if(t==='cal'){
     const e=ADM.edit&&ADM.edit.t==='cal'?ADM.edit.v:{}, d=e.data?new Date(e.data):null;
     const list=D.kalendarz.map(c=>`<div class="adm-row"><span><b>${pad(c.runda)} · ${esc(c.gp)}</b><br><span class="mu sm">${esc(c.tor)} · ${c.data?dMid(new Date(c.data))+' '+tHM(new Date(c.data)):'bez terminu'}</span></span><span class="row"><button type="button" class="btn2 btn-sm" data-a="editCal" data-k="${c.runda}">Edytuj</button><button type="button" class="btn2 btn-sm" data-a="rmCal" data-k="${c.runda}">Usuń</button></span></div>`).join('');
@@ -2000,7 +2045,7 @@ function renderAdmin(){
   if(!dbBase()){v.innerHTML=empty('shield','Panel admina nie jest skonfigurowany','Wpisz adres bazy w live.adres w bloku DANE LIGI. Kroki są w pliku INSTRUKCJA.txt (sekcja ADMIN).');return;}
   const err=ADM.err?`<div class="errs" role="status" style="margin-bottom:20px"><span>${esc(ADM.err)}</span></div>`:'';
   if(!ADM.ref&&!ADM.tok){v.innerHTML=`${err}<div class="card adm-card" style="max-width:480px"><h2 class="tw h3">Logowanie</h2><div class="field"><label for="a_login">Login</label><input id="a_login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(ADM.lgn||'')}"></div><div class="field" style="margin-top:12px"><label for="a_pw">Hasło</label><input id="a_pw" type="password" autocomplete="current-password"></div>${akey()?'':`<div class="field" style="margin-top:12px"><label for="a_key">Klucz API Firebase (tylko przy pierwszym logowaniu na tym urządzeniu)</label><input id="a_key" type="text" autocomplete="off" spellcheck="false" value="${esc(ADM.kt||'')}"></div>`}<label style="display:flex;gap:10px;align-items:center;margin:16px 0 0;cursor:pointer"><input type="checkbox" id="a_rem" ${ADM.rem!==false?'checked':''}> Zapamiętaj mnie na tym urządzeniu</label><p class="mu sm" style="margin:6px 0 0">Nie zaznaczaj na wspólnym lub cudzym komputerze.</p><button type="button" class="btn btn-sm" data-a="login">Zaloguj</button></div>`;return;}
-  const T=[['txt','Teksty'],['news','Aktualności'],['drv','Kierowcy'],['team','Zespoły'],['cal','Kalendarz'],['res','Wyniki'],['set','Ustawienia'],['raw','JSON']];
+  const T=[['txt','Teksty'],['news','Aktualności'],['drv','Kierowcy'],['zgl','Zgłoszenia'+(pendAll().length?` (${pendAll().length})`:'')],['team','Zespoły'],['cal','Kalendarz'],['res','Wyniki'],['set','Ustawienia'],['raw','JSON']];
   v.innerHTML=`${err}<div class="row-sb" style="margin-bottom:24px;gap:16px;flex-wrap:wrap"><div class="tabs" role="tablist" aria-label="Panel admina">${T.map(([k,l])=>`<button type="button" role="tab" aria-selected="${ADM.tab===k}" data-a="tab" data-k="${k}">${l}</button>`).join('')}</div><span class="row" style="gap:12px;align-items:center">${ADM.email?`<span class="mu sm">Zalogowano: <b>${esc(ADM.email)}</b></span>`:''}<button type="button" class="btn2 btn-sm" data-a="logout">Wyloguj</button></span></div>${admTab()}`;
   txUI();
 }
@@ -2010,7 +2055,7 @@ document.addEventListener('keydown',e=>{ if(e.key!=='Enter'||!e.target) return;
 document.addEventListener('change',e=>{ if(e.target&&e.target.id==='a_rsel'){ADM.round=e.target.value;renderAdmin();} });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(b&&b.closest('#admView')) admClick(b.dataset.a,b.dataset.k); });
 async function admClick(a,k){
-  if(a==='tab'){ADM.tab=k;ADM.edit=null;renderAdmin();return;}
+  if(a==='tab'){ADM.tab=k;ADM.edit=null;renderAdmin();if(k==='zgl') loadPend(true).then(renderAdmin);return;}
   if(a==='logout'){admOut();ADM.err='';renderAdmin();return;}
   if(a==='login'){ const kk=document.getElementById('a_key'), typed=kk?kk.value.replace(/["'`\s]/g,''):'';
     ADM.lgn=iv('a_login'); ADM.kt=typed; const rb=document.getElementById('a_rem'); ADM.rem=rb?rb.checked:true;
@@ -2046,6 +2091,18 @@ async function admClick(a,k){
     return admDo(n=>{n.dodaj.aktualnosci=[...(n.dodaj.aktualnosci||[]),{id:'n'+Date.now(),tag:iv('a_tag')||'Ogłoszenie',data:iv('a_data'),tytul:t,tekst:iv('a_txt')}];},'Dodano'); }
   if(a==='rmDrv'){ if(!confirm('Usunąć kierowcę '+k+'?')) return;
     return admDo(n=>{n.dodaj.kierowcy=(n.dodaj.kierowcy||[]).filter(x=>x.nick!==k); addTo(n.usun,'kierowcy',k);},'Usunięto'); }
+  if(a==='pendRef'){ await loadPend(true); renderAdmin(); return; }
+  if(a==='pendNo'){ const p=PEND.find(x=>x.id===k); if(!p) return; if(!confirm('Odrzucić zgłoszenie '+p.nick+'?')) return;
+    try{ await pendDel(p.id); toast('Odrzucono zgłoszenie'); ADM.err=''; }catch(x){ ADM.err=x.message; } refresh(); renderAdmin(); return; }
+  if(a==='pendOk'){ const p=PEND.find(x=>x.id===k); if(!p) return;
+    const tid=iv('zt_'+k), z=TEAM[tid], nrv=iv('zn_'+k);
+    let nr=''; if(nrv!==''){ nr=Number(nrv); if(!Number.isInteger(nr)||nr<2||nr>99){toast('Numer startowy musi być od 2 do 99');return;}
+      const o=[...D.kierowcy,...(D.rezerwowi||[])].find(d=>Number(d.nr)===nr&&d.nick!==p.nick); if(o){toast('Numer '+nr+' ma już '+o.nick);return;} }
+    if(z&&D.kierowcy.filter(d=>d.zespol===z.id&&d.nick!==p.nick).length>=2&&!confirm('Zespół '+z.nazwa+' ma już dwóch kierowców. Dodać mimo to?')) return;
+    await admDo(n=>{ n.usun.kierowcy=(n.usun.kierowcy||[]).filter(x=>x!==p.nick); const o={nick:p.nick,zespol:z?z.id:'',kraj:''}; if(nr!=='') o.nr=nr;
+      n.dodaj.kierowcy=[...(n.dodaj.kierowcy||[]).filter(x=>x.nick!==p.nick),o]; },'Przypisano: '+p.nick+(z?' → '+z.nazwa:' → rezerwowi'));
+    if(!ADM.err){ try{ await pendDel(p.id); }catch(x){ ADM.err=x.message; } refresh(); renderAdmin(); }
+    return; }
   if(a==='addDrv'){ const nick=iv('a_nick'); if(!nick){toast('Wpisz nick');return;}
     return admDo(n=>{n.usun.kierowcy=(n.usun.kierowcy||[]).filter(x=>x!==nick); const o={nick,zespol:iv('a_zesp'),kraj:iv('a_kraj').toUpperCase()}; const nr=iv('a_nr'); if(nr!=='') o.nr=Number(nr);
       n.dodaj.kierowcy=[...(n.dodaj.kierowcy||[]).filter(x=>x.nick!==nick),o]; ADM.edit=null;},'Zapisano kierowcę'); }
@@ -2868,7 +2925,7 @@ txCheck(); txApply(); bind(); txBuild(); txUI(); nxInit();
 setInterval(tick,1000);
 loadRLT();
 initLive();
-loadOV(); setInterval(()=>{if(!document.hidden) loadOV();},60000);
+loadOV(); loadPend(); setInterval(()=>{if(!document.hidden){loadOV();loadPend();}},60000);
 if(RLT.odswiezanie>0&&!DEMO) setInterval(()=>{if(!document.hidden) loadRLT();},RLT.odswiezanie*60000);
 
 /* ---------- tryb podglądu (?demo) ---------- */
