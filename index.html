@@ -937,6 +937,7 @@ const LIGA = {
   zapisyOtwarte: true,
   linki: { discord: "", youtube: "", twitch: "", instagram: "", tiktok: "" },
   formularz: "", // opcjonalnie adres usługi formularzy (np. Formspree). Pusto = zgłoszenie do skopiowania na Discord.
+  webhook: "",   // opcjonalnie webhook (Discord lub inny adres), na który trafia każde zgłoszenie po kliknięciu „Wyślij zgłoszenie”. Można go też wpisać w panelu admina: Ustawienia ligi.
   rlt: {
     // Racing League Tools: skąd strona ma automatycznie pobierać dane.
     sezon: "dane/sezon.json",       // eksport JSON "Season Statistics" z RLT albo adres Public API (RLT Pro)
@@ -1267,6 +1268,40 @@ function renderJoin(teamId){
   if(cur&&TEAM[cur]&&cnt(cur)<2) sel.value=cur; else if(cur==='rezerwa') sel.value='rezerwa';
   $('#joinKv').innerHTML=`<div><dt>Wolne miejsca</dt><dd>${ST.free} z ${ST.seats}</dd></div><div><dt>Pierwszy wyścig</dt><dd>${esc(ST.R[0].gp)}</dd></div><div><dt>Termin</dt><dd>${ST.R[0].d?dMid(ST.R[0].d):'Ogłosimy wkrótce'}</dd></div><div><dt>Odpowiedź</dt><dd>na Discordzie</dd></div>`;
 }
+/* ---------- webhook zgłoszeń ---------- */
+const DC_RE=/^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/\d+\/[\w-]+/i;
+function webhookUrl(u){u=String(u||'').trim();try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:'';}catch(_){return '';}}
+const cut=(s,n)=>{s=String(s??'');return s.length>n?s.slice(0,n-1)+'…':s;};
+const mdEsc=s=>String(s??'').replace(/[\\*_~`|>#<\[\]]/g,'\\$&');
+/* zwraca 'ok' | 'http' (odpowiedź z błędem) | 'timeout' | 'net' (sieć lub CORS) */
+async function postJSON(url,body,headers){
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(),10000);
+  try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body),signal:ac.signal});return r.ok?'ok':'http';}
+  catch(e){return e&&e.name==='AbortError'?'timeout':'net';}
+  finally{clearTimeout(t);}
+}
+function discordBody(d){
+  const fl=(name,v,inline=true)=>({name,value:cut(mdEsc(v)||'—',1024),inline});
+  return {
+    allowed_mentions:{parse:[]}, /* tekst od zgłaszającego nigdy nie pinguje @everyone ani ról */
+    embeds:[{
+      title:cut(`Nowe zgłoszenie: ${mdEsc(d.nick)}`,256),
+      color:0xFF5B1F,
+      fields:[fl('Nick w grze',d.nick),fl('Discord',d.discord),fl('Platforma',d.platforma),fl('Sterowanie',d.sterowanie),fl('Preferowany zespół',d.zespol),fl('Numer startowy',d.nr),fl('Doświadczenie',d.doswiadczenie),fl('O sobie',d.uwagi,false)],
+      footer:{text:cut(`${D.nazwa} · sezon ${D.sezon}`,2048)},
+      timestamp:new Date().toISOString()
+    }]
+  };
+}
+async function sendWebhook(url,d,txt){
+  if(DC_RE.test(url)) return (await postJSON(url,discordBody(d)))==='ok';
+  const body={event:'zgloszenie',liga:D.nazwa,sezon:D.sezon,czas:new Date().toISOString(),...d,text:txt};
+  const r=await postJSON(url,body);
+  if(r==='ok') return true;
+  if(r!=='net') return false;
+  /* wiele odbiorców (np. Zapier, Make) nie wysyła nagłówków CORS: wysyłamy bez odczytu odpowiedzi */
+  try{await fetch(url,{method:'POST',mode:'no-cors',body:JSON.stringify(body)});return true;}catch(_){return false;}
+}
 function initForm(){
   const f=$('#joinForm'), out=$('#joinOut');
   f.addEventListener('input',e=>{const fl=e.target.closest('.field');if(fl)fl.classList.remove('bad');});
@@ -1284,11 +1319,19 @@ function initForm(){
     if(bad.length){const first=$(`.field[data-f="${bad[0]}"] input, .field[data-f="${bad[0]}"] select`,f);if(first)first.focus();return;}
     const team=g('zespol')==='rezerwa'?'Lista rezerwowych':(TEAM[g('zespol')]?TEAM[g('zespol')].nazwa:'Bez preferencji');
     const txt=`Zgłoszenie — ${D.nazwa}, sezon ${D.sezon}\n\nNick w grze: ${g('nick')}\nDiscord: ${g('discord')}\nPlatforma: ${g('platforma')}\nSterowanie: ${g('sterowanie')}\nPreferowany zespół: ${team}\nNumer startowy: ${nr||'dowolny'}\nDoświadczenie: ${g('doswiadczenie')||'—'}\nO mnie: ${g('uwagi')||'—'}\n\nAkceptuję regulamin ligi.`;
-    let sent=false;
-    if(D.formularz){try{const res=await fetch(D.formularz,{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(fd),zespol:team,_subject:`Zgłoszenie: ${g('nick')}`})});sent=res.ok;}catch(_){sent=false;}}
+    const btn=$('button[type=submit]',f), btnHTML=btn.innerHTML;
+    if(btn.disabled) return; /* bez podwójnych wysyłek */
+    btn.disabled=true; btn.textContent='Wysyłanie…';
+    const jobs=[];
+    if(D.formularz) jobs.push(postJSON(D.formularz,{...Object.fromEntries(fd),zespol:team,_subject:`Zgłoszenie: ${g('nick')}`},{'Accept':'application/json'}).then(r=>r==='ok'));
+    const wh=DEMO?'':webhookUrl(D.webhook); /* w podglądzie ?demo nic nie wysyłamy */
+    if(wh) jobs.push(sendWebhook(wh,{nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),zespol:team,nr:nr||'dowolny',doswiadczenie:g('doswiadczenie')||'—',uwagi:g('uwagi')||'—'},txt));
+    const auto=jobs.length>0;
+    const sent=auto&&(await Promise.all(jobs)).some(Boolean);
+    btn.disabled=false; btn.innerHTML=btnHTML;
     out.hidden=false;
     out.innerHTML=sent?`<span class="eyebrow">Gotowe</span><h2 class="tw h3">Zgłoszenie wysłane</h2><p class="mu">Dzięki, ${esc(g('nick'))}! Odezwiemy się na Discordzie. W międzyczasie dołącz do serwera ligi.</p><div class="row"><a class="btn" data-discord href="${esc(discordHref())}">Discord ligi ${ico('ext')}</a></div>`
-     :`<span class="eyebrow">Prawie gotowe</span><h2 class="tw h3">Wyślij zgłoszenie na Discordzie</h2><p class="mu">Skopiuj poniższy tekst i wklej go na kanale #zapisy na Discordzie ligi.</p><label class="sr" for="outTxt">Treść zgłoszenia</label><textarea id="outTxt" readonly>${esc(txt)}</textarea><div class="row"><button type="button" class="btn" id="copyBtn">${ico('copy')} Skopiuj zgłoszenie</button>${D.linki.discord?`<a class="btn2" href="${esc(D.linki.discord)}" target="_blank" rel="noopener">Otwórz Discord ${ico('ext')}</a>`:''}</div>`;
+     :`<span class="eyebrow">Prawie gotowe</span><h2 class="tw h3">Wyślij zgłoszenie na Discordzie</h2><p class="mu">${auto?'Nie udało się wysłać zgłoszenia automatycznie. ':''}Skopiuj poniższy tekst i wklej go na kanale #zapisy na Discordzie ligi.</p><label class="sr" for="outTxt">Treść zgłoszenia</label><textarea id="outTxt" readonly>${esc(txt)}</textarea><div class="row"><button type="button" class="btn" id="copyBtn">${ico('copy')} Skopiuj zgłoszenie</button>${D.linki.discord?`<a class="btn2" href="${esc(D.linki.discord)}" target="_blank" rel="noopener">Otwórz Discord ${ico('ext')}</a>`:''}</div>`;
     out.scrollIntoView({behavior:'smooth',block:'center'});
     $('#copyBtn')?.addEventListener('click',()=>copy(txt));
   });
@@ -1941,7 +1984,7 @@ function admTab(){
   }
   if(t==='set'){
     const L=D.linki||{};
-    return `<div class="card adm-card"><h2 class="tw h3">Ustawienia ligi</h2><div class="adm-grid">${fld('a_naz','Nazwa ligi',D.nazwa)}${fld('a_sez','Numer sezonu',D.sezon,'number')}</div><label style="display:flex;gap:10px;align-items:center;margin:16px 0"><input type="checkbox" id="a_zap" ${D.zapisyOtwarte?'checked':''}> Zapisy otwarte</label><div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>fld('a_l_'+k,cap(k),L[k]||'')).join('')}</div><div class="adm-grid">${fld('a_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${fld('a_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>${area('a_ust','Ustawienia lobby (każde w osobnym wierszu, np. Pogoda: Dynamiczna)',(D.ustawienia||[]).map(([k,v])=>k+': '+v).join('\n'),10)}<button type="button" class="btn btn-sm" data-a="saveSet">Zapisz</button></div>`;
+    return `<div class="card adm-card"><h2 class="tw h3">Ustawienia ligi</h2><div class="adm-grid">${fld('a_naz','Nazwa ligi',D.nazwa)}${fld('a_sez','Numer sezonu',D.sezon,'number')}</div><label style="display:flex;gap:10px;align-items:center;margin:16px 0"><input type="checkbox" id="a_zap" ${D.zapisyOtwarte?'checked':''}> Zapisy otwarte</label><div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>fld('a_l_'+k,cap(k),L[k]||'')).join('')}</div><div class="adm-grid">${fld('a_wh','Webhook zgłoszeń (Discord lub inny adres)',D.webhook||'','url','placeholder="https://discord.com/api/webhooks/…" autocomplete="off" spellcheck="false"')}</div><p class="mu sm" style="margin:-4px 0 16px">Po kliknięciu „Wyślij zgłoszenie” strona wyśle zgłoszenie na ten adres. Discord: ustawienia kanału → Integracje → Webhooki → Kopiuj URL. Puste pole = bez webhooka.</p><div class="adm-grid">${fld('a_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${fld('a_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>${area('a_ust','Ustawienia lobby (każde w osobnym wierszu, np. Pogoda: Dynamiczna)',(D.ustawienia||[]).map(([k,v])=>k+': '+v).join('\n'),10)}<button type="button" class="btn btn-sm" data-a="saveSet">Zapisz</button></div>`;
   }
   return `<div class="card adm-card"><h2 class="tw h3">Wszystkie ręczne zmiany (JSON)</h2><p class="mu sm">Dla zaawansowanych. Klucz <code>ustaw</code> nadpisuje dowolne pole bloku DANE LIGI (np. <code>ustawienia</code>, <code>zespoly</code>, <code>linki</code>). Pozostałe klucze: <code>dodaj</code>, <code>usun</code>, <code>zmien</code>, <code>kalendarz</code>, <code>wyniki</code>, <code>teksty</code> i <code>napisy</code> (teksty zmienione w trybie edycji).</p>${area('a_json','',JSON.stringify(OV||{},null,2),16)}<div class="row" style="margin-top:20px"><button type="button" class="btn btn-sm" data-a="saveJson" style="margin-top:0">Zapisz JSON</button><button type="button" class="btn2 btn-sm" data-a="clearAll">Usuń wszystkie ręczne zmiany</button></div></div>`;
 }
@@ -2013,6 +2056,7 @@ async function admClick(a,k){
   if(a==='resetRes') return admDo(n=>{delete n.wyniki[ADM.round]; n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==Number(ADM.round));},'Przywrócono');
   if(a==='saveSet') return admDo(n=>{const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=iv('a_l_'+x);});
     n.ustaw.nazwa=iv('a_naz')||D.nazwa; n.ustaw.sezon=Number(iv('a_sez'))||D.sezon; n.ustaw.zapisyOtwarte=!!iv('a_zap'); n.ustaw.linki=L;
+    const wh=iv('a_wh'); if(wh&&!webhookUrl(wh)) throw new Error('Webhook musi być poprawnym adresem URL (https://…).'); n.ustaw.webhook=wh?webhookUrl(wh):'';
     const lb=iv('a_lob'), od=iv('a_odp'); if(lb!=='') n.ustaw.lobbyMin=Math.max(0,Number(lb)||0); if(od!=='') n.ustaw.odprawaMin=Math.max(0,Number(od)||0);
     const us=lines('a_ust').map(l=>{const i=l.indexOf(':'); return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:[l,''];}); if(us.length) n.ustaw.ustawienia=us;},'Zapisano ustawienia');
   if(a==='saveJson'){ let j; try{j=JSON.parse(document.getElementById('a_json').value||'{}'); if(!j||typeof j!=='object'||Array.isArray(j)) throw 0;}catch(_){toast('To nie jest poprawny JSON');return;}
@@ -2741,12 +2785,15 @@ function edLiga(){
   const L=D.linki||{}; ED.cur={t:'liga'};
   edShow('Ustawienia ligi',`<div class="adm-grid">${edF('e_naz','Nazwa ligi',D.nazwa)}${edF('e_sez','Numer sezonu',D.sezon,'number','min="1"')}</div>
 <label class="edchk"><input type="checkbox" id="e_zap" ${D.zapisyOtwarte?'checked':''}> Zapisy otwarte</label>
-<div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>edF('e_l_'+k,cap(k)+' (link)',L[k]||'','url')).join('')}</div>`,
+<div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>edF('e_l_'+k,cap(k)+' (link)',L[k]||'','url')).join('')}</div>
+<div class="adm-grid">${edF('e_wh','Webhook zgłoszeń (Discord lub inny adres)',D.webhook||'','url','placeholder="https://discord.com/api/webhooks/…" autocomplete="off" spellcheck="false"')}</div>
+<p class="mu sm">Po kliknięciu „Wyślij zgłoszenie” strona wyśle zgłoszenie na ten adres. Puste pole = bez webhooka.</p>`,
     edB('save','Zapisz','btn')+edB('close','Anuluj'));
 }
 function edLigaAct(a){
   if(a==='save') return edDo(n=>{ const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=edV('e_l_'+x);});
-    n.ustaw.nazwa=edV('e_naz')||D.nazwa; n.ustaw.sezon=Number(edV('e_sez'))||D.sezon; n.ustaw.zapisyOtwarte=!!edV('e_zap'); n.ustaw.linki=L; },'Zapisano ustawienia ligi');
+    n.ustaw.nazwa=edV('e_naz')||D.nazwa; n.ustaw.sezon=Number(edV('e_sez'))||D.sezon; n.ustaw.zapisyOtwarte=!!edV('e_zap'); n.ustaw.linki=L;
+    const wh=edV('e_wh'); if(wh&&!webhookUrl(wh)) throw new Error('Webhook musi być poprawnym adresem URL (https://…).'); n.ustaw.webhook=wh?webhookUrl(wh):''; },'Zapisano ustawienia ligi');
 }
 document.addEventListener('keydown',e=>{ const t=e.target; if(!TX.on||!t||!t.classList||!t.classList.contains('ted')) return;
   if(e.key==='Enter'||e.key===' '){ e.preventDefault(); edOpen(t.dataset.ed); } },true);
