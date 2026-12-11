@@ -1918,7 +1918,13 @@ async function admLogin(login,pw,key,rem){
 async function admSave(next){
   const t=await admToken(); if(!t) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
   const r=await fetch(dbBase()+'/strona.json?auth='+encodeURIComponent(t),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});
-  if(!r.ok) throw new Error(r.status===401||r.status===403?'Baza odrzuciła zapis. Sprawdź reguły w Firebase: UID tego konta musi być wpisany jako admin.':'Błąd zapisu ('+r.status+').');
+  if(!r.ok){
+    if(r.status!==401&&r.status!==403) throw new Error('Błąd zapisu ('+r.status+').');
+    /* pokazujemy, co naprawdę odpowiedziała baza i jakie konto oraz projekt są w tokenie */
+    let why='', c={}; try{why=String((await r.json()).error||'');}catch(_){}
+    try{c=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));}catch(_){}
+    throw new Error(`Baza odrzuciła zapis${why?' ('+why+')':''}. Konto: ${c.email||'?'}, UID: ${c.user_id||c.sub||'?'}, projekt: ${c.aud||'?'}. Sprawdź reguły w Firebase: ten UID musi być wpisany jako admin, a reguły opublikowane (Publish).`);
+  }
   OV=cp(next); ovSig=JSON.stringify(OV); lsSet(LS_OV,OV);
 }
 async function admDo(fn,msg){
