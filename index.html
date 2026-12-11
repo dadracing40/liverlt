@@ -1359,7 +1359,7 @@ function initForm(){
     if(useW){
       /* zgłoszenie idzie do Workera: on sprawdza Turnstile, zapisuje rezerwację i wysyła na webhook */
       auto=true;
-      const r=await callWorker({nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),doswiadczenie:g('doswiadczenie'),uwagi:g('uwagi'),zespol:g('zespol'),zespolNazwa:team,nr:nr?Number(nr):'',liga:D.nazwa,sezon:D.sezon,zgoda:true,token:tk});
+      const r=await callWorker({nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),doswiadczenie:g('doswiadczenie'),uwagi:g('uwagi'),zespol:g('zespol'),zespolNazwa:team,kolor:((TEAM[g('zespol')]||{}).kolor||''),nr:nr?Number(nr):'',liga:D.nazwa,sezon:D.sezon,zgoda:true,token:tk});
       tsReset(); /* token Turnstile działa tylko raz */
       if(r.error==='duplicate'||r.error==='captcha'||r.status===429){
         btn.disabled=false; btn.innerHTML=btnHTML;
