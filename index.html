@@ -88,19 +88,30 @@ button,input,select,textarea{font:inherit;color:inherit}
 .logo{display:flex;align-items:center;gap:12px;min-height:44px}
 .logo-mark{width:30px;height:30px;border-radius:3px;background:repeating-conic-gradient(var(--tx) 0 25%,var(--ink) 0 50%) 0 0/15px 15px;box-shadow:0 0 0 2px var(--tx);flex:none}
 .logo-t{font-family:var(--disp);font-weight:900;font-size:21px;letter-spacing:.02em;text-transform:uppercase;line-height:1;white-space:nowrap}
-.nav{display:flex;align-items:center;gap:26px;font-size:15px;font-weight:500}
-.nav a{position:relative;padding:12px 0;color:#C9C9CF;transition:color .2s}
+.nav{display:flex;align-items:center;gap:20px;font-size:15px;font-weight:500}
+.nav a{position:relative;padding:12px 0;color:#C9C9CF;white-space:nowrap;transition:color .2s}
 .nav a:hover,.nav a.on{color:#fff}
 .nav a.on::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;background:var(--ac)}
 .hdr-r{display:flex;align-items:center;gap:12px}
+.lgsw{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line2);border-radius:999px}
+.lgsw a{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--mu2);white-space:nowrap;transition:color .2s,background .2s}
+.lgsw a:hover{color:#fff}
+.lgsw a.on{background:var(--ac);color:var(--ink)}
+.lg-badge{display:none;align-items:center;min-height:28px;padding:0 10px;border-radius:999px;background:var(--ac);color:var(--ink);font-size:12px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.mnav .lgsw{align-self:flex-start;margin:4px 0 12px}
+.mnav .lgsw a{font-family:var(--body);font-size:16px;font-weight:600;min-height:44px;padding:0 20px;border-bottom:0;text-transform:none;color:var(--mu2)}
+.mnav .lgsw a.on{color:var(--ink)}
 .menu-btn{display:none;width:44px;height:44px;border:1px solid var(--line2);border-radius:2px;background:none;cursor:pointer;align-items:center;justify-content:center}
 .mnav{position:fixed;inset:72px 0 0 0;z-index:55;background:var(--bg);display:none;flex-direction:column;padding:16px clamp(20px,5vw,64px) 40px;overflow:auto}
 .mnav a{font-family:var(--disp);font-weight:700;font-size:28px;padding:14px 0;border-bottom:1px solid var(--line);text-transform:uppercase}
 .mnav a.on{color:var(--ac)}
 .mnav .btn{margin-top:24px;font-size:16px}
 body.menu-open{overflow:hidden}body.menu-open .mnav{display:flex}
-@media (max-width:1080px){.nav{display:none}.menu-btn{display:inline-flex}}
-@media (max-width:520px){.hdr .cta{display:none}.logo-t{font-size:18px}}
+@media (max-width:1220px){.nav{display:none}.menu-btn{display:inline-flex}}
+@media (max-width:760px){.hdr .lgsw{display:none}.lg-badge{display:inline-flex}}
+@media (max-width:620px){.hdr .cta{display:none}.logo-t{font-size:18px}}
+@media (max-width:400px){.logo-t{font-size:15px}.logo{gap:8px}.logo-mark{width:24px;height:24px}.hdr-r{gap:8px}}
+@media (max-width:350px){.logo-t{font-size:13px;letter-spacing:0}.logo{gap:6px}.logo-mark{width:20px;height:20px}.lg-badge{padding:0 8px;font-size:11px}.hdr-r{gap:6px}.menu-btn{width:40px}}
 /* pages */
 .page{display:none}.page.on{display:block;animation:pin .45s ease both}
 @keyframes pin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -493,12 +504,14 @@ body.tx-on .totop{display:none}
 <a href="#/live" data-nav="live" class="nav-live" hidden><span class="ldot" aria-hidden="true"></span>Na żywo</a>
 </nav>
 <div class="hdr-r">
+<div class="lgsw" role="group" aria-label="Wybór ligi"></div><span class="lg-badge" aria-hidden="true"></span>
 <a class="btn btn-sm cta" href="#/zapisy">Zapisz się</a>
 <button class="menu-btn" type="button" aria-label="Otwórz menu" aria-expanded="false" aria-controls="mnav"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
 </div>
 </div>
 </header>
 <nav class="mnav" id="mnav" aria-label="Menu mobilne">
+<div class="lgsw" role="group" aria-label="Wybór ligi"></div>
 <a href="#/" data-nav="start">Start</a>
 <a href="#/kalendarz" data-nav="kalendarz">Kalendarz</a>
 <a href="#/wyniki" data-nav="wyniki">Wyniki</a>
@@ -1019,6 +1032,39 @@ const LIGA = {
   ]
 };
 
+
+/* =====================================================================
+   LIGI. Jedna strona obsługuje dwie ligi: old-dad (domyślna) i old-pro.
+   - Przełącznik jest w nagłówku. Adres ?liga=old-pro otwiera od razu old-pro.
+   - Każda liga ma własne węzły w bazie Firebase (old-pro: te same nazwy z końcówką _pro),
+     własne zgłoszenia i własną pamięć podręczną w przeglądarce.
+   - Wspólne są: projekt Firebase, konto admina, Worker i wygląd strony.
+   - "ov" to pola, którymi liga różni się od bloku DANE LIGI powyżej (nadpisują go).
+   Wszystko, co zmieniasz w panelu admina, zapisuje się w węźle właśnie otwartej ligi.
+   ===================================================================== */
+const LIGI = {
+  "old-dad": { nazwa: "Old-Dad", ls: "", baza: { strona: "strona", live: "live", zgloszenia: "zgloszenia" }, ov: {} },
+  "old-pro": { nazwa: "Old-Pro", ls: "-pro", baza: { strona: "strona_pro", live: "live_pro", zgloszenia: "zgloszenia_pro" },
+    ov: {
+      nazwa: "DAD Racing League Old-Pro",
+      sezon: 1,
+      // dane RLT dla old-pro: wpisz "dane-pro/sezon.json" i "dane-pro/runda-{n}.json", gdy wgrasz tam pliki
+      rlt: { sezon: "", rundy: "", naglowki: {}, godzina: "20:00", odswiezanie: 0 },
+      kierowcy: [], rezerwowi: [], wyniki: {}, aktualnosci: []
+    } }
+};
+const LG = (() => {
+  const ok = (k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(LIGI, k);
+  let id = "old-dad";
+  try {
+    const q = new URLSearchParams(location.search).get("liga");
+    if (ok(q)) { id = q; try { localStorage.setItem("drl-liga", id); } catch (_) {} }
+    else { let v = null; try { v = localStorage.getItem("drl-liga"); } catch (_) {} if (ok(v)) id = v; }
+  } catch (_) {}
+  return { id, ...LIGI[id], ids: Object.keys(LIGI), sfx: " \u00b7 " + LIGI[id].nazwa };
+})();
+Object.assign(LIGA, LG.ov);
+
 /* ===================================================================== */
 (function(){
 "use strict";
@@ -1242,7 +1288,7 @@ function renderGP(a){
     </div>
     <nav class="gp-nav" aria-label="Inne rundy">${pv?`<a class="card" href="#/gp/${pv.runda}"><span class="lbl">← Runda ${pad(pv.runda)}</span><b class="tw">${esc(pv.gp)}</b></a>`:''}${nx?`<a class="card r" href="#/gp/${nx.runda}"><span class="lbl">Runda ${pad(nx.runda)} →</span><b class="tw">${esc(nx.gp)}</b></a>`:''}</nav>
    </div></div>`;
-  document.title=`${r.gp} — DAD Racing League`;
+  document.title=`${r.gp} — DAD Racing League${LG.sfx}`;
   return true;
 }
 
@@ -1351,7 +1397,7 @@ function initForm(){
     $$('.field[data-f]',f).forEach(x=>x.classList.toggle('bad',bad.includes(x.dataset.f)));
     if(bad.length){const first=$(`.field[data-f="${bad[0]}"] input, .field[data-f="${bad[0]}"] select`,f);if(first)first.focus();return;}
     const team=g('zespol')==='rezerwa'?'Lista rezerwowych':(TEAM[g('zespol')]?TEAM[g('zespol')].nazwa:'Bez preferencji');
-    const txt=`Zgłoszenie — ${D.nazwa}, sezon ${esc(D.sezon)}\n\nNick w grze: ${g('nick')}\nDiscord: ${g('discord')}\nPlatforma: ${g('platforma')}\nSterowanie: ${g('sterowanie')}\nPreferowany zespół: ${team}\nNumer startowy: ${nr||'dowolny'}\nDoświadczenie: ${g('doswiadczenie')||'—'}\nO mnie: ${g('uwagi')||'—'}\n\nAkceptuję regulamin ligi.`;
+    const txt=`Zgłoszenie — ${D.nazwa}, sezon ${esc(D.sezon)}\nLiga: ${LG.nazwa}\n\nNick w grze: ${g('nick')}\nDiscord: ${g('discord')}\nPlatforma: ${g('platforma')}\nSterowanie: ${g('sterowanie')}\nPreferowany zespół: ${team}\nNumer startowy: ${nr||'dowolny'}\nDoświadczenie: ${g('doswiadczenie')||'—'}\nO mnie: ${g('uwagi')||'—'}\n\nAkceptuję regulamin ligi.`;
     const btn=$('button[type=submit]',f), btnHTML=btn.innerHTML;
     if(btn.disabled) return; /* bez podwójnych wysyłek */
     btn.disabled=true; btn.textContent='Wysyłanie…';
@@ -1359,7 +1405,7 @@ function initForm(){
     if(useW){
       /* zgłoszenie idzie do Workera: on sprawdza Turnstile, zapisuje rezerwację i wysyła na webhook */
       auto=true;
-      const r=await callWorker({nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),doswiadczenie:g('doswiadczenie'),uwagi:g('uwagi'),zespol:g('zespol'),zespolNazwa:team,kolor:((TEAM[g('zespol')]||{}).kolor||''),nr:nr?Number(nr):'',liga:D.nazwa,sezon:D.sezon,zgoda:true,token:tk});
+      const r=await callWorker({nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),doswiadczenie:g('doswiadczenie'),uwagi:g('uwagi'),zespol:g('zespol'),zespolNazwa:team,kolor:((TEAM[g('zespol')]||{}).kolor||''),nr:nr?Number(nr):'',liga:D.nazwa,ligaId:LG.id,sezon:D.sezon,zgoda:true,token:tk});
       tsReset(); /* token Turnstile działa tylko raz */
       if(r.error==='duplicate'||r.error==='captcha'||r.status===429){
         btn.disabled=false; btn.innerHTML=btnHTML;
@@ -1416,7 +1462,7 @@ function tick(){const now=Date.now();$$('[data-cd]').forEach(c=>{let s=Math.max(
 /* ---------- Racing League Tools ---------- */
 const RLT=LIGA.rlt||{};
 const RS={zrodlo:null,czas:null,bledy:[]};
-const LS_IMP='drl-rlt-import', LS_CACHE='drl-rlt-cache';
+const LS_IMP='drl-rlt-import'+LG.ls, LS_CACHE='drl-rlt-cache'+LG.ls;
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(_){return null;}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(_){return false;}};
 let IMP=null;
@@ -1675,8 +1721,8 @@ function liveURL(){
   const q=txLogged()?new URLSearchParams(location.search).get('live'):null; LV.override=!!q;
   let u=String(q||(LIGA.live&&LIGA.live.adres)||'').trim(); if(!u) return null;
   if(!/^https?:\/\//i.test(u)) u='https://'+u;
-  u=u.replace(/\/+$/,'').replace(/\/live(\.json)?$/,'');
-  return /firebasedatabase\.app|firebaseio\.com/i.test(u)?(/\.json(\?|$)/.test(u)?u:u+'/live.json'):u+'/live';
+  u=u.replace(/\/+$/,'').replace(/\/live(_pro)?(\.json)?$/,'');
+  return /firebasedatabase\.app|firebaseio\.com/i.test(u)?(/\.json(\?|$)/.test(u)?u:u+'/'+LG.baza.live+'.json'):u+'/live';
 }
 function lvSet(path,val){
   const ks=String(path||'').split('/').filter(Boolean);
@@ -1898,7 +1944,7 @@ const liveNote=()=>`<p class="src"><span class="chip warn">Wyniki nieoficjalne, 
 const liveChip=()=>LIVE_R.length?`<p class="src"><span class="chip warn">Uwzględnia wyniki nieoficjalne z gry (${pl(LIVE_R.length,'runda','rundy','rundy')} ${LIVE_R.join(', ')})</span></p>`:'';
 
 /* ---------- panel admina (#/admin): ręczne dodawanie i usuwanie, zapis w Firebase (live-timing nie jest potrzebny) ---------- */
-let OV={}, ovSig=''; const LS_OV='drl-ov';
+let OV={}, ovSig=''; const LS_OV='drl-ov'+LG.ls;
 const ACFG=LIGA.admin||{};
 const akey=()=>{const k=String(ACFG.apiKey||'').trim(); if(k) return k; try{return localStorage.getItem('drl-adm-key')||'';}catch(_){return '';}};
 const admMail=l=>{l=String(l||'').trim().toLowerCase(); if(!l||l.includes('@')) return l; const d=String(ACFG.domena||'').trim().replace(/^@/,''); return d?l+'@'+d:l;};
@@ -1914,7 +1960,7 @@ try{ ADM.rem=localStorage.getItem('drl-adm-rem')!=='0'; ADM.lgn=localStorage.get
   const lr=localStorage.getItem('drl-adm-ref');
   if(lr){ADM.ref=lr;ADM.email=localStorage.getItem('drl-adm-who')||'';ADM.rem=true;}
   else{ADM.ref=sessionStorage.getItem('drl-adm-ref')||null;ADM.email=sessionStorage.getItem('drl-adm-who')||'';} }catch(_){}
-function dbBase(){ const u=String((LIGA.live&&LIGA.live.adres)||'').trim().replace(/\/+$/,'').replace(/\/live(\.json)?$/,''); return /firebasedatabase\.app|firebaseio\.com/i.test(u)?u:null; }
+function dbBase(){ const u=String((LIGA.live&&LIGA.live.adres)||'').trim().replace(/\/+$/,'').replace(/\/live(_pro)?(\.json)?$/,''); return /firebasedatabase\.app|firebaseio\.com/i.test(u)?u:null; }
 const cp=o=>JSON.parse(JSON.stringify(o));
 let OVB={ref:null,snap:null};
 function applyOV(){
@@ -1943,7 +1989,7 @@ function applyOV(){
 }
 async function loadOV(){
   if(DEMO) return; const b=dbBase(); if(!b) return;
-  try{ const r=await fetch(b+'/strona.json',{cache:'no-store'}); if(!r.ok) return; const j=await r.json(), sg=JSON.stringify(j||{});
+  try{ const r=await fetch(b+'/'+LG.baza.strona+'.json',{cache:'no-store'}); if(!r.ok) return; const j=await r.json(), sg=JSON.stringify(j||{});
     if(sg===ovSig) return; ovSig=sg; OV=j||{}; lsSet(LS_OV,OV); refresh(); }catch(_){}
 }
 /* zgłoszenia oczekujące: publiczny odczyt, dopisać może każdy (jednorazowo), usuwa tylko admin */
@@ -1952,7 +1998,7 @@ const pendKey=n=>norm(n).replace(/ /g,'_').slice(0,40)||('n'+pendHash(n)); /* mu
 function pendAdd(d){ const id=pendKey(d.nick); PEND=PEND.filter(p=>p.id!==id).concat({id,nick:d.nick,zespol:d.zespol||'',nr:d.nr?Number(d.nr):'',czas:Date.now()}); pendSig=''; refresh(); }
 async function loadPend(force){
   if(DEMO) return; const b=dbBase(); if(!b) return;
-  try{ const r=await fetch(b+'/zgloszenia.json',{cache:'no-store'}); if(!r.ok) return; const j=(await r.json())||{};
+  try{ const r=await fetch(b+'/'+LG.baza.zgloszenia+'.json',{cache:'no-store'}); if(!r.ok) return; const j=(await r.json())||{};
     const arr=Object.keys(j).map(id=>({id,v:j[id]})).filter(x=>x.v&&typeof x.v==='object'&&typeof x.v.nick==='string')
       .map(({id,v})=>({id,nick:v.nick.slice(0,32),zespol:/^[a-z0-9_-]{1,40}$/.test(String(v.zespol||''))?String(v.zespol):'',nr:Number.isInteger(Number(v.nr))&&Number(v.nr)>=0&&Number(v.nr)<=99?Number(v.nr):'',czas:Number(v.czas)||0})).slice(0,300);
     const sg=JSON.stringify(arr); if(sg===pendSig&&!force) return; pendSig=sg; PEND=arr; refresh(); }catch(_){}
@@ -1961,7 +2007,7 @@ async function reserve(d){
   const b=dbBase(); if(!b) return false;
   const id=pendKey(d.nick), rec={nick:d.nick,czas:{'.sv':'timestamp'}}; if(d.zespol) rec.zespol=d.zespol; if(d.nr) rec.nr=Number(d.nr);
   const ac=new AbortController(), t=setTimeout(()=>ac.abort(),10000);
-  try{ const r=await fetch(b+'/zgloszenia/'+encodeURIComponent(id)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec),signal:ac.signal});
+  try{ const r=await fetch(b+'/'+LG.baza.zgloszenia+'/'+encodeURIComponent(id)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec),signal:ac.signal});
     if(r.ok) pendAdd(d);
     return r.ok; }
   catch(_){ return false; }
@@ -1969,8 +2015,8 @@ async function reserve(d){
 }
 async function pendDel(id){
   const t=await admToken(); if(!t) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
-  const r=await fetch(dbBase()+'/zgloszenia/'+encodeURIComponent(id)+'.json?auth='+encodeURIComponent(t),{method:'DELETE'});
-  if(!r.ok) throw new Error(r.status===401||r.status===403?'Baza odrzuciła usunięcie zgłoszenia. Dodaj reguły dla węzła „zgloszenia” w Firebase.':'Błąd usuwania zgłoszenia ('+r.status+').');
+  const r=await fetch(dbBase()+'/'+LG.baza.zgloszenia+'/'+encodeURIComponent(id)+'.json?auth='+encodeURIComponent(t),{method:'DELETE'});
+  if(!r.ok) throw new Error(r.status===401||r.status===403?'Baza odrzuciła usunięcie zgłoszenia. Dodaj reguły dla węzła „'+LG.baza.zgloszenia+'” w Firebase.':'Błąd usuwania zgłoszenia ('+r.status+').');
   PEND=PEND.filter(p=>p.id!==id); pendSig='';
 }
 async function admToken(){
@@ -1999,7 +2045,7 @@ async function admLogin(login,pw,key,rem){
 }
 async function admSave(next){
   const t=await admToken(); if(!t) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
-  const r=await fetch(dbBase()+'/strona.json?auth='+encodeURIComponent(t),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});
+  const r=await fetch(dbBase()+'/'+LG.baza.strona+'.json?auth='+encodeURIComponent(t),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});
   if(!r.ok){
     if(r.status!==401&&r.status!==403) throw new Error('Błąd zapisu ('+r.status+').');
     /* pokazujemy, co naprawdę odpowiedziała baza i jakie konto oraz projekt są w tokenie */
@@ -2089,7 +2135,7 @@ function renderAdmin(){
   const err=ADM.err?`<div class="errs" role="status" style="margin-bottom:20px"><span>${esc(ADM.err)}</span></div>`:'';
   if(!ADM.ref&&!ADM.tok){v.innerHTML=`${err}<div class="card adm-card" style="max-width:480px"><h2 class="tw h3">Logowanie</h2><div class="field"><label for="a_login">Login</label><input id="a_login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(ADM.lgn||'')}"></div><div class="field" style="margin-top:12px"><label for="a_pw">Hasło</label><input id="a_pw" type="password" autocomplete="current-password"></div>${akey()?'':`<div class="field" style="margin-top:12px"><label for="a_key">Klucz API Firebase (tylko przy pierwszym logowaniu na tym urządzeniu)</label><input id="a_key" type="text" autocomplete="off" spellcheck="false" value="${esc(ADM.kt||'')}"></div>`}<label style="display:flex;gap:10px;align-items:center;margin:16px 0 0;cursor:pointer"><input type="checkbox" id="a_rem" ${ADM.rem!==false?'checked':''}> Zapamiętaj mnie na tym urządzeniu</label><p class="mu sm" style="margin:6px 0 0">Nie zaznaczaj na wspólnym lub cudzym komputerze.</p><button type="button" class="btn btn-sm" data-a="login">Zaloguj</button></div>`;return;}
   const T=[['txt','Teksty'],['news','Aktualności'],['drv','Kierowcy'],['zgl','Zgłoszenia'+(pendAll().length?` (${pendAll().length})`:'')],['team','Zespoły'],['cal','Kalendarz'],['res','Wyniki'],['set','Ustawienia'],['raw','JSON']];
-  v.innerHTML=`${err}<div class="row-sb" style="margin-bottom:24px;gap:16px;flex-wrap:wrap"><div class="tabs" role="tablist" aria-label="Panel admina">${T.map(([k,l])=>`<button type="button" role="tab" aria-selected="${ADM.tab===k}" data-a="tab" data-k="${k}">${l}</button>`).join('')}</div><span class="row" style="gap:12px;align-items:center">${ADM.email?`<span class="mu sm">Zalogowano: <b>${esc(ADM.email)}</b></span>`:''}<button type="button" class="btn2 btn-sm" data-a="logout">Wyloguj</button></span></div>${admTab()}`;
+  v.innerHTML=`${err}<div class="row-sb" style="margin-bottom:24px;gap:16px;flex-wrap:wrap"><div class="tabs" role="tablist" aria-label="Panel admina">${T.map(([k,l])=>`<button type="button" role="tab" aria-selected="${ADM.tab===k}" data-a="tab" data-k="${k}">${l}</button>`).join('')}</div><span class="row" style="gap:12px;align-items:center"><span class="chip on" title="Zmiany z panelu zapisują się w tej lidze">Edytujesz: ${esc(LG.nazwa)}</span>${ADM.email?`<span class="mu sm">Zalogowano: <b>${esc(ADM.email)}</b></span>`:''}<button type="button" class="btn2 btn-sm" data-a="logout">Wyloguj</button></span></div>${admTab()}`;
   txUI();
 }
 document.addEventListener('keydown',e=>{ if(e.key!=='Enter'||!e.target) return;
@@ -2180,7 +2226,7 @@ async function admClick(a,k){
       Gdy dane się zmienią i oryginalnego tekstu już nie ma, strona sama wraca do tekstu automatycznego. */
 const TX={on:false,cur:null,before:'',cancel:false,last:null,btn:null,lk:'tk',pend:null,px:0,py:0,goSig:'',tabHint:false,orig:new Map(),own:new Map()};
 const TXDENY=new Set(['nextEyebrow','nextTitle','lvEyebrow','lvTitle','nrErr']);
-const TXSKIP='script,style,svg,noscript,template,textarea,select,option,[data-bind],#toast,#txBar,#txFab';
+const TXSKIP='script,style,svg,noscript,template,textarea,select,option,[data-bind],.lgsw,.lg-badge,#toast,#txBar,#txFab';
 const TXHINT=[['#news','Aktualności'],['#nextRace,#nextEyebrow,#nextTitle,#calStrip,#calList,#gpView','Kalendarz'],['#teamPrev,#gridView,#fTeam','Zespoły lub Kierowcy'],['#standPrev,#standView,#resView','Wyniki'],['#setTbl,#joinKv,[data-bind]','Ustawienia']];
 const txHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);};
 const txOwn=el=>[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join('\u0001');
@@ -2930,7 +2976,7 @@ function route(){
   $$('.page').forEach(s=>s.classList.toggle('on',s.dataset.page===p));
   const key=p==='gp'?'kalendarz':p;
   $$('[data-nav]').forEach(x=>{const on=x.dataset.nav===key;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});
-  if(p!=='gp') document.title=$(`.page[data-page="${p}"]`).dataset.title;
+  if(p!=='gp') document.title=$(`.page[data-page="${p}"]`).dataset.title+LG.sfx;
   document.body.classList.remove('menu-open');$('.menu-btn').setAttribute('aria-expanded','false');
   const de=document.documentElement;de.style.scrollBehavior='auto';window.scrollTo(0,0);de.style.scrollBehavior='';
   const h1=$('.page.on h1'); if(h1&&route.n++) h1.focus({preventScroll:true});
@@ -2946,13 +2992,24 @@ function bind(){
     resEyebrow:`Sezon ${esc(D.sezon)} · ${ST.played} z ${n} rund`,standEyebrow:`Sezon ${esc(D.sezon)} · po ${ST.played} z ${n} rund`,rulesEyebrow:`Sezon ${esc(D.sezon)}`,joinEyebrow:D.zapisyOtwarte?`Sezon ${esc(D.sezon)} · zapisy otwarte`:`Sezon ${esc(D.sezon)} · zapisy zamknięte`,
     heroCount:`${words[n]||n} Grand Prix, ${(words[D.zespoly.length]||D.zespoly.length).toLowerCase()} zespołów, jedna stawka.`,
     lobbyRule:`Lobby otwiera się ${D.lobbyMin} minut przed startem kwalifikacji.`,briefRule:`Na ${D.odprawaMin} minut przed startem odbywa się krótka odprawa na kanale głosowym.`,year:new Date().getFullYear()};
+  ['pill','calEyebrow','resEyebrow','standEyebrow','rulesEyebrow','joinEyebrow'].forEach(k=>{if(typeof B[k]==='string')B[k]=LG.nazwa+' · '+B[k];});
   $$('[data-bind]').forEach(e=>{const v=B[e.dataset.bind];if(v!==undefined)e.textContent=v;});
   $$('[data-discord]').forEach(a=>{if(D.linki.discord){a.href=D.linki.discord;a.target='_blank';a.rel='noopener noreferrer';}});
   const S=[['discord','chat','Discord'],['youtube','play','YouTube'],['twitch','play','Twitch'],['instagram','cam','Instagram'],['tiktok','note','TikTok']].filter(([k])=>D.linki[k]);
   $('#soc').innerHTML=S.map(([k,i,l])=>`<a href="${esc(D.linki[k])}" target="_blank" rel="noopener noreferrer" aria-label="${l}" title="${l}">${ico(i)}</a>`).join('');
   if(DEMO) $('#demoBar').hidden=false;
 }
+function lgInit(){
+  const h=LG.ids.map(id=>`<a href="?liga=${id}" data-lg="${id}"${id===LG.id?' class="on" aria-current="true"':''}>${esc(LIGI[id].nazwa)}</a>`).join('');
+  $$('.lgsw').forEach(e=>{e.innerHTML=h;});
+  $$('.lg-badge').forEach(e=>{e.textContent=LG.nazwa;});
+  document.documentElement.setAttribute('data-liga',LG.id);
+}
 document.addEventListener('click',e=>{
+  const lg=e.target.closest('a[data-lg]');
+  if(lg){ e.preventDefault(); const id=lg.dataset.lg; if(id===LG.id||!Object.prototype.hasOwnProperty.call(LIGI,id)) return;
+    try{localStorage.setItem('drl-liga',id);}catch(_){}
+    const q=new URLSearchParams(location.search); q.set('liga',id); location.href=location.pathname+'?'+q.toString()+location.hash; return; }
   const t=e.target.closest('[data-ics]'); if(t){ics(t.dataset.ics);return;}
   const s=e.target.closest('[data-scroll]'); if(s){e.preventDefault();const el=document.getElementById(s.dataset.scroll);if(el)el.scrollIntoView({behavior:'smooth'});return;}
   const ct=e.target.closest('#calTabs button'); if(ct){calF=ct.dataset.f;renderCal();return;}
@@ -2968,6 +3025,7 @@ window.addEventListener('scroll',()=>{$('.totop').classList.toggle('on',window.s
 window.addEventListener('hashchange',route);
 
 $$('i[data-i]').forEach(e=>{e.outerHTML=ico(e.dataset.i);});
+lgInit();
 txInit();
 {const c=DEMO?null:lsGet(LS_OV); if(c&&typeof c==='object'){OV=c; ovSig=JSON.stringify(c);}}
 initRLT();
