@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- ZABEZPIECZENIA: polityka treści (CSP). Strona łączy się tylko z adresami wymienionymi w connect-src.
+     Zmieniasz adres bazy, Workera lub źródła danych RLT? Dopisz jego host w connect-src (tu i w pliku _headers). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://live-rlt-aed3d-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; media-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>DAD Racing League — liga F1 25</title>
 <meta name="description" content="DAD Racing League — liga F1 25. Kalendarz 12 Grand Prix, stawka 11 zespołów, wyniki, klasyfikacje, regulamin i zapisy na sezon 1.">
 <meta property="og:title" content="DAD Racing League — liga F1 25">
@@ -317,6 +321,7 @@ body.menu-open{overflow:hidden}body.menu-open .mnav{display:flex}
 .check{display:flex;gap:12px;align-items:flex-start;cursor:pointer;font-size:15px;color:var(--mu2)}
 .check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--ac);flex:none}
 .out{padding:clamp(24px,4vw,40px);display:flex;flex-direction:column;gap:18px;border-color:var(--ac)}
+.out[hidden]{display:none}
 .out textarea{width:100%;min-height:220px;padding:14px;background:var(--bg);border:1px solid var(--line2);border-radius:2px;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mu2);resize:vertical}
 @media (max-width:960px){.join{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:560px){.f2{grid-template-columns:minmax(0,1fr)}}
@@ -344,6 +349,7 @@ body.menu-open{overflow:hidden}body.menu-open .mnav{display:flex}
 /* live */
 .nav-live{display:inline-flex;align-items:center;gap:8px}
 .nav-live[hidden]{display:none}
+[data-adm-only][hidden]{display:none!important}
 .ldot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5E5E66;flex:none}
 .ldot.on{background:#FF3B3B;animation:lpulse 1.6s infinite}
 @keyframes lpulse{0%{box-shadow:0 0 0 0 rgba(255,59,59,.7)}70%{box-shadow:0 0 0 8px rgba(255,59,59,0)}100%{box-shadow:0 0 0 0 rgba(255,59,59,0)}}
@@ -841,6 +847,7 @@ body.tx-on .totop{display:none}
 <fieldset class="field"><legend>Doświadczenie w ligach</legend><div class="seg"><label><input type="radio" name="doswiadczenie" value="To moja pierwsza liga">Pierwsza liga</label><label><input type="radio" name="doswiadczenie" value="Kilka sezonów">Kilka sezonów</label><label><input type="radio" name="doswiadczenie" value="Weteran lig">Weteran</label></div></fieldset>
 <div class="field"><label for="fMsg">Kilka słów o sobie</label><textarea id="fMsg" name="uwagi" rows="3" maxlength="500"></textarea></div>
 <div class="field" data-f="zgoda"><label class="check"><input type="checkbox" name="zgoda" id="fOk"><span>Znam i akceptuję <a class="ul" href="#/regulamin">regulamin Ligi</a>. *</span></label><span class="err">Zaakceptuj regulamin, aby wysłać zgłoszenie.</span></div>
+<div class="field" data-f="ts" id="tsField" style="display:none"><div id="tsBox"></div><span class="err">Potwierdź, że nie jesteś botem.</span></div>
 <div><button class="btn" type="submit">Wyślij zgłoszenie <i data-i="arrow"></i></button></div>
 </form>
 <div class="card out" id="joinOut" hidden></div>
@@ -910,7 +917,7 @@ body.tx-on .totop{display:none}
 <div class="soc" id="soc"></div>
 </div>
 <div class="ftr-cols">
-<nav aria-label="Sezon"><p class="lbl">Sezon</p><a href="#/kalendarz">Kalendarz</a><a href="#/wyniki">Wyniki</a><a href="#/klasyfikacja">Klasyfikacja</a><a href="#/live">Na żywo</a><a href="#/rlt">Dane z RLT</a></nav>
+<nav aria-label="Sezon"><p class="lbl">Sezon</p><a href="#/kalendarz">Kalendarz</a><a href="#/wyniki">Wyniki</a><a href="#/klasyfikacja">Klasyfikacja</a><a href="#/live">Na żywo</a><a href="#/rlt" data-adm-only hidden>Dane z RLT</a></nav>
 <nav aria-label="Liga"><p class="lbl">Liga</p><a href="#/stawka">Stawka</a><a href="#/regulamin">Regulamin</a><a href="#/zapisy">Zapisy</a><a href="#/admin">Panel admina</a></nav>
 <nav aria-label="Społeczność"><p class="lbl">Społeczność</p><a data-discord href="#/zapisy">Discord</a><a href="#/zapisy">FAQ</a></nav>
 </div>
@@ -938,7 +945,8 @@ const LIGA = {
   zapisyOtwarte: true,
   linki: { discord: "", youtube: "", twitch: "", instagram: "", tiktok: "" },
   formularz: "", // opcjonalnie adres usługi formularzy (np. Formspree). Pusto = zgłoszenie do skopiowania na Discord.
-  webhook: "",   // opcjonalnie webhook (Discord lub inny adres), na który trafia każde zgłoszenie po kliknięciu „Wyślij zgłoszenie”. Można go też wpisać w panelu admina: Ustawienia ligi.
+  worker: "",    // adres Workera Cloudflare, który przyjmuje zgłoszenia (instrukcja: INSTRUKCJA-cloudflare.md). Adres webhooka Discorda trzymasz WYŁĄCZNIE w sekretach Workera.
+  turnstile: "", // publiczny klucz witryny (site key) widżetu Cloudflare Turnstile
   rlt: {
     // Racing League Tools: skąd strona ma automatycznie pobierać dane.
     sezon: "dane/sezon.json",       // eksport JSON "Season Statistics" z RLT albo adres Public API (RLT Pro)
@@ -1016,15 +1024,21 @@ const LIGA = {
 "use strict";
 const PKT=[25,18,15,12,10,8,6,4,2,1];
 const DEMO=new URLSearchParams(location.search).has('demo');
+/* strona osadzona w cudzej ramce: narzędzia admina wyłączone (ochrona przed clickjackingiem) */
+const FRAMED=(()=>{try{return window.top!==window.self;}catch(_){return true;}})();
 const base=()=>{const L=DEMO?demo(JSON.parse(JSON.stringify(LIGA))):JSON.parse(JSON.stringify(LIGA)); (L.aktualnosci||[]).forEach((a,i)=>{if(!a.id)a.id='b'+i;}); return L;};
 let D=base();
 const TZ='Europe/Warsaw';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* adres do linku: tylko http(s); sam „domena.pl/ścieżka” dostaje https:// */
+const safeUrl=u=>{u=String(u??'').trim(); if(!u||/[\s<>"'`]/.test(u)) return ''; if(/^https?:\/\/[^\/]+/i.test(u)) return u; if(/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(\/|$)/i.test(u)) return 'https://'+u; return '';};
+/* kolor do stylu: tylko #hex, żeby dane z bazy nie mogły dopisać własnych reguł CSS */
+const safeColor=(c,d='#888888')=>/^#[0-9a-f]{3,8}$/i.test(String(c??'').trim())?String(c).trim():d;
 const pad=n=>String(n).padStart(2,'0');
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const pl=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?b:c;
-const fD=(d,o)=>new Intl.DateTimeFormat('pl-PL',{timeZone:TZ,...o}).format(d);
+const fD=(d,o)=>{try{return new Intl.DateTimeFormat('pl-PL',{timeZone:TZ,...o}).format(d);}catch(_){return '';}};
 const dLong=d=>cap(fD(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
 const dMid=d=>cap(fD(d,{weekday:'short',day:'numeric',month:'short'}));
 const tHM=d=>fD(d,{hour:'2-digit',minute:'2-digit'});
@@ -1070,6 +1084,12 @@ let ST;
 function compute(){
   const now=Date.now(), T=D.tabela||null;
   applyOV();
+  /* dane z bazy to nie zaufane teksty: liczby jako liczby, linki tylko http(s) */
+  D.linki=D.linki&&typeof D.linki==='object'?D.linki:{}; Object.keys(D.linki).forEach(k=>{D.linki[k]=safeUrl(D.linki[k]);});
+  D.kalendarz=(D.kalendarz||[]).filter(c=>c&&Number.isFinite(Number(c.runda))).map(c=>{c.runda=Number(c.runda);['dlugosc','okrazenia','zakrety'].forEach(f=>{if(c[f]!=null&&c[f]!==''){const v=Number(c[f]);c[f]=Number.isFinite(v)?v:null;}});return c;});
+  D.sezon=Number.isFinite(Number(D.sezon))?Number(D.sezon):1;
+  (D.zespoly||[]).forEach(t=>{t.kolor=safeColor(t.kolor);});
+  [D.kierowcy||[],D.rezerwowi||[]].forEach(L=>L.forEach(k=>{if(k.nr!=null&&k.nr!==''){const v=Number(k.nr);k.nr=Number.isFinite(v)?v:null;}}));
   applyLive();
   const R=D.kalendarz.map(r=>{const w=wynik(r.runda);const d=r.data?new Date(r.data):null;const done=!!(w&&w.wyscig&&w.wyscig.length);return {...r,d,w,done,status:done?'done':(d&&d.getTime()<now?'pending':'up'),isNext:false};});
   const lim=T&&T.runda!=null?Number(T.runda)||0:0;
@@ -1120,8 +1140,8 @@ function compute(){
 }
 
 /* ---------- elementy wspólne ---------- */
-const tm=c=>`<span class="tm" style="--c:${esc(c||'#555')}"></span>`;
-function drvCell(n){const k=DRV[n]||{nick:n};const t=TEAM[k.zespol];return `<span class="drv">${tm(t&&t.kolor)}<span class="nrb">${k.nr??''}</span><span>${esc(n)}</span></span>`;}
+const tm=c=>`<span class="tm" style="--c:${esc(safeColor(c,'#555555'))}"></span>`;
+function drvCell(n){const k=DRV[n]||{nick:n};const t=TEAM[k.zespol];return `<span class="drv">${tm(t&&t.kolor)}<span class="nrb">${esc(k.nr??'')}</span><span>${esc(n)}</span></span>`;}
 const botTeam={};
 const teamName=n=>{const k=DRV[n];return k&&TEAM[k.zespol]?TEAM[k.zespol].nazwa:(botTeam[n]||'Rezerwowy');};
 function chip(r){
@@ -1162,7 +1182,7 @@ function renderStart(){
     $('#standPrev').innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"><div><p class="lbl" style="margin-bottom:12px">Kierowcy · po ${ST.played} z ${ST.R.length} rund</p>${tb('Klasyfikacja kierowców',dt,'Kierowca')}</div><div><p class="lbl" style="margin-bottom:12px">Konstruktorzy</p>${tb('Klasyfikacja konstruktorów',ct,'Zespół')}</div></div>`;
   }
   const cnt=id=>seatCnt(id);
-  $('#teamPrev').innerHTML=D.zespoly.map(t=>{const c=cnt(t.id);return `<a class="card tcard" style="--c:${esc(t.kolor)}" href="#/stawka" data-edk="team:${esc(t.id)}"><h3 class="tw">${esc(t.nazwa)}</h3><div class="row-sb"><span class="seats" aria-hidden="true"><i class="${c>0?'f':''}"></i><i class="${c>1?'f':''}"></i></span><span class="mu sm">${c>=2?'Skład pełny':`${2-c} ${2-c===1?'wolne miejsce':'wolne miejsca'}`}</span></div></a>`;}).join('')+`<a class="card cta-card" href="#/zapisy"><b>Twoje miejsce w stawce</b><span>Zapisz się ${ico('arrow')}</span></a>`;
+  $('#teamPrev').innerHTML=D.zespoly.map(t=>{const c=cnt(t.id);return `<a class="card tcard" style="--c:${esc(safeColor(t.kolor))}" href="#/stawka" data-edk="team:${esc(t.id)}"><h3 class="tw">${esc(t.nazwa)}</h3><div class="row-sb"><span class="seats" aria-hidden="true"><i class="${c>0?'f':''}"></i><i class="${c>1?'f':''}"></i></span><span class="mu sm">${c>=2?'Skład pełny':`${2-c} ${2-c===1?'wolne miejsce':'wolne miejsca'}`}</span></div></a>`;}).join('')+`<a class="card cta-card" href="#/zapisy"><b>Twoje miejsce w stawce</b><span>Zapisz się ${ico('arrow')}</span></a>`;
   $('#news').innerHTML=(D.aktualnosci||[]).map(a=>`<article class="card news" data-edk="news:${esc(a.id)}"><div class="row"><span class="chip">${esc(a.tag)}</span><span class="mu sm">${a.data?fD(new Date(a.data+'T12:00:00'),{day:'numeric',month:'long',year:'numeric'}):''}</span></div><h3 class="tw">${esc(a.tytul)}</h3><p>${esc(a.tekst)}</p></article>`).join('')||`<p class="mu">Brak aktualności.</p>`;
 }
 
@@ -1207,7 +1227,7 @@ function renderGP(a){
   const sched=r.d?`<dl class="kv"><div><dt>Otwarcie lobby</dt><dd>${tHM(new Date(r.d.getTime()-L*6e4))}</dd></div><div><dt>Odprawa</dt><dd>${tHM(new Date(r.d.getTime()-B*6e4))}</dd></div><div><dt>Kwalifikacje</dt><dd>${tHM(r.d)}</dd></div><div><dt>Wyścig</dt><dd>po kwalifikacjach</dd></div></dl>`:`<p class="mu sm">Godziny podamy razem z datą rundy.</p>`;
   $('#gpView').innerHTML=`<header class="phead" data-bg="${esc(r.kod)}"><div class="wrap">
     <p class="crumb"><a href="#/kalendarz">Kalendarz</a> / Runda ${pad(r.runda)}</p>
-    <div class="gp-top"><div><p class="eyebrow">Runda ${pad(r.runda)} · Sezon ${D.sezon}</p><h1 class="disp" tabindex="-1">${esc(r.gp)}</h1><p class="lead" style="margin-top:16px">${esc(r.tor)} · ${esc(r.miasto)}</p></div>
+    <div class="gp-top"><div><p class="eyebrow">Runda ${pad(r.runda)} · Sezon ${esc(D.sezon)}</p><h1 class="disp" tabindex="-1">${esc(r.gp)}</h1><p class="lead" style="margin-top:16px">${esc(r.tor)} · ${esc(r.miasto)}</p></div>
     <div class="gp-st">${chip(r)}<p class="tw">${r.d?`${dLong(r.d)}, ${tHM(r.d)}`:'Termin ogłosimy wkrótce'}</p></div></div>
    </div></header>
    <div class="sec" style="padding-top:48px"><div class="wrap">
@@ -1253,35 +1273,33 @@ function renderStand(){
     const rows=ST.teams.map((x,i)=>`<tr class="${i<3&&x.pts>0?'top':''}"><td class="pos">${x.poz??i+1}</td><th scope="row"><span class="drv">${tm(x.kolor)}<span>${esc(x.nazwa)}</span></span></th><td class="mu">${x.members.map(m=>esc(m.nick)).join(', ')||'—'}</td>${R.map(r=>r.done?`<td class="rd">${x.per[r.runda]??0}</td>`:'<td class="rd dim">·</td>').join('')}<td class="num">${x.wins}</td><td class="pts">${x.pts}</td></tr>`).join('');
     t=`<div class="tbl-wrap"><table class="tbl"><caption class="sr">Klasyfikacja konstruktorów</caption><thead><tr><th scope="col">Poz.</th><th scope="col">Zespół</th><th scope="col">Kierowcy</th>${rh}<th scope="col" class="num">Wygr.</th><th scope="col" class="num">Pkt</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
-  $('#standView').innerHTML=srcChip()+liveChip()+cards+t+`<p class="mu sm" style="margin-top:14px">Kolumny z kodami krajów to punkty w poszczególnych rundach. DNF: nie ukończył wyścigu.${D.tabela?' Punkty i kolejność pochodzą z Racing League Tools, razem z karami.':''}</p>`;
+  $('#standView').innerHTML=srcChip()+liveChip()+cards+t+`<p class="mu sm" style="margin-top:14px">Kolumny z kodami krajów to punkty w poszczególnych rundach. DNF: nie ukończył wyścigu.${D.tabela?(txLogged()?' Punkty i kolejność pochodzą z Racing League Tools, razem z karami.':' Punkty i kolejność uwzględniają kary.'):''}</p>`;
 }
 
 /* ---------- STAWKA ---------- */
 function renderGrid(){
   const pct=ST.seats?Math.round(ST.taken/ST.seats*100):0;
   const team=t=>{const m=D.kierowcy.filter(k=>k.zespol===t.id), pd=pendSeats(t.id), slots=Math.max(2,m.length);const pts=n=>{const x=ST.drivers.find(d=>d.nick===n);return ST.has&&x?`<span class="pts">${x.pts} pkt</span>`:'';};
-    const seat=(k,p)=>k?`<div class="seat"><span class="n">${k.nr??''}</span><span class="who"><b>${esc(k.nick)}</b><span>${esc(k.kraj||'')}</span></span>${pts(k.nick)}</div>`:p?`<div class="seat pend"><span class="n">${p.nr||''}</span><span class="who"><b>${esc(p.nick)}</b><span>Oczekuje na zatwierdzenie</span></span></div>`:`<div class="seat free"><span class="n" style="color:var(--mu)">—</span><span>Wolne miejsce</span>${D.zapisyOtwarte?`<a href="#/zapisy/${t.id}">Zajmij ${ico('arrow')}</a>`:''}</div>`;
-    return `<article class="card team" style="--c:${esc(t.kolor)}" data-edk="team:${esc(t.id)}"><div class="row-sb"><h3 class="tw">${esc(t.nazwa)}</h3><span class="mu sm">${m.length+pd.length}/${slots}</span></div>${Array.from({length:slots},(_,i)=>seat(m[i],pd[i-m.length])).join('')}</article>`;};
+    const seat=(k,p)=>k?`<div class="seat"><span class="n">${esc(k.nr??'')}</span><span class="who"><b>${esc(k.nick)}</b><span>${esc(k.kraj||'')}</span></span>${pts(k.nick)}</div>`:p?`<div class="seat pend"><span class="n">${esc(p.nr||'')}</span><span class="who"><b>${esc(p.nick)}</b><span>Oczekuje na zatwierdzenie</span></span></div>`:`<div class="seat free"><span class="n" style="color:var(--mu)">—</span><span>Wolne miejsce</span>${D.zapisyOtwarte?`<a href="#/zapisy/${esc(t.id)}">Zajmij ${ico('arrow')}</a>`:''}</div>`;
+    return `<article class="card team" style="--c:${esc(safeColor(t.kolor))}" data-edk="team:${esc(t.id)}"><div class="row-sb"><h3 class="tw">${esc(t.nazwa)}</h3><span class="mu sm">${m.length+pd.length}/${slots}</span></div>${Array.from({length:slots},(_,i)=>seat(m[i],pd[i-m.length])).join('')}</article>`;};
   const res=[...(D.rezerwowi||[]),...pendAll().filter(p=>p.zespol==='rezerwa').map(p=>({nick:p.nick,nr:p.nr,pend:true}))];
   $('#gridView').innerHTML=`<div class="card seatbar"><div><span class="lbl">Zajęte miejsca</span><p class="disp" style="font-size:34px;margin-top:6px">${ST.taken} <span class="mu" style="font-size:18px">/ ${ST.seats}</span></p></div><div class="bar" role="progressbar" aria-label="Zajęte miejsca w stawce" aria-valuenow="${ST.taken}" aria-valuemin="0" aria-valuemax="${ST.seats}"><i style="width:${pct}%"></i></div>${D.zapisyOtwarte&&ST.free?`<a class="btn" href="#/zapisy">Zajmij miejsce</a>`:''}</div>
    <div class="teams" data-eda="team">${D.zespoly.map(team).join('')}</div>
    <h2 class="tw h3" style="margin:56px 0 16px" data-edk="rez">Kierowcy rezerwowi</h2>
-   ${res.length?`<div class="chips">${res.map(k=>`<span class="chip" style="font-size:14px;padding:8px 14px">${k.nr?`#${k.nr} `:''}${esc(k.nick)}${k.pend?' <span class="mu sm">· oczekuje</span>':''}</span>`).join('')}</div>`:`<p class="mu">Lista rezerwowych jest pusta. Jeśli nie znajdziesz wolnego miejsca w zespole, zapisz się jako rezerwowy: zastępujesz nieobecnych i masz pierwszeństwo, gdy zwolni się fotel.</p>`}`;
+   ${res.length?`<div class="chips">${res.map(k=>`<span class="chip" style="font-size:14px;padding:8px 14px">${k.nr?`#${esc(k.nr)} `:''}${esc(k.nick)}${k.pend?' <span class="mu sm">· oczekuje</span>':''}</span>`).join('')}</div>`:`<p class="mu">Lista rezerwowych jest pusta. Jeśli nie znajdziesz wolnego miejsca w zespole, zapisz się jako rezerwowy: zastępujesz nieobecnych i masz pierwszeństwo, gdy zwolni się fotel.</p>`}`;
 }
 
 /* ---------- ZAPISY ---------- */
 function renderJoin(teamId){
   const sel=$('#fTeam'), cur=teamId||sel.value;
   const cnt=id=>seatCnt(id);
-  sel.innerHTML=`<option value="">Bez preferencji</option>`+D.zespoly.map(t=>{const full=cnt(t.id)>=2;return `<option value="${t.id}" ${full?'disabled':''}>${esc(t.nazwa)}${full?' (skład pełny)':` (wolne: ${2-cnt(t.id)})`}</option>`;}).join('')+`<option value="rezerwa">Lista rezerwowych</option>`;
+  sel.innerHTML=`<option value="">Bez preferencji</option>`+D.zespoly.map(t=>{const full=cnt(t.id)>=2;return `<option value="${esc(t.id)}" ${full?'disabled':''}>${esc(t.nazwa)}${full?' (skład pełny)':` (wolne: ${2-cnt(t.id)})`}</option>`;}).join('')+`<option value="rezerwa">Lista rezerwowych</option>`;
   if(cur&&TEAM[cur]&&cnt(cur)<2) sel.value=cur; else if(cur==='rezerwa') sel.value='rezerwa';
   $('#joinKv').innerHTML=`<div><dt>Wolne miejsca</dt><dd>${ST.free} z ${ST.seats}</dd></div><div><dt>Pierwszy wyścig</dt><dd>${esc(ST.R[0].gp)}</dd></div><div><dt>Termin</dt><dd>${ST.R[0].d?dMid(ST.R[0].d):'Ogłosimy wkrótce'}</dd></div><div><dt>Odpowiedź</dt><dd>na Discordzie</dd></div>`;
+  const tf=$('#tsField'); if(tf&&!TS.failed) tf.style.display=wkOn()?'':'none';
+  if(wkOn()&&/^#\/?zapisy/.test(location.hash)) tsMount(); /* skrypt Turnstile ładujemy dopiero na stronie zapisów */
 }
-/* ---------- webhook zgłoszeń ---------- */
-const DC_RE=/^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/\d+\/[\w-]+/i;
-function webhookUrl(u){u=String(u||'').trim();try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:'';}catch(_){return '';}}
-const cut=(s,n)=>{s=String(s??'');return s.length>n?s.slice(0,n-1)+'…':s;};
-const mdEsc=s=>String(s??'').replace(/[\\*_~`|>#<\[\]]/g,'\\$&');
+/* ---------- zgłoszenia przez Workera Cloudflare: Turnstile, a adres webhooka zna tylko Worker ---------- */
 /* zwraca 'ok' | 'http' (odpowiedź z błędem) | 'timeout' | 'net' (sieć lub CORS) */
 async function postJSON(url,body,headers){
   const ac=new AbortController(), t=setTimeout(()=>ac.abort(),10000);
@@ -1289,27 +1307,29 @@ async function postJSON(url,body,headers){
   catch(e){return e&&e.name==='AbortError'?'timeout':'net';}
   finally{clearTimeout(t);}
 }
-function discordBody(d){
-  const fl=(name,v,inline=true)=>({name,value:cut(mdEsc(v)||'—',1024),inline});
-  return {
-    allowed_mentions:{parse:[]}, /* tekst od zgłaszającego nigdy nie pinguje @everyone ani ról */
-    embeds:[{
-      title:cut(`Nowe zgłoszenie: ${mdEsc(d.nick)}`,256),
-      color:0xFF5B1F,
-      fields:[fl('Nick w grze',d.nick),fl('Discord',d.discord),fl('Platforma',d.platforma),fl('Sterowanie',d.sterowanie),fl('Preferowany zespół',d.zespol),fl('Numer startowy',d.nr),fl('Doświadczenie',d.doswiadczenie),fl('O sobie',d.uwagi,false)],
-      footer:{text:cut(`${D.nazwa} · sezon ${D.sezon}`,2048)},
-      timestamp:new Date().toISOString()
-    }]
-  };
+const wkOn=()=>!DEMO&&/^https:\/\//i.test(String(D.worker||''))&&!!D.turnstile;
+const TS={id:null,loading:null,failed:false};
+function tsLoad(){
+  return TS.loading||(TS.loading=new Promise((ok,no)=>{
+    if(window.turnstile) return ok();
+    const s=document.createElement('script'); s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async=true;
+    s.onload=()=>ok(); s.onerror=()=>no(new Error('turnstile')); document.head.appendChild(s);
+  }));
 }
-async function sendWebhook(url,d,txt){
-  if(DC_RE.test(url)) return (await postJSON(url,discordBody(d)))==='ok';
-  const body={event:'zgloszenie',liga:D.nazwa,sezon:D.sezon,czas:new Date().toISOString(),...d,text:txt};
-  const r=await postJSON(url,body);
-  if(r==='ok') return true;
-  if(r!=='net') return false;
-  /* wiele odbiorców (np. Zapier, Make) nie wysyła nagłówków CORS: wysyłamy bez odczytu odpowiedzi */
-  try{await fetch(url,{method:'POST',mode:'no-cors',body:JSON.stringify(body)});return true;}catch(_){return false;}
+async function tsMount(){
+  if(!wkOn()||TS.id!==null||TS.failed) return;
+  const box=$('#tsBox'); if(!box) return;
+  try{ await tsLoad(); if(TS.id===null) TS.id=window.turnstile.render(box,{sitekey:D.turnstile,theme:'dark',language:'pl'}); }
+  catch(_){ TS.failed=true; const f=$('#tsField'); if(f) f.style.display='none'; } /* bez widżetu formularz przechodzi w tryb „skopiuj na Discorda” */
+}
+const tsToken=()=>{try{return TS.id!==null&&window.turnstile?window.turnstile.getResponse(TS.id)||'':'';}catch(_){return '';}};
+const tsReset=()=>{try{if(TS.id!==null&&window.turnstile) window.turnstile.reset(TS.id);}catch(_){}};
+async function callWorker(body){
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(),15000);
+  try{ const r=await fetch(D.worker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
+    let j={}; try{j=await r.json();}catch(_){} return {...j,status:r.status}; }
+  catch(_){ return {ok:false,status:0}; }
+  finally{ clearTimeout(t); }
 }
 function initForm(){
   const f=$('#joinForm'), out=$('#joinOut');
@@ -1324,28 +1344,45 @@ function initForm(){
     if(g('discord').length<2)bad.push('discord');
     if(!g('platforma'))bad.push('platforma'); if(!g('sterowanie'))bad.push('sterowanie');
     if(!fd.get('zgoda'))bad.push('zgoda');
+    const useW=wkOn()&&!TS.failed, tk=useW?tsToken():'';
+    if(useW&&!tk)bad.push('ts');
     const nr=g('nr'), taken=new Set([...D.kierowcy,...pendAll()].map(k=>Number(k.nr)));
     if(nr){const n=Number(nr);if(!Number.isInteger(n)||n<2||n>99){$('#nrErr').textContent='Wybierz numer od 2 do 99.';bad.push('nr');}else if(taken.has(n)){$('#nrErr').textContent=`Numer ${n} jest już zajęty. Wybierz inny.`;bad.push('nr');}}
     $$('.field[data-f]',f).forEach(x=>x.classList.toggle('bad',bad.includes(x.dataset.f)));
     if(bad.length){const first=$(`.field[data-f="${bad[0]}"] input, .field[data-f="${bad[0]}"] select`,f);if(first)first.focus();return;}
     const team=g('zespol')==='rezerwa'?'Lista rezerwowych':(TEAM[g('zespol')]?TEAM[g('zespol')].nazwa:'Bez preferencji');
-    const txt=`Zgłoszenie — ${D.nazwa}, sezon ${D.sezon}\n\nNick w grze: ${g('nick')}\nDiscord: ${g('discord')}\nPlatforma: ${g('platforma')}\nSterowanie: ${g('sterowanie')}\nPreferowany zespół: ${team}\nNumer startowy: ${nr||'dowolny'}\nDoświadczenie: ${g('doswiadczenie')||'—'}\nO mnie: ${g('uwagi')||'—'}\n\nAkceptuję regulamin ligi.`;
+    const txt=`Zgłoszenie — ${D.nazwa}, sezon ${esc(D.sezon)}\n\nNick w grze: ${g('nick')}\nDiscord: ${g('discord')}\nPlatforma: ${g('platforma')}\nSterowanie: ${g('sterowanie')}\nPreferowany zespół: ${team}\nNumer startowy: ${nr||'dowolny'}\nDoświadczenie: ${g('doswiadczenie')||'—'}\nO mnie: ${g('uwagi')||'—'}\n\nAkceptuję regulamin ligi.`;
     const btn=$('button[type=submit]',f), btnHTML=btn.innerHTML;
     if(btn.disabled) return; /* bez podwójnych wysyłek */
     btn.disabled=true; btn.textContent='Wysyłanie…';
-    const jobs=[];
-    if(D.formularz) jobs.push(postJSON(D.formularz,{...Object.fromEntries(fd),zespol:team,_subject:`Zgłoszenie: ${g('nick')}`},{'Accept':'application/json'}).then(r=>r==='ok'));
-    const wh=DEMO?'':webhookUrl(D.webhook); /* w podglądzie ?demo nic nie wysyłamy */
-    if(wh) jobs.push(sendWebhook(wh,{nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),zespol:team,nr:nr||'dowolny',doswiadczenie:g('doswiadczenie')||'—',uwagi:g('uwagi')||'—'},txt));
-    const auto=jobs.length>0;
-    const resJob=resOn()?reserve({nick:g('nick'),zespol:g('zespol'),nr}):Promise.resolve(false); /* rezerwacja miejsca w bazie */
-    const sent=auto&&(await Promise.all(jobs)).some(Boolean);
-    const reserved=await resJob;
+    let sent=false, reserved=false, auto=false;
+    if(useW){
+      /* zgłoszenie idzie do Workera: on sprawdza Turnstile, zapisuje rezerwację i wysyła na webhook */
+      auto=true;
+      const r=await callWorker({nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),doswiadczenie:g('doswiadczenie'),uwagi:g('uwagi'),zespol:g('zespol'),zespolNazwa:team,nr:nr?Number(nr):'',liga:D.nazwa,sezon:D.sezon,zgoda:true,token:tk});
+      tsReset(); /* token Turnstile działa tylko raz */
+      if(r.error==='duplicate'||r.error==='captcha'||r.status===429){
+        btn.disabled=false; btn.innerHTML=btnHTML;
+        if(r.error==='duplicate'){ nErr.textContent='Ten nick jest już na liście albo ma oczekujące zgłoszenie.'; $('.field[data-f="nick"]',f).classList.add('bad'); $('#fNick').focus(); }
+        else if(r.error==='captcha') toast('Weryfikacja nie powiodła się. Spróbuj jeszcze raz.');
+        else toast('Za dużo prób. Spróbuj ponownie za kilka minut.');
+        return;
+      }
+      sent=!!r.ok&&!!r.sent; reserved=!!r.ok&&!!r.reserved;
+      if(reserved) pendAdd({nick:g('nick'),zespol:g('zespol'),nr});
+    }else{
+      const jobs=[];
+      if(D.formularz) jobs.push(postJSON(D.formularz,{...Object.fromEntries(fd),zespol:team,_subject:`Zgłoszenie: ${g('nick')}`},{'Accept':'application/json'}).then(r=>r==='ok'));
+      auto=jobs.length>0;
+      const resJob=resOn()?reserve({nick:g('nick'),zespol:g('zespol'),nr}):Promise.resolve(false); /* tryb bez Workera: zapis wprost do bazy */
+      sent=auto&&(await Promise.all(jobs)).some(Boolean);
+      reserved=await resJob;
+    }
     const rtxt=reserved&&TEAM[g('zespol')]?`<p class="mu">Miejsce w zespole ${esc(TEAM[g('zespol')].nazwa)} zostało wstępnie zarezerwowane do czasu zatwierdzenia przez administrację.</p>`:'';
     btn.disabled=false; btn.innerHTML=btnHTML;
     out.hidden=false;
     out.innerHTML=sent?`<span class="eyebrow">Gotowe</span><h2 class="tw h3">Zgłoszenie wysłane</h2><p class="mu">Dzięki, ${esc(g('nick'))}! Odezwiemy się na Discordzie. W międzyczasie dołącz do serwera ligi.</p>${rtxt}<div class="row"><a class="btn" data-discord href="${esc(discordHref())}">Discord ligi ${ico('ext')}</a></div>`
-     :`<span class="eyebrow">Prawie gotowe</span><h2 class="tw h3">Wyślij zgłoszenie na Discordzie</h2><p class="mu">${auto?'Nie udało się wysłać zgłoszenia automatycznie. ':''}Skopiuj poniższy tekst i wklej go na kanale #zapisy na Discordzie ligi.</p>${rtxt}<label class="sr" for="outTxt">Treść zgłoszenia</label><textarea id="outTxt" readonly>${esc(txt)}</textarea><div class="row"><button type="button" class="btn" id="copyBtn">${ico('copy')} Skopiuj zgłoszenie</button>${D.linki.discord?`<a class="btn2" href="${esc(D.linki.discord)}" target="_blank" rel="noopener">Otwórz Discord ${ico('ext')}</a>`:''}</div>`;
+     :`<span class="eyebrow">Prawie gotowe</span><h2 class="tw h3">Wyślij zgłoszenie na Discordzie</h2><p class="mu">${auto?'Nie udało się wysłać zgłoszenia automatycznie. ':''}Skopiuj poniższy tekst i wklej go na kanale #zapisy na Discordzie ligi.</p>${rtxt}<label class="sr" for="outTxt">Treść zgłoszenia</label><textarea id="outTxt" readonly>${esc(txt)}</textarea><div class="row"><button type="button" class="btn" id="copyBtn">${ico('copy')} Skopiuj zgłoszenie</button>${D.linki.discord?`<a class="btn2" href="${esc(D.linki.discord)}" target="_blank" rel="noopener noreferrer">Otwórz Discord ${ico('ext')}</a>`:''}</div>`;
     out.scrollIntoView({behavior:'smooth',block:'center'});
     $('#copyBtn')?.addEventListener('click',()=>copy(txt));
   });
@@ -1368,7 +1405,7 @@ function ics(which){
   if(!rs.length){toast('Brak terminów do dodania');return;}
   const f=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
   const L=D.lobbyMin||30;
-  const ev=rs.map(r=>['BEGIN:VEVENT',`UID:dad-s${D.sezon}-r${r.runda}@dadracingleague`,`DTSTAMP:${f(new Date())}`,`DTSTART:${f(new Date(r.d.getTime()-L*6e4))}`,`DTEND:${f(new Date(r.d.getTime()+120*6e4))}`,`SUMMARY:${D.nazwa}: ${r.gp}`,`DESCRIPTION:Runda ${r.runda}. Lobby otwiera się ${L} min przed startem kwalifikacji (${tHM(r.d)}).`,`LOCATION:F1 25 · ${r.tor}`,'END:VEVENT'].join('\r\n')).join('\r\n');
+  const ev=rs.map(r=>['BEGIN:VEVENT',`UID:dad-s${esc(D.sezon)}-r${r.runda}@dadracingleague`,`DTSTAMP:${f(new Date())}`,`DTSTART:${f(new Date(r.d.getTime()-L*6e4))}`,`DTEND:${f(new Date(r.d.getTime()+120*6e4))}`,`SUMMARY:${D.nazwa}: ${r.gp}`,`DESCRIPTION:Runda ${r.runda}. Lobby otwiera się ${L} min przed startem kwalifikacji (${tHM(r.d)}).`,`LOCATION:F1 25 · ${r.tor}`,'END:VEVENT'].join('\r\n')).join('\r\n');
   const body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//DAD Racing League//PL','CALSCALE:GREGORIAN',ev,'END:VCALENDAR'].join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/calendar;charset=utf-8'}));a.download=which==='all'?'dad-racing-league-sezon.ics':`dad-racing-league-runda-${which}.ics`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
@@ -1603,6 +1640,7 @@ function initDrop(){
 }
 function srcChip(){
   if(!RS.zrodlo||DEMO) return '';
+  if(!txLogged()) return RS.czas?`<p class="src"><span class="chip ok">${ico('check')}Zaktualizowano: ${dMid(RS.czas)}, ${tHM(RS.czas)}</span></p>`:'';
   return `<p class="src"><span class="chip ok">${ico('check')}Dane: ${esc(RS.zrodlo)}${RS.czas?` · ${dMid(RS.czas)}, ${tHM(RS.czas)}`:''}</span></p>`;
 }
 function renderRLT(){
@@ -1631,9 +1669,10 @@ const GTEAM={0:'mercedes',1:'ferrari',2:'redbull',3:'williams',4:'astonmartin',5
 const SESJE={1:'Trening 1',2:'Trening 2',3:'Trening 3',4:'Trening',5:'Kwalifikacje Q1',6:'Kwalifikacje Q2',7:'Kwalifikacje Q3',8:'Kwalifikacje',9:'Kwalifikacje (1 okrążenie)',10:'Kwalifikacje do sprintu SQ1',11:'Kwalifikacje do sprintu SQ2',12:'Kwalifikacje do sprintu SQ3',13:'Kwalifikacje do sprintu',14:'Kwalifikacje do sprintu (1 okrążenie)',15:'Wyścig',16:'Wyścig 2',17:'Wyścig 3',18:'Time Trial'};
 const POGODA=['Słonecznie','Lekkie zachmurzenie','Pochmurno','Lekki deszcz','Ulewa','Burza'];
 const OPONY={16:['S','#FF3B3B','miękkie'],17:['M','#FFD12E','pośrednie'],18:['H','#F2F2F2','twarde'],7:['I','#3BD16F','przejściowe'],8:['W','#2E8BFF','deszczowe']};
-const KARA={time:s=>`kara +${s} s`,dt:()=>'kara: przejazd przez aleję serwisową',sg:s=>`kara: stop and go${s?` (${s} s)`:''}`,grid:s=>`kara na starcie${s?`: ${s} pozycji`:''}`,dsq:()=>'dyskwalifikacja',black:()=>'czarna flaga'};
+const KARA={time:s=>`kara +${esc(s)} s`,dt:()=>'kara: przejazd przez aleję serwisową',sg:s=>`kara: stop and go${s?` (${esc(s)} s)`:''}`,grid:s=>`kara na starcie${s?`: ${esc(s)} pozycji`:''}`,dsq:()=>'dyskwalifikacja',black:()=>'czarna flaga'};
 function liveURL(){
-  const q=new URLSearchParams(location.search).get('live'); LV.override=!!q;
+  /* ?live=adres działa tylko dla zalogowanego admina: link od obcej osoby nie może podmienić źródła danych */
+  const q=txLogged()?new URLSearchParams(location.search).get('live'):null; LV.override=!!q;
   let u=String(q||(LIGA.live&&LIGA.live.adres)||'').trim(); if(!u) return null;
   if(!/^https?:\/\//i.test(u)) u='https://'+u;
   u=u.replace(/\/+$/,'').replace(/\/live(\.json)?$/,'');
@@ -1641,13 +1680,15 @@ function liveURL(){
 }
 function lvSet(path,val){
   const ks=String(path||'').split('/').filter(Boolean);
+  if(ks.some(k=>k==='__proto__'||k==='constructor'||k==='prototype')) return;
   if(!ks.length){LV.data=val&&typeof val==='object'?val:{};return;}
   if(!LV.data||typeof LV.data!=='object') LV.data={};
   let o=LV.data; for(let i=0;i<ks.length-1;i++){ if(!o[ks[i]]||typeof o[ks[i]]!=='object') o[ks[i]]={}; o=o[ks[i]]; }
   const k=ks[ks.length-1]; if(val===null) delete o[k]; else o[k]=val;
 }
 function lvMsg(e,patch){
-  let m; try{m=JSON.parse(e.data);}catch(_){return;} if(!m) return;
+  if(String(e.data).length>1.5e6) return;
+  let m; try{m=JSON.parse(e.data);}catch(_){return;} if(!m||typeof m!=='object') return;
   if(patch){const b=m.path==='/'?'':m.path; Object.entries(m.data||{}).forEach(([k,v])=>lvSet(b+'/'+k,v));} else lvSet(m.path,m.data);
   LV.last=Date.now(); LV.err=''; lvSoon();
 }
@@ -1692,7 +1733,7 @@ function lvFlag(s){
   if(s.red) return ['Czerwona flaga','red'];
   return [[ 'Zielona flaga','g'],['Samochód bezpieczeństwa','y'],['Wirtualny samochód bezpieczeństwa','y'],['Okrążenie formujące','g']][s.sc]||['Zielona flaga','g'];
 }
-function lvTyre(x){const o=OPONY[x.ty];if(!o)return '<span class="dim">—</span>';return `<span class="tyre" style="--t:${o[1]}" title="Opony ${o[2]}, ${x.ta||0} okr."><b>${o[0]}</b></span><span class="mu sm ta">${x.ta??''}</span>`;}
+function lvTyre(x){const o=OPONY[x.ty];if(!o)return '<span class="dim">—</span>';return `<span class="tyre" style="--t:${o[1]}" title="Opony ${o[2]}, ${esc(x.ta||0)} okr."><b>${o[0]}</b></span><span class="mu sm ta">${esc(x.ta??'')}</span>`;}
 function lvRC(m){
   const c=LV.data.c||{}, car=c['c'+m.i], who=`<b>${esc(car?lvDrv(car).nick:(m.n||'Kierowca'))}</b>`;
   switch(m.k){
@@ -1715,23 +1756,23 @@ function lvTable(cars,s,race){
   const out={4:'DNF',5:'DSQ',6:'NC',7:'DNF'};
   const rows=cars.map(x=>{
     const d=lvDrv(x), o=out[x.rs], top=x.p<=3&&!o;
-    const badges=(x.pit?chip('PIT','pit'):'')+(x.pen?chip(`+${x.pen} s`,'pen'):'')+(!race&&x.ds===0&&!fin?chip('GARAŻ','gar'):'');
+    const badges=(x.pit?chip('PIT','pit'):'')+(x.pen?chip(`+${esc(x.pen)} s`,'pen'):'')+(!race&&x.ds===0&&!fin?chip('GARAŻ','gar'):'');
     const name=`<span class="drv">${tm(d.kolor)}<span class="nrb">${esc(d.nr??'')}</span><span class="nk">${esc(d.nick)}</span></span>${badges}`;
     const ll=x.ll?`<span class="${x.ll===best?'lt-p':x.ll===x.bl?'lt-g':''}">${lvT(x.ll)}</span>`:'—';
     const bl=x.bl?`<span class="${x.bl===best?'lt-p':''}">${lvT(x.bl)}</span>`:'—';
     if(race){
       let gap,int;
       if(o){gap=`<span class="mu">${o}</span>`;int='';}
-      else if(x.p===1){gap=fin&&x.tot?lvT(x.tot):`<span class="mu">Okr. ${x.l||0}</span>`;int='';}
+      else if(x.p===1){gap=fin&&x.tot?lvT(x.tot):`<span class="mu">Okr. ${esc(x.l||0)}</span>`;int='';}
       else if(fin&&lead.tot&&x.tot){const lap=(lead.l||0)-(x.l||0);gap=lap>0?`+${lap} okr.`:lvGap(x.tot+(x.pen||0)*1000-lead.tot-(lead.pen||0)*1000);int='';}
-      else {gap=x.ld>0?`+${x.ld} okr.`:lvGap(x.gl);int=lvGap(x.ga);}
+      else {gap=x.ld>0?`+${esc(x.ld)} okr.`:lvGap(x.gl);int=lvGap(x.ga);}
       const g=x.g>0&&x.g<=30?x.g-x.p:null;
       const pc=g==null||o?'':g>0?`<span class="pc pc-up" title="Zyskał ${g}">▲${g}</span>`:g<0?`<span class="pc pc-dn" title="Stracił ${-g}">▼${-g}</span>`:'<span class="pc dim">–</span>';
-      return `<tr class="${top?'top':''}${o?' lvout':''}"><td class="pos">${o?'<span class="mu">—</span>':x.p}</td><td class="pcc hm">${pc}</td><th scope="row">${name}</th><td class="num">${gap}</td><td class="num mu hm">${int}</td><td class="num hm">${ll}</td><td class="num hm">${bl}</td><td class="tyc">${lvTyre(x)}</td><td class="num mu hm">${x.ps||0}</td></tr>`;
+      return `<tr class="${top?'top':''}${o?' lvout':''}"><td class="pos">${o?'<span class="mu">—</span>':esc(x.p)}</td><td class="pcc hm">${pc}</td><th scope="row">${name}</th><td class="num">${gap}</td><td class="num mu hm">${int}</td><td class="num hm">${ll}</td><td class="num hm">${bl}</td><td class="tyc">${lvTyre(x)}</td><td class="num mu hm">${esc(x.ps||0)}</td></tr>`;
     }
     const ref=cars[0].bl||best, gap=x===cars[0]?'<span class="mu">—</span>':x.bl&&ref<Infinity&&x.bl>=ref?lvGap(x.bl-ref):'—';
     const st=fin?'':x.pit===2||x.ds===0?'Boksy':x.ds===1?'Okr. pomiarowe':x.ds===2?'Zjazd':x.ds===3?'Wyjazd':'Na torze';
-    return `<tr class="${top?'top':''}"><td class="pos">${x.p}</td><th scope="row">${name}</th><td class="num">${bl}</td><td class="num">${gap}</td><td class="num hm">${ll}</td><td class="num mu hm">${x.l?Math.max(0,x.l-1):0}</td><td class="tyc hm">${lvTyre(x)}</td><td class="mu sm hm">${st}</td></tr>`;
+    return `<tr class="${top?'top':''}"><td class="pos">${esc(x.p)}</td><th scope="row">${name}</th><td class="num">${bl}</td><td class="num">${gap}</td><td class="num hm">${ll}</td><td class="num mu hm">${x.l?Math.max(0,x.l-1):0}</td><td class="tyc hm">${lvTyre(x)}</td><td class="mu sm hm">${st}</td></tr>`;
   }).join('');
   const head=race?`<th scope="col" class="pw">Poz.</th><th scope="col" class="hm" style="width:44px"><span class="sr">Zmiana pozycji</span></th><th scope="col">Kierowca</th><th scope="col" class="num">Strata</th><th scope="col" class="num hm">Interwał</th><th scope="col" class="num hm">Ostatnie</th><th scope="col" class="num hm">Najlepsze</th><th scope="col">Opony</th><th scope="col" class="num hm">Pit</th>`
     :`<th scope="col" class="pw">Poz.</th><th scope="col">Kierowca</th><th scope="col" class="num">Najlepsze</th><th scope="col" class="num">Strata</th><th scope="col" class="num hm">Ostatnie</th><th scope="col" class="num hm">Okr.</th><th scope="col" class="hm">Opony</th><th scope="col" class="hm">Status</th>`;
@@ -1753,13 +1794,13 @@ function renderLive(){
   const left=s.left?`${Math.floor(s.left/60)}:${pad(s.left%60)}`:'';
   const chips=[
     st==='live'?`<span class="chip live"><span class="ldot on" aria-hidden="true"></span>Na żywo</span>`:st==='stale'?`<span class="chip warn">Brak sygnału</span>`:st==='fin'?`<span class="chip ok">${ico('check')}Sesja zakończona</span>`:`<span class="chip">Przerwa w transmisji</span>`,
-    race?`<span class="chip">Okrążenie ${Math.min(s.lap||0,s.laps||99)}${s.laps?` / ${s.laps}`:''}</span>`:(left&&st!=='fin'?`<span class="chip">${ico('clock')}Do końca ${left}</span>`:''),
+    race?`<span class="chip">Okrążenie ${Math.min(s.lap||0,s.laps||99)}${s.laps?` / ${esc(s.laps)}`:''}</span>`:(left&&st!=='fin'?`<span class="chip">${ico('clock')}Do końca ${left}</span>`:''),
     st!=='fin'?`<span class="chip flag-${fc}">${fl}</span>`:'',
-    s.wx!=null?`<span class="chip">${POGODA[s.wx]||''} · tor ${s.tt}°C · powietrze ${s.air}°C</span>`:''
+    s.wx!=null?`<span class="chip">${POGODA[s.wx]||''} · tor ${esc(s.tt)}°C · powietrze ${esc(s.air)}°C</span>`:''
   ].join('');
   const note=st==='fin'?`<p class="mu sm" style="margin-top:12px">Wyniki nieoficjalne, prosto z gry. Oficjalne wyniki z karami pojawią się w zakładce <a class="ul" href="#/wyniki">Wyniki</a> po zatwierdzeniu w Racing League Tools.</p>`
     :st==='stale'?`<p class="mu sm" style="margin-top:12px">Od chwili nie docierają nowe dane z toru. Tabela pokazuje ostatni znany stan i odświeży się sama.</p>`:'';
-  const rc=Object.keys(LV.data.rc||{}).sort().reverse().map(k=>LV.data.rc[k]).map(m=>{const t=lvRC(m);return t?`<li><span class="lap">${m.l?`Okr. ${m.l}`:'—'}</span><span>${t}</span></li>`:'';}).join('');
+  const rc=Object.keys(LV.data.rc||{}).sort().reverse().map(k=>LV.data.rc[k]).map(m=>{const t=lvRC(m);return t?`<li><span class="lap">${m.l?`Okr. ${esc(m.l)}`:'—'}</span><span>${t}</span></li>`:'';}).join('');
   const flc=LV.data.fl&&LV.data.c&&LV.data.c['c'+LV.data.fl.i], fld=flc&&lvDrv(flc);
   const side=`<aside class="lv-side">${fld?`<div class="card side-card"><span class="lbl">Najszybsze okrążenie</span>${`<span class="drv">${tm(fld.kolor)}<span class="nrb">${esc(fld.nr??'')}</span><span>${esc(fld.nick)}</span></span>`}<span class="big lt-p">${lvT(LV.data.fl.ms)}</span></div>`:''}
     <div class="card side-card"><h2 class="tw" style="font-size:18px">Komunikaty</h2>${rc?`<ul class="rcl">${rc}</ul>`:'<p class="mu sm">Brak komunikatów.</p>'}</div></aside>`;
@@ -1906,12 +1947,14 @@ async function loadOV(){
     if(sg===ovSig) return; ovSig=sg; OV=j||{}; lsSet(LS_OV,OV); refresh(); }catch(_){}
 }
 /* zgłoszenia oczekujące: publiczny odczyt, dopisać może każdy (jednorazowo), usuwa tylko admin */
-const pendKey=n=>norm(n).replace(/ /g,'_').slice(0,40)||('n'+Date.now().toString(36));
+const pendHash=s=>{let h=5381;for(const c of String(s))h=((h<<5)+h+c.codePointAt(0))>>>0;return h.toString(36);};
+const pendKey=n=>norm(n).replace(/ /g,'_').slice(0,40)||('n'+pendHash(n)); /* musi być identyczne jak pendKey w worker.js */
+function pendAdd(d){ const id=pendKey(d.nick); PEND=PEND.filter(p=>p.id!==id).concat({id,nick:d.nick,zespol:d.zespol||'',nr:d.nr?Number(d.nr):'',czas:Date.now()}); pendSig=''; refresh(); }
 async function loadPend(force){
   if(DEMO) return; const b=dbBase(); if(!b) return;
   try{ const r=await fetch(b+'/zgloszenia.json',{cache:'no-store'}); if(!r.ok) return; const j=(await r.json())||{};
     const arr=Object.keys(j).map(id=>({id,v:j[id]})).filter(x=>x.v&&typeof x.v==='object'&&typeof x.v.nick==='string')
-      .map(({id,v})=>({id,nick:v.nick.slice(0,32),zespol:String(v.zespol||'').slice(0,40),nr:Number(v.nr)||'',czas:Number(v.czas)||0}));
+      .map(({id,v})=>({id,nick:v.nick.slice(0,32),zespol:/^[a-z0-9_-]{1,40}$/.test(String(v.zespol||''))?String(v.zespol):'',nr:Number.isInteger(Number(v.nr))&&Number(v.nr)>=0&&Number(v.nr)<=99?Number(v.nr):'',czas:Number(v.czas)||0})).slice(0,300);
     const sg=JSON.stringify(arr); if(sg===pendSig&&!force) return; pendSig=sg; PEND=arr; refresh(); }catch(_){}
 }
 async function reserve(d){
@@ -1919,7 +1962,7 @@ async function reserve(d){
   const id=pendKey(d.nick), rec={nick:d.nick,czas:{'.sv':'timestamp'}}; if(d.zespol) rec.zespol=d.zespol; if(d.nr) rec.nr=Number(d.nr);
   const ac=new AbortController(), t=setTimeout(()=>ac.abort(),10000);
   try{ const r=await fetch(b+'/zgloszenia/'+encodeURIComponent(id)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec),signal:ac.signal});
-    if(r.ok){ PEND=PEND.filter(p=>p.id!==id).concat({id,nick:d.nick,zespol:d.zespol||'',nr:d.nr?Number(d.nr):'',czas:Date.now()}); pendSig=''; refresh(); }
+    if(r.ok) pendAdd(d);
     return r.ok; }
   catch(_){ return false; }
   finally{ clearTimeout(t); }
@@ -2035,7 +2078,7 @@ function admTab(){
   }
   if(t==='set'){
     const L=D.linki||{};
-    return `<div class="card adm-card"><h2 class="tw h3">Ustawienia ligi</h2><div class="adm-grid">${fld('a_naz','Nazwa ligi',D.nazwa)}${fld('a_sez','Numer sezonu',D.sezon,'number')}</div><label style="display:flex;gap:10px;align-items:center;margin:16px 0"><input type="checkbox" id="a_zap" ${D.zapisyOtwarte?'checked':''}> Zapisy otwarte</label><div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>fld('a_l_'+k,cap(k),L[k]||'')).join('')}</div><div class="adm-grid">${fld('a_wh','Webhook zgłoszeń (Discord lub inny adres)',D.webhook||'','url','placeholder="https://discord.com/api/webhooks/…" autocomplete="off" spellcheck="false"')}</div><p class="mu sm" style="margin:-4px 0 16px">Po kliknięciu „Wyślij zgłoszenie” strona wyśle zgłoszenie na ten adres. Discord: ustawienia kanału → Integracje → Webhooki → Kopiuj URL. Puste pole = bez webhooka.</p><div class="adm-grid">${fld('a_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${fld('a_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>${area('a_ust','Ustawienia lobby (każde w osobnym wierszu, np. Pogoda: Dynamiczna)',(D.ustawienia||[]).map(([k,v])=>k+': '+v).join('\n'),10)}<button type="button" class="btn btn-sm" data-a="saveSet">Zapisz</button></div>`;
+    return `<div class="card adm-card"><h2 class="tw h3">Ustawienia ligi</h2><div class="adm-grid">${fld('a_naz','Nazwa ligi',D.nazwa)}${fld('a_sez','Numer sezonu',D.sezon,'number')}</div><label style="display:flex;gap:10px;align-items:center;margin:16px 0"><input type="checkbox" id="a_zap" ${D.zapisyOtwarte?'checked':''}> Zapisy otwarte</label><div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>fld('a_l_'+k,cap(k),L[k]||'')).join('')}</div>${D.webhook?'<div class="errs" role="status" style="margin-bottom:16px"><span>W bazie jest zapisany stary webhook zgłoszeń, który był publicznie widoczny. Kliknij Zapisz, żeby go usunąć, a na Discordzie usuń ten webhook i utwórz nowy. Nowy adres wpisz tylko w sekretach Workera Cloudflare.</span></div>':''}<div class="adm-grid">${fld('a_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${fld('a_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>${area('a_ust','Ustawienia lobby (każde w osobnym wierszu, np. Pogoda: Dynamiczna)',(D.ustawienia||[]).map(([k,v])=>k+': '+v).join('\n'),10)}<button type="button" class="btn btn-sm" data-a="saveSet">Zapisz</button></div>`;
   }
   return `<div class="card adm-card"><h2 class="tw h3">Wszystkie ręczne zmiany (JSON)</h2><p class="mu sm">Dla zaawansowanych. Klucz <code>ustaw</code> nadpisuje dowolne pole bloku DANE LIGI (np. <code>ustawienia</code>, <code>zespoly</code>, <code>linki</code>). Pozostałe klucze: <code>dodaj</code>, <code>usun</code>, <code>zmien</code>, <code>kalendarz</code>, <code>wyniki</code>, <code>teksty</code> i <code>napisy</code> (teksty zmienione w trybie edycji).</p>${area('a_json','',JSON.stringify(OV||{},null,2),16)}<div class="row" style="margin-top:20px"><button type="button" class="btn btn-sm" data-a="saveJson" style="margin-top:0">Zapisz JSON</button><button type="button" class="btn2 btn-sm" data-a="clearAll">Usuń wszystkie ręczne zmiany</button></div></div>`;
 }
@@ -2117,9 +2160,9 @@ async function admClick(a,k){
   if(a==='rmRes'){ if(!confirm('Usunąć wyniki tej rundy ze strony?')) return;
     return admDo(n=>{delete n.wyniki[ADM.round]; addTo(n.usun,'wyniki',Number(ADM.round));},'Usunięto wyniki'); }
   if(a==='resetRes') return admDo(n=>{delete n.wyniki[ADM.round]; n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==Number(ADM.round));},'Przywrócono');
-  if(a==='saveSet') return admDo(n=>{const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=iv('a_l_'+x);});
+  if(a==='saveSet') return admDo(n=>{const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=linkIn(x,iv('a_l_'+x));});
     n.ustaw.nazwa=iv('a_naz')||D.nazwa; n.ustaw.sezon=Number(iv('a_sez'))||D.sezon; n.ustaw.zapisyOtwarte=!!iv('a_zap'); n.ustaw.linki=L;
-    const wh=iv('a_wh'); if(wh&&!webhookUrl(wh)) throw new Error('Webhook musi być poprawnym adresem URL (https://…).'); n.ustaw.webhook=wh?webhookUrl(wh):'';
+    delete n.ustaw.webhook; /* adres webhooka trzymamy w sekretach Workera, nie w publicznej bazie */
     const lb=iv('a_lob'), od=iv('a_odp'); if(lb!=='') n.ustaw.lobbyMin=Math.max(0,Number(lb)||0); if(od!=='') n.ustaw.odprawaMin=Math.max(0,Number(od)||0);
     const us=lines('a_ust').map(l=>{const i=l.indexOf(':'); return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:[l,''];}); if(us.length) n.ustaw.ustawienia=us;},'Zapisano ustawienia');
   if(a==='saveJson'){ let j; try{j=JSON.parse(document.getElementById('a_json').value||'{}'); if(!j||typeof j!=='object'||Array.isArray(j)) throw 0;}catch(_){toast('To nie jest poprawny JSON');return;}
@@ -2154,9 +2197,13 @@ function txStrip(t){
 }
 function txClean(h){
   const t=txStrip(txParse(h));
-  t.content.querySelectorAll('script,style,iframe,frame,object,embed,link,meta,base,form,input,textarea,select,button').forEach(n=>n.remove());
+  t.content.querySelectorAll('script,style,iframe,frame,frameset,object,embed,applet,link,meta,base,form,input,textarea,select,button,noscript,portal,math,set,animate,animateMotion,animateTransform,foreignObject').forEach(n=>n.remove());
+  const URLA=/^(href|src|xlink:href|action|formaction|data|poster|background|ping|cite|srcset)$/;
   t.content.querySelectorAll('*').forEach(n=>{[...n.attributes].forEach(a=>{const nm=a.name.toLowerCase(), v=String(a.value).replace(/[\s\u0000-\u001f]+/g,'').toLowerCase();
-    if(nm.startsWith('on')||nm==='contenteditable'||nm==='srcdoc'||(/^(href|src|xlink:href|action|formaction)$/.test(nm)&&/^(javascript|vbscript|data):/.test(v))) n.removeAttribute(a.name);});});
+    if(nm.startsWith('on')||nm==='contenteditable'||nm==='srcdoc'
+      ||(URLA.test(nm)&&/^[a-z][a-z0-9+.\-]*:/.test(v)&&!/^(https?|mailto|tel):/.test(v))
+      ||(nm==='style'&&/url\(|@import|expression|javascript:/.test(v))) n.removeAttribute(a.name);});
+    if(n.localName==='a'&&n.hasAttribute('target')) n.setAttribute('rel','noopener noreferrer');});
   return t.innerHTML;
 }
 function txNorm(h){const t=txStrip(txParse(h)); t.content.querySelectorAll('[data-bind]').forEach(n=>{n.textContent='';}); t.content.querySelectorAll('[contenteditable]').forEach(n=>n.removeAttribute('contenteditable')); return t.innerHTML.replace(/\s+/g,' ').trim();}
@@ -2180,7 +2227,8 @@ function txApply(){
     if(!has){ if(o==null||el.innerHTML===o) return; if(txNorm(el.innerHTML)!==txNorm(o)) el.innerHTML=o; return; }
     const w=txClean(T[k]); if(txNorm(el.innerHTML)!==txNorm(w)) el.innerHTML=w; });
 }
-const txLogged=()=>!DEMO&&!!(ADM.ref||ADM.tok);
+const txLogged=()=>!DEMO&&!FRAMED&&!!(ADM.ref||ADM.tok);
+const admOnly=()=>$$('[data-adm-only]').forEach(e=>{e.hidden=!txLogged();});
 function txGoOpts(){
   const g=$('#txGo'); if(!g||!ST||!ST.R) return;
   const sig=ST.R.map(r=>r.runda+'\u0001'+r.gp).join('|'); if(sig===TX.goSig&&g.options.length) return; TX.goSig=sig;
@@ -2190,6 +2238,7 @@ function txGoOpts(){
     +(ST.R.length?`<optgroup label="Grand Prix">${ST.R.map(r=>`<option value="gp/${esc(r.runda)}">${pad(r.runda)} · ${esc(r.gp)}</option>`).join('')}</optgroup>`:'');
 }
 function txUI(){
+  admOnly();
   const fab=$('#txFab'), bar=$('#txBar'); if(!fab||!bar) return;
   if(!txLogged()&&TX.on){txOff();return;}
   const [p0,a0]=decodeURIComponent(location.hash.replace(/^#\/?/,'')).split('/'); let pid=p0||'start'; if(pid==='gp') pid='gp/'+a0;
@@ -2849,14 +2898,14 @@ function edLiga(){
   edShow('Ustawienia ligi',`<div class="adm-grid">${edF('e_naz','Nazwa ligi',D.nazwa)}${edF('e_sez','Numer sezonu',D.sezon,'number','min="1"')}</div>
 <label class="edchk"><input type="checkbox" id="e_zap" ${D.zapisyOtwarte?'checked':''}> Zapisy otwarte</label>
 <div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>edF('e_l_'+k,cap(k)+' (link)',L[k]||'','url')).join('')}</div>
-<div class="adm-grid">${edF('e_wh','Webhook zgłoszeń (Discord lub inny adres)',D.webhook||'','url','placeholder="https://discord.com/api/webhooks/…" autocomplete="off" spellcheck="false"')}</div>
-<p class="mu sm">Po kliknięciu „Wyślij zgłoszenie” strona wyśle zgłoszenie na ten adres. Puste pole = bez webhooka.</p>`,
+${D.webhook?'<p class="mu sm">W bazie jest zapisany stary, publiczny webhook zgłoszeń. Zapisz ustawienia, żeby go usunąć, i utwórz na Discordzie nowy.</p>':''}`,
     edB('save','Zapisz','btn')+edB('close','Anuluj'));
 }
+const linkIn=(x,v)=>{const t=String(v||'').trim(); if(!t) return ''; const u=safeUrl(t); if(!u) throw new Error('Link „'+x+'” jest niepoprawny. Wpisz adres zaczynający się od https://'); return u;};
 function edLigaAct(a){
-  if(a==='save') return edDo(n=>{ const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=edV('e_l_'+x);});
+  if(a==='save') return edDo(n=>{ const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=linkIn(x,edV('e_l_'+x));});
     n.ustaw.nazwa=edV('e_naz')||D.nazwa; n.ustaw.sezon=Number(edV('e_sez'))||D.sezon; n.ustaw.zapisyOtwarte=!!edV('e_zap'); n.ustaw.linki=L;
-    const wh=edV('e_wh'); if(wh&&!webhookUrl(wh)) throw new Error('Webhook musi być poprawnym adresem URL (https://…).'); n.ustaw.webhook=wh?webhookUrl(wh):''; },'Zapisano ustawienia ligi');
+    delete n.ustaw.webhook; },'Zapisano ustawienia ligi');
 }
 document.addEventListener('keydown',e=>{ const t=e.target; if(!TX.on||!t||!t.classList||!t.classList.contains('ted')) return;
   if(e.key==='Enter'||e.key===' '){ e.preventDefault(); edOpen(t.dataset.ed); } },true);
@@ -2875,6 +2924,8 @@ const VIEWS={kalendarz:renderCal,gp:renderGP,wyniki:renderRes,klasyfikacja:rende
 function route(){
   const h=decodeURIComponent(location.hash.replace(/^#\/?/,''));
   let [p,a]=h.split('/'); if(!p||!$(`.page[data-page="${p}"]`)) p='start';
+  if((p==='rlt'&&!txLogged())||(p==='admin'&&FRAMED)){ p='start'; a=undefined; try{history.replaceState(null,'',location.pathname+location.search+'#/');}catch(_){} } /* Dane z RLT: tylko po zalogowaniu do panelu admina */
+  admOnly();
   if(VIEWS[p]&&VIEWS[p](a)===false) return;
   $$('.page').forEach(s=>s.classList.toggle('on',s.dataset.page===p));
   const key=p==='gp'?'kalendarz':p;
@@ -2890,15 +2941,15 @@ route.n=0;
 /* ---------- start ---------- */
 function bind(){
   const n=ST.R.length, words={11:'Jedenaście',12:'Dwanaście',10:'Dziesięć',8:'Osiem'};
-  const B={pill:D.zapisyOtwarte?`Sezon ${D.sezon} · zapisy otwarte`:`Sezon ${D.sezon}`,sezon:D.sezon,ngp:n,nteams:D.zespoly.length,free:ST.free,
-    calEyebrow:`Sezon ${D.sezon} · ${n} ${pl(n,'runda','rundy','rund')}`,teamsEyebrow:`${D.zespoly.length} ${pl(D.zespoly.length,'zespół','zespoły','zespołów')}`,seatsLine:`${ST.seats} ${pl(ST.seats,'miejsce','miejsca','miejsc')} w stawce, ${ST.free} ${pl(ST.free,'wolne','wolne','wolnych')}. Każdy zespół ma dwa fotele.`,
-    resEyebrow:`Sezon ${D.sezon} · ${ST.played} z ${n} rund`,standEyebrow:`Sezon ${D.sezon} · po ${ST.played} z ${n} rund`,rulesEyebrow:`Sezon ${D.sezon}`,joinEyebrow:D.zapisyOtwarte?`Sezon ${D.sezon} · zapisy otwarte`:`Sezon ${D.sezon} · zapisy zamknięte`,
+  const B={pill:D.zapisyOtwarte?`Sezon ${esc(D.sezon)} · zapisy otwarte`:`Sezon ${esc(D.sezon)}`,sezon:D.sezon,ngp:n,nteams:D.zespoly.length,free:ST.free,
+    calEyebrow:`Sezon ${esc(D.sezon)} · ${n} ${pl(n,'runda','rundy','rund')}`,teamsEyebrow:`${D.zespoly.length} ${pl(D.zespoly.length,'zespół','zespoły','zespołów')}`,seatsLine:`${ST.seats} ${pl(ST.seats,'miejsce','miejsca','miejsc')} w stawce, ${ST.free} ${pl(ST.free,'wolne','wolne','wolnych')}. Każdy zespół ma dwa fotele.`,
+    resEyebrow:`Sezon ${esc(D.sezon)} · ${ST.played} z ${n} rund`,standEyebrow:`Sezon ${esc(D.sezon)} · po ${ST.played} z ${n} rund`,rulesEyebrow:`Sezon ${esc(D.sezon)}`,joinEyebrow:D.zapisyOtwarte?`Sezon ${esc(D.sezon)} · zapisy otwarte`:`Sezon ${esc(D.sezon)} · zapisy zamknięte`,
     heroCount:`${words[n]||n} Grand Prix, ${(words[D.zespoly.length]||D.zespoly.length).toLowerCase()} zespołów, jedna stawka.`,
     lobbyRule:`Lobby otwiera się ${D.lobbyMin} minut przed startem kwalifikacji.`,briefRule:`Na ${D.odprawaMin} minut przed startem odbywa się krótka odprawa na kanale głosowym.`,year:new Date().getFullYear()};
   $$('[data-bind]').forEach(e=>{const v=B[e.dataset.bind];if(v!==undefined)e.textContent=v;});
-  $$('[data-discord]').forEach(a=>{if(D.linki.discord){a.href=D.linki.discord;a.target='_blank';a.rel='noopener';}});
+  $$('[data-discord]').forEach(a=>{if(D.linki.discord){a.href=D.linki.discord;a.target='_blank';a.rel='noopener noreferrer';}});
   const S=[['discord','chat','Discord'],['youtube','play','YouTube'],['twitch','play','Twitch'],['instagram','cam','Instagram'],['tiktok','note','TikTok']].filter(([k])=>D.linki[k]);
-  $('#soc').innerHTML=S.map(([k,i,l])=>`<a href="${esc(D.linki[k])}" target="_blank" rel="noopener" aria-label="${l}" title="${l}">${ico(i)}</a>`).join('');
+  $('#soc').innerHTML=S.map(([k,i,l])=>`<a href="${esc(D.linki[k])}" target="_blank" rel="noopener noreferrer" aria-label="${l}" title="${l}">${ico(i)}</a>`).join('');
   if(DEMO) $('#demoBar').hidden=false;
 }
 document.addEventListener('click',e=>{
