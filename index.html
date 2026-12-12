@@ -545,6 +545,42 @@ body.tx-on .totop{display:none}
 .txbar[hidden],.txfab[hidden],.txbar [hidden]{display:none!important}
 @media (max-width:640px){.txhint{display:none}.txbar-in{padding:10px 14px;gap:8px 12px}.txr{margin-left:0;width:100%}.txr select{flex:1 1 100%}.txx select{flex:1 1 100%}.txbar.ed .txr select,.txbar.ed .txr+.lbl{display:none}.txnote{font-size:12px;line-height:1.45}}
 .adm-row .field{margin:0}
+/* ---------- statystyki wyścigu ---------- */
+/* długa etykieta „wyniki nieoficjalne” i szeroka tabela nie mogą rozpychać strony na telefonie */
+.src .chip{white-space:normal}.gp-body>*{min-width:0}
+.sw{margin-top:56px;min-width:0}
+.sw h3{font-size:20px;margin:36px 0 14px}
+.sw>p{margin:8px 0 18px}
+.sw-nagrody{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.sw-nag{padding:16px 18px;display:flex;flex-direction:column;gap:6px;position:relative;min-width:0}
+.sw-ik{position:absolute;right:14px;top:12px;font-size:22px}
+.sw-nag .lbl{padding-right:30px}
+.sw-war{font-size:19px}
+.sw-kto{display:inline-flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}
+.sw-kto i{width:4px;height:16px;flex:none}
+.sw-kto b{overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.sw-kto em{font-style:normal;font-size:10px;font-weight:700;color:var(--mu);border:1px solid var(--line2);padding:0 4px;border-radius:3px}
+.sw-tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--s1)}
+.sw-t{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw-t th{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line2)}
+.sw-t td{padding:8px 12px;border-bottom:1px solid var(--line)}
+.sw-t tr:last-child td{border-bottom:0}
+.sw-up{color:var(--ok)}.sw-dn{color:#FF8A75}.sw-rek,.sw-naj td{color:#C78BFF;font-weight:700}
+.sw-wyk{padding:12px;overflow-x:auto}
+.sw-wyk svg{display:block;width:100%;min-width:720px;height:auto}
+.sw-chipy{display:flex;flex-wrap:wrap;gap:6px;margin-top:36px}
+.sw-chipy button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 10px;background:var(--s1);border:1px solid var(--line2);border-radius:999px;color:var(--mu2);font:600 12px/1 inherit;cursor:pointer}
+.sw-chipy button[aria-pressed="true"]{border-color:#fff;color:#fff;background:var(--s2)}
+.sw-chipy i{width:8px;height:8px;border-radius:50%}
+.sw-chipy+p{margin-top:10px}
+.sw-op{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:3px solid var(--o);font-size:10px;font-weight:900}
+.sw-opony{padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.sw-or{display:grid;grid-template-columns:minmax(110px,190px) 1fr;gap:12px;align-items:center;font-size:14px}
+.sw-pasek{display:flex;gap:2px;min-width:0}
+.sw-pasek i{display:flex;align-items:center;justify-content:center;gap:5px;height:22px;font-style:normal;font-size:12px;font-weight:700;color:#0A0A0C;overflow:hidden;border-radius:2px}
+.sw-pasek b{font-weight:900}
+.sw-poj{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sw-3{margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -1494,6 +1530,7 @@ function resultsHTML(r){
    <div data-panel="race"><div class="tbl-wrap"><table class="tbl"><caption class="sr">Wyniki wyścigu</caption><thead><tr>${rh}</tr></thead><tbody>${race}</tbody></table></div></div>
    ${q?`<div data-panel="quali" hidden><div class="tbl-wrap"><table class="tbl"><caption class="sr">Wyniki kwalifikacji</caption><thead><tr>${qh}</tr></thead><tbody>${q}</tbody></table></div></div>`:''}`;
 }
+function safeSw(r){ try{ return swSekcja(r); }catch(e){ console.error('statystyki',e); return ''; } }
 function renderGP(a){
   const r=ST.R.find(x=>String(x.runda)===String(a));
   if(!r){location.hash='#/kalendarz';return false;}
@@ -1515,6 +1552,7 @@ function renderGP(a){
       <div class="card side-card"><h3 class="tw">Format</h3><dl class="kv"><div><dt>Kwalifikacje</dt><dd>${esc(setting('Kwalifikacje'))}</dd></div><div><dt>Osiągi aut</dt><dd>${esc(setting('Osiągi aut'))}</dd></div><div><dt>Pogoda</dt><dd>${esc(setting('Pogoda'))}</dd></div><div><dt>Uszkodzenia</dt><dd>${esc(setting('Uszkodzenia'))}</dd></div></dl><a class="ul sm mu" href="#/regulamin">Wszystkie ustawienia w regulaminie</a></div>
      </aside>
     </div>
+    ${safeSw(r)}
     <nav class="gp-nav" aria-label="Inne rundy">${pv?`<a class="card" href="#/gp/${pv.runda}"><span class="lbl">← Runda ${pad(pv.runda)}</span><b class="tw">${esc(pv.gp)}</b></a>`:''}${nx?`<a class="card r" href="#/gp/${nx.runda}"><span class="lbl">Runda ${pad(nx.runda)} →</span><b class="tw">${esc(nx.gp)}</b></a>`:''}</nav>
    </div></div>`;
   document.title=`${r.gp} — DAD Racing League${LG.sfx}`;
@@ -2189,6 +2227,279 @@ function applyLive(){
     }
   });
 }
+/* SW-START */
+/* ---------- statystyki wyścigu: te same funkcje na stronie i w Workerze ----------
+   e = zapis wyścigu z bazy (live/arch), e.st = dane o przebiegu zbierane przez dad-live 1.3.
+   rozpoznaj(x) -> {nick, kolor, zespol, zid} albo null, gdy auta nie pokazujemy. */
+const SW_OPONY = { 16: ['S', '#FF3B3B', 'miękkie'], 17: ['M', '#FFD12E', 'pośrednie'], 18: ['H', '#F2F2F2', 'twarde'], 7: ['I', '#3BD16F', 'przejściowe'], 8: ['W', '#2E8BFF', 'deszczowe'] };
+const SW_STATUS = { 3: 'meta', 4: 'DNF', 5: 'DSQ', 6: 'NC', 7: 'DNF' };
+const swCzas = (ms) => {
+  if (!ms) return '—';
+  ms = Math.round(ms);
+  const m = Math.floor(ms / 60000), s = (ms % 60000) / 1000;
+  return m ? `${m}:${s.toFixed(3).padStart(6, '0')}` : s.toFixed(3);
+};
+const swOdm = (n, jeden, kilka, wiele) => `${n} ${n === 1 ? jeden : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? kilka : wiele}`;
+const swPl = (v, miejsc) => v.toFixed(miejsc).replace('.', ',');
+const swZnak = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+const swEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (z) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[z]));
+
+function swStatystyki(e, rozpoznaj) {
+  if (!e || e.typ !== 15 || !e.st || !e.c) return null;
+  const liczby = (t) => (t ? String(t).split(',').map((v) => Number(v) || 0) : []);
+  const D = [];
+  for (const k of Object.keys(e.c)) {
+    const x = e.c[k];
+    if (!x || !(x.p > 0)) continue;
+    const kto = rozpoznaj(x);
+    if (!kto) continue;
+    const s = e.st[k] || {};
+    const czasy = liczby(s.lt), pozycje = liczby(s.poz), sek = liczby(s.s);
+    const stinty = [];
+    let od = 1;
+    for (const t of String(s.op || '').split('|').filter(Boolean)) {
+      const [koniec, m] = t.split('.').map(Number);
+      if (koniec >= od) { stinty.push({ od, do: koniec, m }); od = koniec + 1; }
+    }
+    const pity = String(s.pit || '').split('|').filter(Boolean).map((t) => { const [okr, aleja, stoi] = t.split(':').map(Number); return { okr, aleja, stoi }; });
+    /* czyste okrążenia: bez startu, zjazdu, wyjazdu z alei i bez okrążeń ponad 107% własnego najlepszego */
+    const zjazdy = new Set([...stinty.slice(0, -1).map((t) => t.do), ...pity.map((p) => p.okr)]);
+    const dobre = czasy.filter((t) => t > 0);
+    const moje = dobre.length ? Math.min(...dobre) : 0;
+    const czyste = czasy.filter((t, i) => t > 0 && i > 0 && !zjazdy.has(i + 1) && !zjazdy.has(i) && t <= moje * 1.07);
+    const tempo = czyste.length >= 3 ? czyste.reduce((a, b) => a + b, 0) / czyste.length : 0;
+    const rownosc = tempo ? Math.sqrt(czyste.reduce((a, t) => a + (t - tempo) ** 2, 0) / czyste.length) / 1000 : null;
+    const meta = x.rs === 3, start = x.g > 0 ? x.g : 0;
+    const best = x.bl || moje;
+    D.push({
+      klucz: k, nick: String(kto.nick), kolor: kto.kolor || '#8A8A93', zespol: kto.zespol || '', zid: kto.zid || '', bot: !!x.ai, nr: x.nr,
+      poz: x.p, start, meta, status: SW_STATUS[x.rs] || 'DNF', okr: x.l || czasy.length, tot: x.tot || 0, kary: x.pen || 0,
+      zysk: meta && start ? start - x.p : null, naStarcie: start && pozycje[0] ? start - pozycje[0] : null,
+      czasy, pozycje, stinty, pity, zjazdy: x.ps || pity.length,
+      best, bestOkr: best ? czasy.indexOf(best) + 1 : 0, tempo, rownosc, czyste: czyste.length,
+      sektory: [sek[0] || 0, sek[1] || 0, sek[2] || 0], idealne: sek[0] && sek[1] && sek[2] ? sek[0] + sek[1] + sek[2] : 0,
+      vmax: Math.round(Math.max(s.v || 0, s.sp || 0)), wyprz: s.wyp || 0, stracil: s.wyz || 0, kolizje: s.kol || 0,
+      ostrz: s.os || 0, limity: s.lim || 0, prowadzil: pozycje.filter((p) => p === 1).length,
+    });
+  }
+  if (!D.length) return null;
+  D.sort((a, b) => (b.meta - a.meta) || (a.poz - b.poz));
+  const zwyciezca = D.find((d) => d.meta);
+  for (const d of D) {
+    d.strata = !zwyciezca || d === zwyciezca ? '' : !d.meta ? d.status
+      : zwyciezca.okr > d.okr ? `+${zwyciezca.okr - d.okr} okr.`
+        : d.tot && zwyciezca.tot ? `+${((d.tot + d.kary * 1000 - zwyciezca.tot - zwyciezca.kary * 1000) / 1000).toFixed(3)}` : '';
+  }
+  const okr = Math.max(1, ...D.map((d) => Math.max(d.czasy.length, d.pozycje.length)));
+
+  /* najlepszy według wartości (mniejsza = lepsza, gdy odwrotnie); przy remisie wyżej w klasyfikacji */
+  const naj = (f, mniej, warunek = () => true) => D.filter((d) => warunek(d) && f(d) !== null && f(d) !== undefined)
+    .sort((a, b) => (mniej ? f(a) - f(b) : f(b) - f(a)) || a.poz - b.poz)[0];
+  const nagrody = [];
+  const dodaj = (id, ikona, tytul, d, wartosc) => { if (d) nagrody.push({ id, ikona, tytul, d, wartosc }); };
+  let d = naj((x) => x.best, true, (x) => x.best > 0);
+  if (d) dodaj('okr', '⚡', 'Najszybsze okrążenie', d, `${swCzas(d.best)}${d.bestOkr ? ` · okr. ${d.bestOkr}` : ''}`);
+  d = naj((x) => x.tempo, true, (x) => x.tempo > 0 && x.czyste * 3 >= okr);
+  if (d) dodaj('tempo', '⏱️', 'Najlepsze tempo', d, `${swCzas(d.tempo)} średnio`);
+  d = naj((x) => x.rownosc, true, (x) => x.rownosc !== null && x.czyste * 2 >= okr);
+  if (d) dodaj('rowno', '🎯', 'Najrówniejsza jazda', d, `rozrzut ±${swPl(d.rownosc, 3)} s`);
+  d = naj((x) => x.vmax, false, (x) => x.vmax > 0);
+  if (d) dodaj('vmax', '🚀', 'Najwyższa prędkość', d, `${d.vmax} km/h`);
+  d = naj((x) => x.zysk, false, (x) => x.zysk > 0);
+  if (d) dodaj('awans', '📈', 'Awans dnia', d, `+${swOdm(d.zysk, 'miejsce', 'miejsca', 'miejsc')} (P${d.start} → P${d.poz})`);
+  d = naj((x) => x.naStarcie, false, (x) => x.naStarcie > 0);
+  if (d) dodaj('start', '🟢', 'Najlepszy start', d, `+${swOdm(d.naStarcie, 'miejsce', 'miejsca', 'miejsc')} na 1. okr.`);
+  d = naj((x) => x.wyprz, false, (x) => x.wyprz > 0);
+  if (d) dodaj('wyprz', '⚔️', 'Król wyprzedzania', d, swOdm(d.wyprz, 'wyprzedzenie', 'wyprzedzenia', 'wyprzedzeń'));
+  d = naj((x) => x.prowadzil, false, (x) => x.prowadzil > 0);
+  if (d) dodaj('lider', '👑', 'Najdłużej na czele', d, swOdm(d.prowadzil, 'okrążenie', 'okrążenia', 'okrążeń'));
+  const postoje = D.flatMap((x) => x.pity.filter((p) => p.stoi > 0).map((p) => ({ x, p }))).sort((a, b) => a.p.stoi - b.p.stoi);
+  if (postoje[0]) dodaj('pit', '🔧', 'Najszybszy pit stop', postoje[0].x, `${swPl(postoje[0].p.stoi / 1000, 1)} s · okr. ${postoje[0].p.okr}`);
+  const przejazdy = D.flatMap((x) => x.stinty.map((t) => ({ x, t, n: t.do - t.od + 1 }))).sort((a, b) => b.n - a.n || a.x.poz - b.x.poz);
+  if (przejazdy[0] && przejazdy[0].n > 1) {
+    const { x, t, n } = przejazdy[0];
+    dodaj('stint', '🛞', 'Najdłuższy przejazd', x, `${swOdm(n, 'okrążenie', 'okrążenia', 'okrążeń')}${SW_OPONY[t.m] ? `, ${SW_OPONY[t.m][2]}` : ''}`);
+  }
+  const czysci = D.filter((x) => x.meta && !x.kary && !x.kolizje && !x.ostrz && !x.limity);
+  if (czysci[0]) dodaj('czysto', '🧼', 'Czysta jazda', czysci[0], `bez kar i ostrzeżeń${czysci.length > 1 ? ` (+${czysci.length - 1})` : ''}`);
+  d = naj((x) => x.kolizje, false, (x) => x.kolizje > 0);
+  if (d) dodaj('kontakt', '💥', 'Najwięcej kontaktów', d, swOdm(d.kolizje, 'kontakt', 'kontakty', 'kontaktów'));
+  d = naj((x) => x.kary, false, (x) => x.kary > 0);
+  if (d) dodaj('kary', '🚩', 'Najwięcej kar', d, `${d.kary} s`);
+
+  const sektory = [0, 1, 2].map((i) => { const x = naj((y) => y.sektory[i], true, (y) => y.sektory[i] > 0); return x ? { nr: i + 1, d: x, ms: x.sektory[i] } : null; }).filter(Boolean);
+  const idealne = sektory.length === 3 ? sektory.reduce((a, s) => a + s.ms, 0) : 0;
+
+  /* kierowcy tego samego zespołu: kto był wyżej */
+  const zesp = new Map();
+  for (const x of D) if (x.zespol && x.zespol !== 'Rezerwowy') zesp.set(x.zespol, [...(zesp.get(x.zespol) || []), x]);
+  const pojedynki = [...zesp.entries()].filter(([, v]) => v.length === 2)
+    .map(([zespol, v]) => ({ zespol, kolor: v[0].kolor, a: v[0], b: v[1] })).sort((p, q) => p.a.poz - q.a.poz);
+
+  return { okr, kierowcy: D, nagrody, sektory, idealne, pojedynki, sc: e.st.sc || 0, vsc: e.st.vsc || 0, cz: e.st.cz || 0 };
+}
+
+const swNeutralizacje = (s) => [s.sc ? `samochód bezpieczeństwa ×${s.sc}` : '', s.vsc ? `wirtualny SC ×${s.vsc}` : '', s.cz ? `czerwona flaga ×${s.cz}` : '']
+  .filter(Boolean).join(', ') || 'bez neutralizacji';
+/* krótka etykieta do wykresu: trzy pierwsze litery, przy powtórce cztery i numer */
+function swSkroty(D) {
+  const out = new Map(), uzyte = new Set();
+  for (const d of D) {
+    const czyste = d.nick.replace(/[^\p{L}\p{N}]/gu, '') || d.nick;
+    let k = czyste.slice(0, 3).toUpperCase();
+    if (uzyte.has(k)) k = czyste.slice(0, 4).toUpperCase();
+    if (uzyte.has(k)) k = `${czyste.slice(0, 2).toUpperCase()}${d.nr ?? d.poz}`;
+    uzyte.add(k); out.set(d.klucz, k);
+  }
+  return out;
+}
+
+/* wykres pozycji okrążenie po okrążeniu. wyb = klucz wyróżnionego kierowcy */
+function swWykresPozycji(s, { w = 900, wys = 22, font = 12, lewy = 58, prawy = 58, wyb = null, grubosc = 2.5, klik = false } = {}) {
+  const D = s.kierowcy, n = Math.max(...D.map((d) => Math.max(d.poz, d.start, ...d.pozycje)), 2);
+  const gora = 10, dol = 26, h = gora + (n - 1) * wys + dol;
+  const X = (l) => lewy + (l / s.okr) * (w - lewy - prawy), Y = (p) => gora + (p - 1) * wys;
+  const skr = swSkroty(D), drugi = new Set(), widziane = new Set();
+  for (const d of D) { if (widziane.has(d.kolor)) drugi.add(d.klucz); widziane.add(d.kolor); }
+  const co = s.okr > 40 ? 5 : s.okr > 20 ? 2 : 1;
+  let o = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-size="${font}" font-weight="700">`;
+  for (let l = 0; l <= s.okr; l++) {
+    if (l % co && l !== s.okr) continue;
+    o += `<line x1="${X(l)}" x2="${X(l)}" y1="${gora - 4}" y2="${h - dol + 4}" stroke="#FFFFFF" stroke-opacity=".08"/><text x="${X(l)}" y="${h - 6}" fill="#9A9EAD" text-anchor="middle">${l || 'START'}</text>`;
+  }
+  const kolejno = [...D].sort((a, b) => (a.klucz === wyb) - (b.klucz === wyb));
+  for (const d of kolejno) {
+    const pkt = [];
+    if (d.start) pkt.push([0, d.start]);
+    d.pozycje.forEach((p, i) => { if (p) pkt.push([i + 1, p]); });
+    if (!pkt.length) continue;
+    const ost = pkt[pkt.length - 1], przez = wyb && d.klucz !== wyb;
+    const at = klik ? ` data-sw="${swEsc(d.klucz)}" style="cursor:pointer"` : '';
+    o += `<g${at} opacity="${przez ? '.16' : '1'}"><polyline fill="none" stroke="${d.kolor}" stroke-width="${d.klucz === wyb ? grubosc * 1.8 : grubosc}" stroke-linejoin="round" stroke-linecap="round"${drugi.has(d.klucz) ? ' stroke-dasharray="7 4"' : ''} points="${pkt.map(([l, p]) => `${X(l).toFixed(1)},${Y(p)}`).join(' ')}"/>`;
+    if (!d.meta) o += `<path d="M${X(ost[0]) - 4} ${Y(ost[1]) - 4}l8 8m0-8l-8 8" stroke="${d.kolor}" stroke-width="2.5"/>`;
+    if (d.start) o += `<text x="${lewy - 8}" y="${Y(d.start) + font / 3}" fill="${d.kolor}" text-anchor="end">${swEsc(skr.get(d.klucz))}</text>`;
+    if (d.meta) o += `<text x="${w - prawy + 8}" y="${Y(d.poz) + font / 3}" fill="${d.kolor}">${swEsc(skr.get(d.klucz))}</text>`;
+    o += '</g>';
+  }
+  return { svg: `${o}</svg>`, w, h };
+}
+
+/* czasy okrążeń; bardzo wolne (start, pit, neutralizacja) przycięte do górnej krawędzi */
+function swWykresCzasow(s, { w = 900, h = 300, wyb = null, klik = false } = {}) {
+  const D = s.kierowcy;
+  /* tylko normalna jazda i neutralizacje: bez startu, okrążeń z pit stopem i dużych błędów (w tych miejscach linia ma przerwę) */
+  const jazda = D.map((d) => {
+    const zjazd = new Set([...d.stinty.slice(0, -1).map((t) => t.do), ...d.pity.map((p) => p.okr)]);
+    return d.czasy.map((t, i) => (t > 0 && i > 0 && !zjazd.has(i + 1) && !(zjazd.has(i) && t > d.best * 1.04) ? t : 0));
+  });
+  const reszta = jazda.flat().filter(Boolean).sort((a, b) => a - b);
+  if (s.okr < 3 || !reszta.length) return null;
+  const min = reszta[0], max = Math.min(reszta[reszta.length - 1], reszta[Math.floor(reszta.length / 2)] * 1.1);
+  const lewy = 64, prawy = 14, gora = 10, dol = 26;
+  const X = (l) => lewy + ((l - 2) / Math.max(1, s.okr - 2)) * (w - lewy - prawy), Y = (t) => gora + (1 - (t - min) / Math.max(1, max - min)) * (h - gora - dol);
+  const co = s.okr > 40 ? 5 : s.okr > 20 ? 2 : 1;
+  let o = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-size="12" font-weight="700">`;
+  for (let i = 0; i <= 4; i++) {
+    const t = min + ((max - min) * i) / 4;
+    o += `<line x1="${lewy}" x2="${w - prawy}" y1="${Y(t)}" y2="${Y(t)}" stroke="#FFFFFF" stroke-opacity=".08"/><text x="${lewy - 8}" y="${Y(t) + 4}" fill="#9A9EAD" text-anchor="end">${swCzas(t)}</text>`;
+  }
+  for (let l = 2; l <= s.okr; l++) if (!(l % co) || l === 2) o += `<text x="${X(l)}" y="${h - 6}" fill="#9A9EAD" text-anchor="middle">${l}</text>`;
+  for (const d of [...D].sort((a, b) => (a.klucz === wyb) - (b.klucz === wyb))) {
+    const punkty = jazda[D.indexOf(d)].map((t, i) => (t > 0 && t <= max ? [X(i + 1).toFixed(1), Y(t).toFixed(1)] : null));
+    if (!punkty.some(Boolean)) continue;
+    const linia = punkty.map((p, i) => (p ? `${punkty[i - 1] ? 'L' : 'M'}${p[0]} ${p[1]}${punkty[i - 1] || punkty[i + 1] ? '' : 'h.1'}` : '')).join('');
+    const przez = wyb && d.klucz !== wyb;
+    const at = klik ? ` data-sw="${swEsc(d.klucz)}" style="cursor:pointer"` : '';
+    o += `<g${at} opacity="${przez ? '.14' : wyb ? '1' : '.8'}"><path fill="none" stroke="${d.kolor}" stroke-width="${d.klucz === wyb ? 3.5 : 1.6}" stroke-linejoin="round" stroke-linecap="round" d="${linia}"/>`;
+    if (d.klucz === wyb) o += punkty.filter(Boolean).map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${d.kolor}"/>`).join('');
+    o += '</g>';
+  }
+  return { svg: `${o}</svg>`, w, h };
+}
+
+/* paski opon: długość odcinka = liczba okrążeń */
+const swPasekOpon = (d, okr) => `<span class="sw-pasek">${d.stinty.map((t) => {
+  const m = SW_OPONY[t.m] || ['?', '#8A8A93', ''];
+  return `<i style="width:${(((t.do - t.od + 1) / okr) * 100).toFixed(2)}%;background:${m[1]}" title="${m[2]}: okr. ${t.od}–${t.do}"><b>${m[0]}</b>${t.do - t.od + 1}</i>`;
+}).join('')}</span>`;
+
+/* ---------- sekcja statystyk na stronie Grand Prix ---------- */
+let SW_WYB = null, SW_RUNDA = null, SW_DANE = null;
+function swDlaRundy(r) {
+  if (((OV.usun && OV.usun.wyniki) || []).map(Number).includes(Number(r.runda)) && !(OV.wyniki && OV.wyniki[r.runda])) return null;
+  if (DEMO || !LV.url || !LV.data) return null;
+  const roster = lvRoster();
+  const wyscig = Object.values(lvArchive()).filter((e) => {
+    if (e.typ !== 15 || !e.st) return false;
+    const ti = trackInfo(e.trk), cal = ti && D.kalendarz.find((c) => trackInfo(c.tor, c.gp) === ti);
+    return !!cal && Number(cal.runda) === Number(r.runda);
+  }).sort((a, b) => (b.t || 0) - (a.t || 0))[0];
+  return wyscig ? swStatystyki(wyscig, (x) => {
+    const d = lvDrv(x);
+    if (!x.ai && !d.liga && roster.length) return null;
+    const z = D.zespoly.find((t) => t.nazwa === d.zespol);
+    return { ...d, zid: z ? z.id : '' };
+  }) : null;
+}
+const swKto = (d) => `<span class="sw-kto"><i style="background:${esc(d.kolor)}"></i><b>${esc(d.nick)}</b>${d.bot ? '<em>BOT</em>' : ''}</span>`;
+function swTabela(naglowki, wiersze, klasa = '') {
+  return `<div class="sw-tw"><table class="sw-t ${klasa}"><thead><tr>${naglowki.map((n) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${wiersze.join('')}</tbody></table></div>`;
+}
+/* wykresy i okrążenia wybranego kierowcy: tylko to przerysowujemy po kliknięciu */
+function swWykresy() {
+  const s = SW_DANE, wyb = s.kierowcy.find((d) => d.klucz === SW_WYB), skr = swSkroty(s.kierowcy);
+  const poz = swWykresPozycji(s, { wyb: SW_WYB, klik: true }), czasy = swWykresCzasow(s, { wyb: SW_WYB, klik: true });
+  let h = `<div class="sw-chipy">${s.kierowcy.map((d) => `<button type="button" data-sw="${esc(d.klucz)}" aria-pressed="${d.klucz === SW_WYB}" title="${esc(d.nick)}"><i style="background:${esc(d.kolor)}"></i>${esc(skr.get(d.klucz))}</button>`).join('')}</div>
+    <p class="mu sm">${wyb ? `Wyróżniony: ${esc(wyb.nick)}. Kliknij jeszcze raz, aby wrócić do wszystkich.` : 'Kliknij skrót lub linię, aby wyróżnić kierowcę i zobaczyć jego okrążenia.'}</p>
+    <h3 class="tw">Pozycje okrążenie po okrążeniu</h3><div class="card sw-wyk">${poz.svg}</div>`;
+  if (czasy) h += `<h3 class="tw">Czasy okrążeń</h3><div class="card sw-wyk">${czasy.svg}</div><p class="mu sm">Bez okrążenia startowego. Przerwa w linii to pit stop albo duża strata czasu.</p>`;
+  if (wyb) {
+    h += `<h3 class="tw">${esc(wyb.nick)}: okrążenie po okrążeniu</h3>` + swTabela(['Okr.', 'Czas', 'Do najlepszego', 'Pozycja', 'Opony', ''],
+      wyb.czasy.map((t, i) => {
+        const okr = i + 1, st = wyb.stinty.find((x) => okr >= x.od && okr <= x.do), m = st && SW_OPONY[st.m], pit = wyb.pity.find((p) => p.okr === okr);
+        return `<tr class="${t && t === wyb.best ? 'sw-naj' : ''}"><td>${okr}</td><td>${swCzas(t)}</td><td>${t && wyb.best && t !== wyb.best ? `+${((t - wyb.best) / 1000).toFixed(3)}` : ''}</td><td>${wyb.pozycje[i] ? `P${wyb.pozycje[i]}` : ''}</td><td>${m ? `<span class="sw-op" style="--o:${m[1]}">${m[0]}</span>` : ''}</td><td>${pit ? 'zjazd do boksów' : ''}</td></tr>`;
+      }), 'sw-okr');
+  }
+  return h;
+}
+function swSekcja(r) {
+  const s = swDlaRundy(r);
+  SW_DANE = s;
+  if (!s) return '';
+  if (SW_RUNDA !== r.runda) { SW_RUNDA = r.runda; SW_WYB = null; }
+  const D2 = s.kierowcy, sek = (ms) => (ms ? (ms / 1000).toFixed(3) : '—');
+  const nagrody = s.nagrody.map((n) => `<div class="card sw-nag"><span class="sw-ik" aria-hidden="true">${n.ikona}</span><span class="lbl">${esc(n.tytul)}</span>${swKto(n.d)}<span class="sw-war tw">${esc(n.wartosc)}</span></div>`).join('');
+  const glowna = swTabela(['P', 'Kierowca', 'Start', '+/−', 'Strata', 'Najl. okr.', 'Tempo', 'Rozrzut', 'V max', 'Zjazdy', 'Wyprz.', 'Stracone', 'Prowadził', 'Kontakty', 'Ostrz.', 'Kary'],
+    D2.map((d) => `<tr><td>${d.meta ? d.poz : '—'}</td><td>${swKto(d)}</td><td>${d.start || '—'}</td><td class="${d.zysk > 0 ? 'sw-up' : d.zysk < 0 ? 'sw-dn' : ''}">${d.zysk === null ? '—' : swZnak(d.zysk)}</td><td>${esc(d.strata)}</td><td>${swCzas(d.best)}</td><td>${swCzas(d.tempo)}</td><td>${d.rownosc === null ? '—' : `±${swPl(d.rownosc, 3)}`}</td><td>${d.vmax || '—'}</td><td>${d.zjazdy}</td><td>${d.wyprz}</td><td>${d.stracil}</td><td>${d.prowadzil || ''}</td><td>${d.kolizje || ''}</td><td>${d.ostrz || ''}</td><td>${d.kary ? `${d.kary} s` : ''}</td></tr>`));
+  const opony = `<div class="card sw-opony">${D2.map((d) => `<div class="sw-or">${swKto(d)}${swPasekOpon(d, s.okr)}</div>`).join('')}</div>`;
+  const sektory = s.sektory.length ? `<div class="sw-nagrody sw-3">${s.sektory.map((x) => `<div class="card sw-nag"><span class="lbl">Najlepszy sektor ${x.nr}</span>${swKto(x.d)}<span class="sw-war tw">${sek(x.ms)}</span></div>`).join('')}${s.idealne ? `<div class="card sw-nag"><span class="lbl">Idealne okrążenie stawki</span><span class="mu sm">suma trzech najlepszych sektorów</span><span class="sw-war tw">${swCzas(s.idealne)}</span></div>` : ''}</div>
+    ${swTabela(['Kierowca', 'S1', 'S2', 'S3', 'Idealne', 'Najlepsze', 'Zapas'], D2.filter((d) => d.idealne).sort((a, b) => a.idealne - b.idealne)
+    .map((d) => `<tr><td>${swKto(d)}</td>${d.sektory.map((ms, i) => `<td class="${s.sektory[i] && s.sektory[i].ms === ms ? 'sw-rek' : ''}">${sek(ms)}</td>`).join('')}<td>${swCzas(d.idealne)}</td><td>${swCzas(d.best)}</td><td>${d.best > d.idealne ? `${((d.best - d.idealne) / 1000).toFixed(3)}` : '0.000'}</td></tr>`))}` : '';
+  const postoje = D2.flatMap((d) => d.pity.map((p) => ({ d, p }))).sort((a, b) => (a.p.stoi || 1e9) - (b.p.stoi || 1e9));
+  const pity = postoje.length ? swTabela(['Kierowca', 'Okrążenie', 'Postój', 'Czas w alei'],
+    postoje.map(({ d, p }) => `<tr><td>${swKto(d)}</td><td>${p.okr}</td><td>${p.stoi ? `${swPl(p.stoi / 1000, 2)} s` : 'przejazd'}</td><td>${p.aleja ? `${swPl(p.aleja / 1000, 1)} s` : '—'}</td></tr>`)) : '';
+  const poj = s.pojedynki.length ? `<div class="sw-nagrody">${s.pojedynki.map((z) => `<div class="card sw-nag"><span class="lbl" style="color:${esc(z.kolor)}">${esc(z.zespol)}</span><span class="sw-poj">${swKto(z.a)}<b class="tw">${z.a.meta ? `P${z.a.poz}` : esc(z.a.status)}</b></span><span class="sw-poj mu">${swKto(z.b)}<b class="tw">${z.b.meta ? `P${z.b.poz}` : esc(z.b.status)}</b></span></div>`).join('')}</div>` : '';
+  return `<section class="sw" id="sw"><h2 class="tw h3">Statystyki wyścigu</h2>
+    <p class="mu sm">Prosto z gry, nieoficjalne · ${swOdm(s.okr, 'okrążenie', 'okrążenia', 'okrążeń')} · ${swNeutralizacje(s)}</p>
+    <div class="sw-nagrody">${nagrody}</div>
+    <h3 class="tw">Wszystko o każdym kierowcy</h3>${glowna}
+    <p class="mu sm">Tempo to średni czas czystych okrążeń (bez startu, zjazdów i bardzo wolnych). Rozrzut: im mniejszy, tym równiejsza jazda.</p>
+    <div id="swWykresy">${swWykresy()}</div>
+    <h3 class="tw">Strategie opon</h3>${opony}
+    ${sektory ? `<h3 class="tw">Sektory</h3>${sektory}` : ''}
+    ${pity ? `<h3 class="tw">Pit stopy</h3>${pity}` : ''}
+    ${poj ? `<h3 class="tw">Pojedynki zespołowe</h3>${poj}` : ''}
+  </section>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('#swWykresy [data-sw]');
+  if (!b || !SW_DANE) return;
+  SW_WYB = SW_WYB === b.getAttribute('data-sw') ? null : b.getAttribute('data-sw');
+  const x = $$('#swWykresy .sw-wyk').map((w) => w.scrollLeft);
+  $('#swWykresy').innerHTML = swWykresy();
+  $$('#swWykresy .sw-wyk').forEach((w, i) => { w.scrollLeft = x[i] || 0; });
+});
+/* SW-END */
 const liveNote=()=>`<p class="src"><span class="chip warn">Wyniki nieoficjalne, prosto z gry. Oficjalne z karami zastąpią je po eksporcie z RLT.</span></p>`;
 const liveChip=()=>LIVE_R.length?`<p class="src"><span class="chip warn">Uwzględnia wyniki nieoficjalne z gry (${pl(LIVE_R.length,'runda','rundy','rundy')} ${LIVE_R.join(', ')})</span></p>`:'';
 
