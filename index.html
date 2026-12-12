@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- ZABEZPIECZENIA: polityka treści (CSP). Strona łączy się tylko z adresami wymienionymi w connect-src.
      Zmieniasz adres bazy, Workera lub źródła danych RLT? Dopisz jego host w connect-src (tu i w pliku _headers). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://live-rlt-aed3d-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; media-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; font-src 'self' data:; connect-src 'self' https://live-rlt-aed3d-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.workers.dev https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://player.twitch.tv https://clips.twitch.tv; object-src 'none'; media-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>DAD Racing League — liga F1 25</title>
 <meta name="description" content="DAD Racing League — liga F1 25. Kalendarz 12 Grand Prix, stawka 11 zespołów, wyniki, klasyfikacje, regulamin i zapisy na sezon 1.">
@@ -218,6 +218,19 @@ body.menu-open{overflow:hidden}body.menu-open .mnav{display:flex}
 .cta-card b{font-family:var(--disp);font-weight:700;font-size:20px;line-height:1.2}
 .cta-card span{display:flex;align-items:center;gap:8px;font-family:var(--disp);font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
 /* news */
+#vidSec.empty{display:none}body.tx-on #vidSec.empty{display:block}
+.vid{display:flex;flex-direction:column;overflow:hidden}
+.vid-p{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;background:linear-gradient(135deg,var(--s1),var(--bg));color:#fff;cursor:pointer;overflow:hidden;font:inherit}
+.vid-p img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.88;transition:opacity .2s,transform .35s}
+.vid-p:hover img,.vid-p:focus-visible img{opacity:1;transform:scale(1.03)}
+.vid-play{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:var(--ac);color:var(--ink);display:grid;place-items:center;box-shadow:0 8px 28px rgba(0,0,0,.5);transition:transform .2s}
+.vid-play svg{width:28px;height:28px;margin-left:3px}
+.vid-p:hover .vid-play,.vid-p:focus-visible .vid-play{transform:scale(1.08)}
+.vid-pv{position:absolute;left:12px;bottom:12px;padding:4px 10px;border-radius:999px;background:rgba(10,10,12,.78);border:1px solid var(--line2);font-size:12px;font-weight:600;letter-spacing:.03em}
+.vid-fw{position:relative;aspect-ratio:16/9;background:#000}.vid-fw iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid-b{padding:16px 18px 18px;display:flex;flex-direction:column;gap:10px}
+.vid-b h3{font-size:20px;line-height:1.25}
+.vid-l{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mu2)}.vid-l:hover{color:var(--tx)}.vid-l .ico{width:14px;height:14px}
 .news{padding:26px;display:flex;flex-direction:column;gap:14px}
 .news h3{font-size:22px}.news p{color:var(--mu);font-size:15px}
 /* band */
@@ -679,6 +692,11 @@ body.tx-on .totop{display:none}
 <div class="grid gridfit" id="news" data-eda="news"></div>
 </div></section>
 
+<section class="sec empty" id="vidSec"><div class="wrap">
+<div class="sec-head"><div class="t"><p class="eyebrow">Oglądaj</p><h2 class="disp h2">Filmy</h2></div></div>
+<div class="grid gridfit" id="vids" data-eda="vid"></div>
+</div></section>
+
 <section class="band"><div class="wrap band-in">
 <div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:24px">
 <p class="eyebrow" style="color:var(--ink)">Zapisy otwarte</p>
@@ -978,6 +996,7 @@ const LIGA = {
   sezon: 1,
   zapisyOtwarte: true,
   logo: "",   // logo ligi. Pusto = domyślna szachownica. Wgrasz je w panelu admina (Ustawienia → Logo ligi) albo wpiszesz nazwę pliku obok strony, np. "logo.png".
+  filmy: [],  // filmy na stronie głównej: { url: "https://www.youtube.com/watch?v=...", tytul: "Nazwa filmu" }. Działają linki z YouTube, Vimeo i Twitch. Wygodniej dodasz je w panelu admina (zakładka Filmy) albo w trybie edycji strony.
   linki: { discord: "", youtube: "", twitch: "", instagram: "", tiktok: "" },
   formularz: "", // opcjonalnie adres usługi formularzy (np. Formspree). Pusto = zgłoszenie do skopiowania na Discord.
   worker: "https://dad-zgloszenia.dadracing40.workers.dev",    // adres Workera Cloudflare, który przyjmuje zgłoszenia (instrukcja: INSTRUKCJA-cloudflare.md). Adres webhooka Discorda trzymasz WYŁĄCZNIE w sekretach Workera.
@@ -1725,7 +1744,7 @@ async function loadRLT(manual){
   } finally { loading=false; }
 }
 function refresh(){
-  computeSafe(); safe('logo',applyLogo); safe('teksty',txApply); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin);
+  computeSafe(); safe('logo',applyLogo); safe('filmy',renderVids); safe('teksty',txApply); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin);
   const [p,a]=decodeURIComponent(location.hash.replace(/^#\/?/,'')).split('/');
   if(p&&!['start','zapisy','rlt','admin'].includes(p)&&VIEWS[p]) safe('widok „'+p+'”',VIEWS[p],a);
   safe('RLT',renderRLT); safe('licznik',tick); safe('edytor',nxApply);
@@ -2016,6 +2035,72 @@ function applyLive(){
 const liveNote=()=>`<p class="src"><span class="chip warn">Wyniki nieoficjalne, prosto z gry. Oficjalne z karami zastąpią je po eksporcie z RLT.</span></p>`;
 const liveChip=()=>LIVE_R.length?`<p class="src"><span class="chip warn">Uwzględnia wyniki nieoficjalne z gry (${pl(LIVE_R.length,'runda','rundy','rundy')} ${LIVE_R.join(', ')})</span></p>`:'';
 
+/* ---------- filmy (YouTube, Vimeo, Twitch) ----------
+   D.filmy = [{id, url, tytul}]. Adres do odtwarzacza budujemy wyłącznie ze sprawdzonego identyfikatora, nigdy z wpisanego linku.
+   Odtwarzacz ładuje się dopiero po kliknięciu (YouTube przez youtube-nocookie.com). */
+const VPN={yt:'YouTube',ytl:'YouTube',vi:'Vimeo',tw:'Twitch'};
+function vidParse(u){
+  u=String(u??'').trim(); if(!u||u.length>300||/[\s<>"'`\\]/.test(u)) return null;
+  if(!/^https?:\/\//i.test(u)) u='https://'+u;
+  let x; try{ x=new URL(u); }catch(_){ return null; }
+  const h=x.hostname.toLowerCase().replace(/^(www|m|music)\./,''), P=x.pathname.split('/').filter(Boolean), q=x.searchParams;
+  const sec=t=>{ t=String(t||''); if(/^\d{1,6}$/.test(t)) return +t; const m=/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(t); return t&&m?(+(m[1]||0))*3600+(+(m[2]||0))*60+(+(m[3]||0)):0; };
+  if(h==='youtu.be'||h==='youtube.com'||h==='youtube-nocookie.com'){
+    const id=h==='youtu.be'?P[0]:(P[0]==='watch'?q.get('v'):(['shorts','embed','live','v'].includes(P[0])?P[1]:''));
+    if(/^[\w-]{11}$/.test(id||'')) return {p:'yt',id,t:sec(q.get('t')||q.get('start'))};
+    const l=q.get('list'); if(h!=='youtu.be'&&/^[\w-]{10,64}$/.test(l||'')&&['playlist','watch','embed'].includes(P[0])) return {p:'ytl',id:l};
+    return null; }
+  if(h==='vimeo.com'||h==='player.vimeo.com'){
+    const id=P.find(t=>/^\d{5,12}$/.test(t)); if(!id) return null;
+    const nx=P[P.indexOf(id)+1]||'', hh=q.get('h')||nx;
+    return {p:'vi',id,h:/^[0-9a-f]{8,16}$/i.test(hh)?hh:''}; }
+  if(h==='twitch.tv'||h==='player.twitch.tv'||h==='clips.twitch.tv'){
+    if(h==='clips.twitch.tv'){ const c=P[0]==='embed'?q.get('clip'):P[0]; return /^[\w-]{5,100}$/.test(c||'')?{p:'tw',k:'clip',id:c}:null; }
+    if(h==='player.twitch.tv'){ const v=String(q.get('video')||'').replace(/^v/,''); return /^\d{5,14}$/.test(v)?{p:'tw',k:'video',id:v}:null; }
+    if(P[0]==='videos'&&/^\d{5,14}$/.test(P[1]||'')) return {p:'tw',k:'video',id:P[1]};
+    if(P[1]==='clip'&&/^[\w-]{5,100}$/.test(P[2]||'')) return {p:'tw',k:'clip',id:P[2]}; }
+  return null;
+}
+const vidSame=(a,b)=>!!a&&!!b&&a.p===b.p&&a.id===b.id&&a.k===b.k;
+function vidCanon(v){
+  if(v.p==='yt') return 'https://www.youtube.com/watch?v='+v.id+(v.t?'&t='+v.t+'s':'');
+  if(v.p==='ytl') return 'https://www.youtube.com/playlist?list='+v.id;
+  if(v.p==='vi') return 'https://vimeo.com/'+v.id+(v.h?'/'+v.h:'');
+  return v.k==='clip'?'https://clips.twitch.tv/'+v.id:'https://www.twitch.tv/videos/'+v.id;
+}
+function vidEmbed(v){
+  const par=encodeURIComponent(location.hostname||'localhost');
+  if(v.p==='yt') return 'https://www.youtube-nocookie.com/embed/'+v.id+'?autoplay=1&rel=0&playsinline=1'+(v.t?'&start='+v.t:'');
+  if(v.p==='ytl') return 'https://www.youtube-nocookie.com/embed/videoseries?list='+v.id+'&autoplay=1&rel=0&playsinline=1';
+  if(v.p==='vi') return 'https://player.vimeo.com/video/'+v.id+'?autoplay=1'+(v.h?'&h='+v.h:'');
+  return v.k==='clip'?'https://clips.twitch.tv/embed?clip='+v.id+'&parent='+par+'&autoplay=true':'https://player.twitch.tv/?video='+v.id+'&parent='+par+'&autoplay=true';
+}
+const vidRaw=()=>(Array.isArray(D.filmy)?D.filmy:[]).map((f,i)=>f&&typeof f==='object'&&f.url?{id:String(f.id||'f'+i),url:String(f.url),tytul:String(f.tytul||'')}:null).filter(Boolean);
+const vidList=()=>vidRaw().map(f=>({...f,v:vidParse(f.url)})).filter(f=>f.v);
+/* pusta lista z bazy wyglądałaby jak „brak zmian” i przywróciłaby filmy z bloku DANE LIGI, więc wtedy zapisujemy pusty wpis */
+function vidPut(n,L){ if(L.length) n.ustaw.filmy=L; else if(OVB.snap&&Array.isArray(OVB.snap.filmy)&&OVB.snap.filmy.length) n.ustaw.filmy=[{id:'x',url:''}]; else delete n.ustaw.filmy; }
+function vidInputs(url,tyt,L,self){
+  url=String(url||'').trim(); if(!url) throw new Error('Wklej link do filmu.');
+  const v=vidParse(url); if(!v) throw new Error('Nie rozpoznaję tego linku. Wklej adres filmu z YouTube, Vimeo albo Twitch.');
+  if(L.some(x=>x.id!==self&&vidSame(vidParse(x.url),v))) throw new Error('Ten film jest już na liście.');
+  return {url,tytul:String(tyt||'').trim().slice(0,120)};
+}
+function renderVids(){
+  const el=$('#vids'), sec=$('#vidSec'); if(!el||!sec) return;
+  const L=vidList(); sec.classList.toggle('empty',!L.length);
+  /* gdy nic się nie zmieniło, nie budujemy kart od nowa: odświeżenie danych nie może przerwać oglądanego filmu */
+  const sig=JSON.stringify(L.map(x=>[x.id,x.url,x.tytul])); if(el.dataset.sig===sig) return; el.dataset.sig=sig;
+  el.innerHTML=L.map(x=>{ const v=x.v, th=v.p==='yt'?'https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg':'';
+    return `<article class="card vid" data-edk="vid:${esc(x.id)}"><button type="button" class="vid-p" data-vid="${esc(x.id)}" aria-label="Odtwórz film${x.tytul?': '+esc(x.tytul):''}">${th?`<img class="vid-img" src="${th}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<span class="vid-pv">${VPN[v.p]}</span><span class="vid-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></button><div class="vid-b">${x.tytul?`<h3 class="tw">${esc(x.tytul)}</h3>`:''}<a class="vid-l" href="${esc(vidCanon(v))}" target="_blank" rel="noopener noreferrer">Otwórz w ${VPN[v.p]} ${ico('ext')}</a></div></article>`; }).join('')
+    ||'<p class="mu">Brak filmów. Kliknij „+ Dodaj film”.</p>';
+}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.vid-p[data-vid]'); if(!b) return;
+  const x=vidList().find(z=>z.id===b.dataset.vid); if(!x) return;
+  const f=document.createElement('iframe'); f.setAttribute('src',vidEmbed(x.v)); f.title=x.tytul||'Film'; f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; web-share'; f.allowFullscreen=true; f.referrerPolicy='strict-origin-when-cross-origin';
+  const w=document.createElement('div'); w.className='vid-fw'; w.appendChild(f); b.replaceWith(w); });
+/* miniatura może nie istnieć (film prywatny lub usunięty): zostaje sam przycisk odtwarzania */
+document.addEventListener('error',e=>{ const i=e.target; if(i&&i.classList&&i.classList.contains('vid-img')) i.remove(); },true);
+
 /* ---------- logo ligi ----------
    D.logo = obraz wgrany w panelu (data:image) albo nazwa pliku obok strony (np. logo.png). Puste = domyślna szachownica.
    Obce adresy http(s) odrzucamy: i tak blokuje je polityka CSP, a dane z bazy nie mogą wskazać cudzego serwera. */
@@ -2240,6 +2325,11 @@ function admTab(){
     return `<div class="card adm-card"><h2 class="tw h3">Edycja tekstów na stronie</h2><p class="mu sm" style="margin-bottom:8px">Włącz tryb edycji, przejdź na dowolną podstronę albo rundę Grand Prix, kliknij dowolny tekst i zmień go, nawet jedną literę. Działa to wszędzie: nagłówki, akapity, przyciski, zakładki, kalendarz, wyniki, klasyfikacje, stawka, liczniki, opcje list, podpowiedzi w polach, dymki, napis na bolidzie i duży napis w tle nagłówka (kliknij puste miejsce w nagłówku). Enter zapisuje, Esc anuluje, w stałych tekstach Shift+Enter robi nową linię. Zmiany widzą od razu wszyscy.</p><p class="mu sm" style="margin-bottom:8px">Gdy ten sam tekst powtarza się kilka razy (np. „Nadchodzący” przy każdej rundzie), na dole wybierzesz, czy zmienić tylko to miejsce, wszystkie w sekcji, czy wszystkie na stronie.</p><p class="mu sm">Tekst złożony z danych (z datą, nickiem albo wynikiem) zostaje zmieniony, dopóki dane w tym miejscu są takie same. Same dane najlepiej poprawiać w pozostałych zakładkach: Aktualności, Kierowcy, Zespoły, Kalendarz, Wyniki i Ustawienia.</p><button type="button" class="btn btn-sm" data-a="txOn">Włącz tryb edycji</button></div>
 <div class="card adm-card"><h2 class="tw h3">Zmienione teksty (${all})</h2>${(list+nlist)||'<p class="mu sm">Nic jeszcze nie zmieniono.</p>'}${all?`<div class="row" style="margin-top:16px"><button type="button" class="btn2 btn-sm" data-a="txBackAll" style="margin-top:0">Przywróć wszystkie oryginały</button></div>`:''}</div>`;
   }
+  if(t==='vid'){
+    const e=ADM.edit&&ADM.edit.t==='vid'?ADM.edit.v:null;
+    const rows=vidRaw().map(f=>{ const v=vidParse(f.url); return `<div class="adm-row"><span style="flex:1 1 300px;min-width:0"><b>${esc(f.tytul||'(bez tytułu)')}</b><br><span class="mu sm">${v?VPN[v.p]:'Nierozpoznany link'} · ${esc(f.url)}</span></span><span class="row"><button type="button" class="btn2 btn-sm" data-a="editVid" data-k="${esc(f.id)}">Edytuj</button><button type="button" class="btn2 btn-sm" data-a="rmVid" data-k="${esc(f.id)}">Usuń</button></span></div>`; }).join('')||'<p class="mu sm">Brak filmów.</p>';
+    return `<div class="card adm-card"><h2 class="tw h3">${e?'Edytuj film':'Dodaj film'}</h2><p class="mu sm" style="margin-bottom:16px">Wklej link do filmu z YouTube, Vimeo albo Twitch. Film pokaże się na stronie głównej w sekcji Filmy i odtworzy się bez wychodzenia ze strony.</p><div class="adm-grid">${fld('a_vurl','Link do filmu',e?e.url:'','url','placeholder="https://www.youtube.com/watch?v=..."')}${fld('a_vtyt','Tytuł (nie musisz wpisywać)',e?e.tytul:'')}</div><div class="row"><button type="button" class="btn btn-sm" data-a="${e?'saveVid':'addVid'}">${e?'Zapisz zmiany':'Dodaj film'}</button>${e?'<button type="button" class="btn2 btn-sm" data-a="cancelEdit" style="margin-top:8px">Anuluj</button>':''}</div></div><div class="card adm-card"><h2 class="tw h3">Filmy</h2>${rows}</div>`;
+  }
   if(t==='news'){
     const e=ADM.edit&&ADM.edit.t==='news'?ADM.edit.v:null;
     const list=(D.aktualnosci||[]).map(a=>`<div class="adm-row"><span style="flex:1 1 300px;min-width:0"><b>${esc(a.tytul)}</b><br><span class="mu sm">${esc(a.tag||'')} · ${esc(a.data||'')}</span></span><span class="row"><button type="button" class="btn2 btn-sm" data-a="editNews" data-k="${esc(a.id)}">Edytuj</button><button type="button" class="btn2 btn-sm" data-a="rmNews" data-k="${esc(a.id||a.tytul)}">Usuń</button></span></div>`).join('')||'<p class="mu sm">Brak aktualności.</p>';
@@ -2289,7 +2379,7 @@ function renderAdmin(){
   if(!dbBase()){v.innerHTML=empty('shield','Panel admina nie jest skonfigurowany','Wpisz adres bazy w live.adres w bloku DANE LIGI. Kroki są w pliku INSTRUKCJA.txt (sekcja ADMIN).');return;}
   const err=ADM.err?`<div class="errs" role="status" style="margin-bottom:20px"><span>${esc(ADM.err)}</span></div>`:'';
   if(!ADM.ref&&!ADM.tok){v.innerHTML=`${err}<div class="card adm-card" style="max-width:480px"><h2 class="tw h3">Logowanie</h2><div class="field"><label for="a_login">Login</label><input id="a_login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(ADM.lgn||'')}"></div><div class="field" style="margin-top:12px"><label for="a_pw">Hasło</label><input id="a_pw" type="password" autocomplete="current-password"></div>${akey()?'':`<div class="field" style="margin-top:12px"><label for="a_key">Klucz API Firebase (tylko przy pierwszym logowaniu na tym urządzeniu)</label><input id="a_key" type="text" autocomplete="off" spellcheck="false" value="${esc(ADM.kt||'')}"></div>`}<label style="display:flex;gap:10px;align-items:center;margin:16px 0 0;cursor:pointer"><input type="checkbox" id="a_rem" ${ADM.rem!==false?'checked':''}> Zapamiętaj mnie na tym urządzeniu</label><p class="mu sm" style="margin:6px 0 0">Nie zaznaczaj na wspólnym lub cudzym komputerze.</p><button type="button" class="btn btn-sm" data-a="login">Zaloguj</button></div>`;return;}
-  const T=[['txt','Teksty'],['news','Aktualności'],['drv','Kierowcy'],['zgl','Zgłoszenia'+(pendAll().length?` (${pendAll().length})`:'')],['team','Zespoły'],['cal','Kalendarz'],['res','Wyniki'],['set','Ustawienia'],['raw','JSON']];
+  const T=[['txt','Teksty'],['news','Aktualności'],['vid','Filmy'],['drv','Kierowcy'],['zgl','Zgłoszenia'+(pendAll().length?` (${pendAll().length})`:'')],['team','Zespoły'],['cal','Kalendarz'],['res','Wyniki'],['set','Ustawienia'],['raw','JSON']];
   v.innerHTML=`${err}<div class="row-sb" style="margin-bottom:24px;gap:16px;flex-wrap:wrap"><div class="tabs" role="tablist" aria-label="Panel admina">${T.map(([k,l])=>`<button type="button" role="tab" aria-selected="${ADM.tab===k}" data-a="tab" data-k="${k}">${l}</button>`).join('')}</div><span class="row" style="gap:12px;align-items:center"><span class="chip on" title="Zmiany z panelu zapisują się w tej lidze">Edytujesz: ${esc(LG.nazwa)}</span>${ADM.email?`<span class="mu sm">Zalogowano: <b>${esc(ADM.email)}</b></span>`:''}<button type="button" class="btn2 btn-sm" data-a="logout">Wyloguj</button></span></div>${admTab()}`;
   txUI();
 }
@@ -2319,6 +2409,12 @@ async function admClick(a,k){
   if(a==='txBackAll'){ if(!confirm('Przywrócić oryginalne wersje WSZYSTKICH zmienionych tekstów?')) return; return admDo(n=>{n.teksty={}; n.napisy={};},'Przywrócono wszystkie teksty'); }
   if(a==='cancelEdit'){ADM.edit=null;renderAdmin();return;}
   if(a==='editNews'){const x=(D.aktualnosci||[]).find(z=>String(z.id)===String(k)); if(!x) return; ADM.edit={t:'news',v:{...x}}; renderAdmin(); $('#admView').scrollIntoView({behavior:'smooth'}); return;}
+  if(a==='editVid'){ const x=vidRaw().find(z=>z.id===String(k)); if(!x) return; ADM.edit={t:'vid',v:{...x}}; renderAdmin(); $('#admView').scrollIntoView({behavior:'smooth'}); return; }
+  if(a==='addVid'){ let f; try{ f=vidInputs(iv('a_vurl'),iv('a_vtyt'),vidRaw(),null); }catch(x){ toast(x.message,4500); return; }
+    return admDo(n=>{ const L=vidRaw(); L.unshift({id:'v'+Date.now().toString(36),...f}); vidPut(n,L); },'Dodano film'); }
+  if(a==='saveVid'){ const e=ADM.edit&&ADM.edit.t==='vid'?ADM.edit.v:null; if(!e) return; let f; try{ f=vidInputs(iv('a_vurl'),iv('a_vtyt'),vidRaw(),e.id); }catch(x){ toast(x.message,4500); return; }
+    return admDo(n=>{ const L=vidRaw(), i=L.findIndex(x=>x.id===e.id); if(i<0) throw new Error('Tego filmu już nie ma.'); L[i]={...L[i],...f}; vidPut(n,L); ADM.edit=null; },'Zapisano film'); }
+  if(a==='rmVid'){ if(!confirm('Usunąć ten film ze strony?')) return; return admDo(n=>{ vidPut(n,vidRaw().filter(x=>x.id!==String(k))); if(ADM.edit&&ADM.edit.t==='vid'&&ADM.edit.v.id===String(k)) ADM.edit=null; },'Usunięto film'); }
   if(a==='saveNews'){ const e=ADM.edit&&ADM.edit.t==='news'?ADM.edit.v:null; if(!e) return; const t=iv('a_tyt'); if(!t){toast('Wpisz tytuł');return;}
     const v={tag:iv('a_tag')||'Ogłoszenie',data:iv('a_data'),tytul:t,tekst:iv('a_txt')};
     return admDo(n=>{const L=n.dodaj.aktualnosci||[], i=L.findIndex(x=>x.id===e.id); if(i>=0) L[i]={...L[i],...v}; else n.zmien.aktualnosci={...(n.zmien.aktualnosci||{}),[e.id]:v}; ADM.edit=null;},'Zapisano aktualność'); }
@@ -2383,7 +2479,7 @@ async function admClick(a,k){
 const TX={on:false,cur:null,before:'',cancel:false,last:null,btn:null,lk:'tk',pend:null,px:0,py:0,goSig:'',tabHint:false,orig:new Map(),own:new Map()};
 const TXDENY=new Set(['nextEyebrow','nextTitle','lvEyebrow','lvTitle','nrErr']);
 const TXSKIP='script,style,svg,noscript,template,textarea,select,option,[data-bind],.lgsw,.lg-badge,.adm-lnk,.adm-mn,#toast,#txBar,#txFab,#errBar';
-const TXHINT=[['#news','Aktualności'],['#nextRace,#nextEyebrow,#nextTitle,#calStrip,#calList,#gpView','Kalendarz'],['#teamPrev,#gridView,#fTeam','Zespoły lub Kierowcy'],['#standPrev,#standView,#resView','Wyniki'],['#setTbl,#joinKv,[data-bind]','Ustawienia']];
+const TXHINT=[['#news','Aktualności'],['#vids','Filmy'],['#nextRace,#nextEyebrow,#nextTitle,#calStrip,#calList,#gpView','Kalendarz'],['#teamPrev,#gridView,#fTeam','Zespoły lub Kierowcy'],['#standPrev,#standView,#resView','Wyniki'],['#setTbl,#joinKv,[data-bind]','Ustawienia']];
 const txHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);};
 const txOwn=el=>[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join('\u0001');
 const txParse=h=>{const t=document.createElement('template');t.innerHTML=String(h??'');return t;};
@@ -2868,9 +2964,9 @@ window.addEventListener('hashchange',()=>{ if(TX.on&&location.hash.replace(/^#\/
    a pod listami „Dodaj”. Zmiany zapisują się tak samo jak w panelu admina (dodaj/usun/kalendarz/wyniki/ustaw/zmien),
    więc działają wszędzie: w kalendarzu, na stronie GP, w klasyfikacji, w zapisach i w pliku .ics. */
 const ED={cur:null};
-const EDL={cal:'Edytuj rundę',team:'Edytuj zespół',rez:'Edytuj rezerwowych',res:'Edytuj wyniki',news:'Edytuj aktualność',lobby:'Edytuj ustawienia lobby',liga:'Ustawienia ligi'};
-const EDN={cal:'Zmień dane rundy',team:'Zmień dane zespołu',rez:'Zmień rezerwowych',res:'Zmień wyniki',news:'Zmień aktualność',lobby:'Zmień ustawienia lobby'};
-const EDA={cal:'Dodaj rundę',team:'Dodaj zespół',news:'Dodaj aktualność'};
+const EDL={vid:'Edytuj film',cal:'Edytuj rundę',team:'Edytuj zespół',rez:'Edytuj rezerwowych',res:'Edytuj wyniki',news:'Edytuj aktualność',lobby:'Edytuj ustawienia lobby',liga:'Ustawienia ligi'};
+const EDN={vid:'Zmień film',cal:'Zmień dane rundy',team:'Zmień dane zespołu',rez:'Zmień rezerwowych',res:'Zmień wyniki',news:'Zmień aktualność',lobby:'Zmień ustawienia lobby'};
+const EDA={vid:'Dodaj film',cal:'Dodaj rundę',team:'Dodaj zespół',news:'Dodaj aktualność'};
 const edV=id=>{const e=document.getElementById(id); return e?(e.type==='checkbox'?e.checked:String(e.value).trim()):'';};
 const edF=(id,l,v,t='text',x='')=>`<div class="field"><label for="${id}">${l}</label><input id="${id}" type="${t}" value="${esc(v??'')}" ${x}></div>`;
 const edT=(id,l,v,rows=6)=>`<div class="field"><label for="${id}">${l}</label><textarea id="${id}" rows="${rows}">${esc(v||'')}</textarea></div>`;
@@ -2907,7 +3003,7 @@ function edErr(t){ const e=$('#edErr'); if(!e) return; e.textContent=t||''; e.hi
 function edOpen(key){
   if(!txLogged()){toast('Najpierw zaloguj się w panelu admina');return;}
   const i=String(key).indexOf(':'), t=i<0?key:key.slice(0,i), id=i<0?'':key.slice(i+1);
-  ({cal:edCal,team:edTeam,rez:edRez,res:edRes,news:edNews,lobby:edLobby,liga:edLiga})[t]?.(id);
+  ({cal:edCal,team:edTeam,rez:edRez,res:edRes,news:edNews,vid:edVid,lobby:edLobby,liga:edLiga})[t]?.(id);
 }
 /* zapis jak w panelu admina; błąd walidacji zostaje w okienku */
 function edDo(fn,msg){
@@ -2932,7 +3028,7 @@ function edAct(a,k){
       if(a==='pull'){ const nk=edV('e_rsel'); const x=(D.rezerwowi||[]).find(r=>r.nick===nk); if(x&&!c.rows.some(r=>r.o===nk)) c.rows.push({o:nk,src:'pull',nick:nk,nr:x.nr??'',kraj:x.kraj||'',z:c.id}); }
       $('#edRows').innerHTML=edRowsHTML(); if(a==='addn'){ const f=document.getElementById('e_dn_'+(c.rows.length-1)); if(f) f.focus(); } return; }
   }
-  ({cal:edCalAct,team:edTeamAct,rez:edTeamAct,res:edResAct,news:edNewsAct,lobby:edLobbyAct,liga:edLigaAct})[c.t]?.(a,k);
+  ({cal:edCalAct,team:edTeamAct,rez:edTeamAct,res:edResAct,news:edNewsAct,vid:edVidAct,lobby:edLobbyAct,liga:edLigaAct})[c.t]?.(a,k);
 }
 
 /* ---- runda kalendarza ---- */
@@ -3081,6 +3177,24 @@ function edNewsAct(a){
       if(n.zmien.aktualnosci) delete n.zmien.aktualnosci[c.id]; },'Usunięto aktualność'); }
 }
 
+/* ---- film ---- */
+function edVid(id){
+  const add=id==='+', x=add?null:vidRaw().find(z=>z.id===String(id));
+  if(!add&&!x){toast('Tego filmu już nie ma');return;}
+  const e=x||{url:'',tytul:''}; ED.cur={t:'vid',id:add?null:x.id,add};
+  edShow(add?'Nowy film':'Film',`${edF('e_vurl','Link do filmu (YouTube, Vimeo albo Twitch)',e.url,'url','placeholder="https://www.youtube.com/watch?v=..."')}${edF('e_vtyt','Tytuł (nie musisz wpisywać)',e.tytul)}<p class="mu sm">Film pokaże się na stronie głównej w sekcji Filmy i odtworzy się bez wychodzenia ze strony.</p>`,
+    edB('save',add?'Dodaj':'Zapisz','btn')+(add?'':edB('del','Usuń film'))+edB('close','Anuluj'));
+}
+function edVidAct(a){
+  const c=ED.cur;
+  if(a==='save') return edDo(n=>{ const L=vidRaw(), f=vidInputs(edV('e_vurl'),edV('e_vtyt'),L,c.add?null:c.id);
+    if(c.add) L.unshift({id:'v'+Date.now().toString(36),...f});
+    else { const i=L.findIndex(x=>x.id===c.id); if(i<0) throw new Error('Tego filmu już nie ma.'); L[i]={...L[i],...f}; }
+    vidPut(n,L); },c.add?'Dodano film':'Zapisano film');
+  if(a==='del'){ if(!confirm('Usunąć ten film ze strony?')) return;
+    return edDo(n=>{ vidPut(n,vidRaw().filter(x=>x.id!==c.id)); },'Usunięto film'); }
+}
+
 /* ---- ustawienia lobby i ligi ---- */
 function edLobby(){
   ED.cur={t:'lobby'};
@@ -3204,7 +3318,7 @@ lgInit();
 txInit();
 {const c=DEMO?null:lsGet(LS_OV); if(c&&typeof c==='object'){OV=normOV(c); ovSig=JSON.stringify(c);}}
 initRLT();
-computeSafe(); safe('logo',applyLogo); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin); safe('formularz',initForm); safe('pliki',initDrop); route(); safe('RLT',renderRLT);
+computeSafe(); safe('logo',applyLogo); safe('filmy',renderVids); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin); safe('formularz',initForm); safe('pliki',initDrop); route(); safe('RLT',renderRLT);
 safe('teksty',txCheck); safe('teksty',txApply); safe('napisy',bind); safe('edytor',txBuild); safe('edytor',txUI); safe('edytor',nxInit);
 setInterval(tick,1000);
 loadRLT();
