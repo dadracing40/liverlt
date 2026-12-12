@@ -2010,6 +2010,15 @@ const liveChip=()=>LIVE_R.length?`<p class="src"><span class="chip warn">Uwzglę
 
 /* ---------- panel admina (#/admin): ręczne dodawanie i usuwanie, zapis w Firebase (live-timing nie jest potrzebny) ---------- */
 let OV={}, ovSig=''; const LS_OV='drl-ov'+LG.ls;
+/* Firebase oddaje obiekt z małymi liczbowymi kluczami (np. numery rund: kalendarz/1) jako tablicę z pustym miejscem (null) na początku.
+   Zamieniamy to z powrotem na zwykły obiekt i wyrzucamy puste wpisy, żeby nic nie czytało pól z null. */
+function normOV(j){
+  const o=(j&&typeof j==='object'&&!Array.isArray(j))?j:{};
+  const mapOf=m=>{ const r={}; if(m&&typeof m==='object') Object.keys(m).forEach(k=>{ const v=m[k]; if(v&&typeof v==='object') r[k]=v; }); return r; };
+  ['kalendarz','wyniki'].forEach(k=>{ if(k in o) o[k]=mapOf(o[k]); });
+  if(o.zmien&&typeof o.zmien==='object'&&!Array.isArray(o.zmien)&&('aktualnosci' in o.zmien)) o.zmien.aktualnosci=mapOf(o.zmien.aktualnosci);
+  return o;
+}
 const ACFG=LIGA.admin||{};
 const akey=()=>{const k=String(ACFG.apiKey||'').trim(); if(k) return k; try{return localStorage.getItem('drl-adm-key')||'';}catch(_){return '';}};
 const admMail=l=>{l=String(l||'').trim().toLowerCase(); if(!l||l.includes('@')) return l; const d=String(ACFG.domena||'').trim().replace(/^@/,''); return d?l+'@'+d:l;};
@@ -2043,19 +2052,19 @@ function applyOV(){
   D.aktualnosci=[...na.sort((a,b)=>String(b.id).localeCompare(String(a.id))),...(D.aktualnosci||[]).filter(a=>!ids.includes(a.id)&&!ra.includes(a.id)&&!ra.includes(a.tytul))];
   const za=Z.aktualnosci||{}; D.aktualnosci.forEach(a=>{ if(za[a.id]) Object.assign(a,za[a.id]); });
   const rc=(U.kalendarz||[]).map(Number); D.kalendarz=D.kalendarz.filter(c=>!rc.includes(Number(c.runda)));
-  Object.keys(o.kalendarz||{}).forEach(r=>{ const e=o.kalendarz[r]; if(rc.includes(Number(r))) return;
+  Object.keys(o.kalendarz||{}).forEach(r=>{ const e=o.kalendarz[r]; if(!e||typeof e!=='object'||rc.includes(Number(r))) return;
     let c=D.kalendarz.find(x=>Number(x.runda)===Number(r));
     if(!c){c={runda:Number(r),kod:'',gp:'',tor:'',miasto:'',dlugosc:null,okrazenia:null,zakrety:null,data:null};D.kalendarz.push(c);}
     Object.keys(e).forEach(f=>{c[f]=(f==='data'&&e[f]==='')?null:e[f];}); });
   D.kalendarz.sort((a,b)=>a.runda-b.runda);
   (U.wyniki||[]).forEach(r=>{delete D.wyniki[r];});
-  Object.keys(o.wyniki||{}).forEach(r=>{const w=o.wyniki[r]; D.wyniki[r]={kwalifikacje:w.kwalifikacje||[],wyscig:w.wyscig||[],dnf:w.dnf||[],najszybsze:w.najszybsze||'',reczne:true};});
+  Object.keys(o.wyniki||{}).forEach(r=>{const w=o.wyniki[r]; if(!w||typeof w!=='object') return; D.wyniki[r]={kwalifikacje:w.kwalifikacje||[],wyscig:w.wyscig||[],dnf:w.dnf||[],najszybsze:w.najszybsze||'',reczne:true};});
   maps();
 }
 async function loadOV(){
   if(DEMO) return; const b=dbBase(); if(!b) return;
   try{ const r=await fetch(b+'/'+LG.baza.strona+'.json',{cache:'no-store'}); if(!r.ok) return; const j=await r.json(), sg=JSON.stringify(j||{});
-    if(sg===ovSig) return; ovSig=sg; OV=j||{}; lsSet(LS_OV,OV); refresh(); }catch(_){}
+    if(sg===ovSig) return; ovSig=sg; OV=normOV(j); lsSet(LS_OV,OV); refresh(); }catch(_){}
 }
 /* zgłoszenia oczekujące: publiczny odczyt, dopisać może każdy (jednorazowo), usuwa tylko admin */
 const pendHash=s=>{let h=5381;for(const c of String(s))h=((h<<5)+h+c.codePointAt(0))>>>0;return h.toString(36);};
@@ -2118,7 +2127,7 @@ async function admSave(next){
     try{c=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));}catch(_){}
     throw new Error(`Baza odrzuciła zapis${why?' ('+why+')':''}. Konto: ${c.email||'?'}, UID: ${c.user_id||c.sub||'?'}, projekt: ${c.aud||'?'}. Sprawdź reguły w Firebase: ten UID musi być wpisany jako admin, a reguły opublikowane (Publish).`);
   }
-  OV=cp(next); ovSig=JSON.stringify(OV); lsSet(LS_OV,OV);
+  OV=normOV(cp(next)); ovSig=JSON.stringify(OV); lsSet(LS_OV,OV);
 }
 async function admDo(fn,msg){
   const n=cp(OV||{}); ['usun','dodaj','kalendarz','wyniki','ustaw','zmien','teksty','napisy'].forEach(k=>{n[k]=n[k]||{};});
@@ -3109,7 +3118,7 @@ window.addEventListener('hashchange',route);
 $$('i[data-i]').forEach(e=>{e.outerHTML=ico(e.dataset.i);});
 lgInit();
 txInit();
-{const c=DEMO?null:lsGet(LS_OV); if(c&&typeof c==='object'){OV=c; ovSig=JSON.stringify(c);}}
+{const c=DEMO?null:lsGet(LS_OV); if(c&&typeof c==='object'){OV=normOV(c); ovSig=JSON.stringify(c);}}
 initRLT();
 computeSafe(); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin); safe('formularz',initForm); safe('pliki',initDrop); route(); safe('RLT',renderRLT);
 safe('teksty',txCheck); safe('teksty',txApply); safe('napisy',bind); safe('edytor',txBuild); safe('edytor',txUI); safe('edytor',nxInit);
