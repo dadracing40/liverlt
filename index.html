@@ -515,7 +515,7 @@ body.tx-on .totop{display:none}
 <div class="hdr-r">
 <div class="lgsw" role="group" aria-label="Wybór ligi"></div><span class="lg-badge" aria-hidden="true"></span>
 <a class="btn btn-sm cta" href="#/zapisy">Zapisz się</a>
-<a class="adm-lnk" href="#/admin" data-nav="admin" aria-label="Panel admina" title="Panel admina"><i data-i="shield"></i></a>
+<a class="adm-lnk" href="#/admin" data-nav="admin" data-adm-only hidden aria-label="Panel admina" title="Panel admina"><i data-i="shield"></i></a>
 <button class="menu-btn" type="button" aria-label="Otwórz menu" aria-expanded="false" aria-controls="mnav"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
 </div>
 </div>
@@ -530,7 +530,7 @@ body.tx-on .totop{display:none}
 <a href="#/regulamin" data-nav="regulamin">Regulamin</a>
 <a href="#/live" data-nav="live" class="nav-live" hidden><span class="ldot" aria-hidden="true"></span>Na żywo</a>
 <a class="btn" href="#/zapisy">Zapisz się na sezon</a>
-<a class="adm-mn" href="#/admin" data-nav="admin">Panel admina</a>
+<a class="adm-mn" href="#/admin" data-nav="admin" data-adm-only hidden>Panel admina</a>
 </nav>
 
 <main id="main">
@@ -3016,6 +3016,13 @@ function lgInit(){
   $$('.lg-badge').forEach(e=>{e.textContent=LG.nazwa;});
   document.documentElement.setAttribute('data-liga',LG.id);
 }
+/* ukryte wejście do panelu: 5 szybkich kliknięć w logo (działa też dotykiem). To tylko skrót: logowanie dalej jest wymagane. */
+const LOGOCK={n:0,t:0};
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.hdr .logo')){LOGOCK.n=0;return;}
+  const t=Date.now(); LOGOCK.n=(t-LOGOCK.t<1200)?LOGOCK.n+1:1; LOGOCK.t=t;
+  if(LOGOCK.n>=5){LOGOCK.n=0; e.preventDefault(); if(location.hash!=='#/admin') location.hash='#/admin'; else route();}
+});
 document.addEventListener('click',e=>{
   const lg=e.target.closest('a[data-lg]');
   if(lg){ e.preventDefault(); const id=lg.dataset.lg; if(id===LG.id||!Object.prototype.hasOwnProperty.call(LIGI,id)) return;
