@@ -1489,7 +1489,7 @@ function initForm(){
       sent=auto&&(await Promise.all(jobs)).some(Boolean);
       reserved=await resJob;
     }
-    const rtxt=reserved&&TEAM[g('zespol')]?`<p class="mu">Miejsce w zespole ${esc(TEAM[g('zespol')].nazwa)} zostało wstępnie zarezerwowane do czasu zatwierdzenia przez administrację.</p>`:'';
+    const rtxt=reserved&&TEAM[g('zespol')]?`<p class="mu">Miejsce w zespole ${esc(TEAM[g('zespol')].nazwa)} zostało wstępnie zarezerwowane do czasu zatwierdzenia przez administrację.</p>`:(reserved&&g('zespol')==='rezerwa'?`<p class="mu">Zapisaliśmy Cię na listę rezerwowych do czasu zatwierdzenia przez administrację. Zobaczysz się na liście w zakładce Stawka, z dopiskiem „oczekuje”.</p>`:'');
     btn.disabled=false; btn.innerHTML=btnHTML;
     out.hidden=false;
     out.innerHTML=sent?`<span class="eyebrow">Gotowe</span><h2 class="tw h3">Zgłoszenie wysłane</h2><p class="mu">Dzięki, ${esc(g('nick'))}! Odezwiemy się na Discordzie. W międzyczasie dołącz do serwera ligi.</p>${rtxt}<div class="row"><a class="btn" data-discord href="${esc(discordHref())}">Discord ligi ${ico('ext')}</a></div>`
