@@ -84,30 +84,39 @@ button,input,select,textarea{font:inherit;color:inherit}
 .demo{background:#2A160D;border-bottom:1px solid #5A2E18;color:#FFD2BF;font-size:14px;padding:10px 0;text-align:center}
 .demo a{text-decoration:underline;font-weight:600;margin-left:8px}
 .hdr{position:sticky;top:0;z-index:60;background:rgba(10,10,12,.86);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
-.hdr .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;height:72px}
+.hdr .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;height:72px;max-width:1320px}
 .logo{display:flex;align-items:center;gap:12px;min-height:44px}
 .logo-mark{width:30px;height:30px;border-radius:3px;background:repeating-conic-gradient(var(--tx) 0 25%,var(--ink) 0 50%) 0 0/15px 15px;box-shadow:0 0 0 2px var(--tx);flex:none}
 .logo-t{font-family:var(--disp);font-weight:900;font-size:21px;letter-spacing:.02em;text-transform:uppercase;line-height:1;white-space:nowrap}
-.nav{display:flex;align-items:center;gap:20px;font-size:15px;font-weight:500}
+.nav{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:500}
 .nav a{position:relative;padding:12px 0;color:#C9C9CF;white-space:nowrap;transition:color .2s}
 .nav a:hover,.nav a.on{color:#fff}
 .nav a.on::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;background:var(--ac)}
-.hdr-r{display:flex;align-items:center;gap:12px}
+.hdr-r{display:flex;align-items:center;gap:10px}
+.hdr .cta{padding:0 14px}
 .lgsw{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line2);border-radius:999px}
-.lgsw a{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--mu2);white-space:nowrap;transition:color .2s,background .2s}
+.lgsw a{display:inline-flex;align-items:center;min-height:34px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--mu2);white-space:nowrap;transition:color .2s,background .2s}
 .lgsw a:hover{color:#fff}
 .lgsw a.on{background:var(--ac);color:var(--ink)}
 .lg-badge{display:none;align-items:center;min-height:28px;padding:0 10px;border-radius:999px;background:var(--ac);color:var(--ink);font-size:12px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
 .mnav .lgsw{align-self:flex-start;margin:4px 0 12px}
 .mnav .lgsw a{font-family:var(--body);font-size:16px;font-weight:600;min-height:44px;padding:0 20px;border-bottom:0;text-transform:none;color:var(--mu2)}
 .mnav .lgsw a.on{color:var(--ink)}
+.adm-lnk{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--line2);border-radius:2px;color:var(--mu2);font-size:13px;font-weight:600;letter-spacing:.02em;transition:color .2s,border-color .2s}
+.adm-lnk .ico{width:18px;height:18px}
+.adm-lnk:hover,.adm-lnk.on{color:#fff;border-color:var(--mu)}
+.adm-lnk.in{color:var(--ac);border-color:var(--ac)}
+@media (max-width:760px){.hdr .adm-lnk{display:none}}
+.mnav .adm-mn{font-family:var(--body);font-size:16px;font-weight:500;text-transform:none;color:var(--mu2);border-bottom:0;margin-top:12px}
+.mnav .adm-mn.on{color:var(--ac)}
+@media (min-width:761px){.mnav .adm-mn{display:none}}
 .menu-btn{display:none;width:44px;height:44px;border:1px solid var(--line2);border-radius:2px;background:none;cursor:pointer;align-items:center;justify-content:center}
 .mnav{position:fixed;inset:72px 0 0 0;z-index:55;background:var(--bg);display:none;flex-direction:column;padding:16px clamp(20px,5vw,64px) 40px;overflow:auto}
 .mnav a{font-family:var(--disp);font-weight:700;font-size:28px;padding:14px 0;border-bottom:1px solid var(--line);text-transform:uppercase}
 .mnav a.on{color:var(--ac)}
 .mnav .btn{margin-top:24px;font-size:16px}
 body.menu-open{overflow:hidden}body.menu-open .mnav{display:flex}
-@media (max-width:1220px){.nav{display:none}.menu-btn{display:inline-flex}}
+@media (max-width:1239px){.nav{display:none}.menu-btn{display:inline-flex}}
 @media (max-width:760px){.hdr .lgsw{display:none}.lg-badge{display:inline-flex}}
 @media (max-width:620px){.hdr .cta{display:none}.logo-t{font-size:18px}}
 @media (max-width:400px){.logo-t{font-size:15px}.logo{gap:8px}.logo-mark{width:24px;height:24px}.hdr-r{gap:8px}}
@@ -506,6 +515,7 @@ body.tx-on .totop{display:none}
 <div class="hdr-r">
 <div class="lgsw" role="group" aria-label="Wybór ligi"></div><span class="lg-badge" aria-hidden="true"></span>
 <a class="btn btn-sm cta" href="#/zapisy">Zapisz się</a>
+<a class="adm-lnk" href="#/admin" data-nav="admin" aria-label="Panel admina" title="Panel admina"><i data-i="shield"></i></a>
 <button class="menu-btn" type="button" aria-label="Otwórz menu" aria-expanded="false" aria-controls="mnav"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
 </div>
 </div>
@@ -520,6 +530,7 @@ body.tx-on .totop{display:none}
 <a href="#/regulamin" data-nav="regulamin">Regulamin</a>
 <a href="#/live" data-nav="live" class="nav-live" hidden><span class="ldot" aria-hidden="true"></span>Na żywo</a>
 <a class="btn" href="#/zapisy">Zapisz się na sezon</a>
+<a class="adm-mn" href="#/admin" data-nav="admin">Panel admina</a>
 </nav>
 
 <main id="main">
@@ -931,7 +942,7 @@ body.tx-on .totop{display:none}
 </div>
 <div class="ftr-cols">
 <nav aria-label="Sezon"><p class="lbl">Sezon</p><a href="#/kalendarz">Kalendarz</a><a href="#/wyniki">Wyniki</a><a href="#/klasyfikacja">Klasyfikacja</a><a href="#/live">Na żywo</a><a href="#/rlt" data-adm-only hidden>Dane z RLT</a></nav>
-<nav aria-label="Liga"><p class="lbl">Liga</p><a href="#/stawka">Stawka</a><a href="#/regulamin">Regulamin</a><a href="#/zapisy">Zapisy</a><a href="#/admin">Panel admina</a></nav>
+<nav aria-label="Liga"><p class="lbl">Liga</p><a href="#/stawka">Stawka</a><a href="#/regulamin">Regulamin</a><a href="#/zapisy">Zapisy</a></nav>
 <nav aria-label="Społeczność"><p class="lbl">Społeczność</p><a data-discord href="#/zapisy">Discord</a><a href="#/zapisy">FAQ</a></nav>
 </div>
 </div>
@@ -2226,7 +2237,7 @@ async function admClick(a,k){
       Gdy dane się zmienią i oryginalnego tekstu już nie ma, strona sama wraca do tekstu automatycznego. */
 const TX={on:false,cur:null,before:'',cancel:false,last:null,btn:null,lk:'tk',pend:null,px:0,py:0,goSig:'',tabHint:false,orig:new Map(),own:new Map()};
 const TXDENY=new Set(['nextEyebrow','nextTitle','lvEyebrow','lvTitle','nrErr']);
-const TXSKIP='script,style,svg,noscript,template,textarea,select,option,[data-bind],.lgsw,.lg-badge,#toast,#txBar,#txFab';
+const TXSKIP='script,style,svg,noscript,template,textarea,select,option,[data-bind],.lgsw,.lg-badge,.adm-lnk,.adm-mn,#toast,#txBar,#txFab';
 const TXHINT=[['#news','Aktualności'],['#nextRace,#nextEyebrow,#nextTitle,#calStrip,#calList,#gpView','Kalendarz'],['#teamPrev,#gridView,#fTeam','Zespoły lub Kierowcy'],['#standPrev,#standView,#resView','Wyniki'],['#setTbl,#joinKv,[data-bind]','Ustawienia']];
 const txHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);};
 const txOwn=el=>[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join('\u0001');
@@ -2274,7 +2285,7 @@ function txApply(){
     const w=txClean(T[k]); if(txNorm(el.innerHTML)!==txNorm(w)) el.innerHTML=w; });
 }
 const txLogged=()=>!DEMO&&!FRAMED&&!!(ADM.ref||ADM.tok);
-const admOnly=()=>$$('[data-adm-only]').forEach(e=>{e.hidden=!txLogged();});
+const admOnly=()=>{$$('[data-adm-only]').forEach(e=>{e.hidden=!txLogged();});$$('.adm-lnk').forEach(e=>{e.classList.toggle('in',txLogged());e.title=txLogged()?'Panel admina (zalogowany)':'Panel admina';});};
 function txGoOpts(){
   const g=$('#txGo'); if(!g||!ST||!ST.R) return;
   const sig=ST.R.map(r=>r.runda+'\u0001'+r.gp).join('|'); if(sig===TX.goSig&&g.options.length) return; TX.goSig=sig;
