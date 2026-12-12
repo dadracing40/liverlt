@@ -1959,6 +1959,8 @@ function renderRLT(){
 /* ---------- live timing (przekaźnik dad-live → Firebase / strumień) ---------- */
 const LV={url:null,es:null,data:null,last:0,conn:false,err:'',hideT:null,rT:null,override:false};
 const GTEAM={0:'mercedes',1:'ferrari',2:'redbull',3:'williams',4:'astonmartin',5:'alpine',6:'racingbulls',7:'haas',8:'mclaren',9:'audi'};
+/* dodatek „2026 Season Pack”: zespoły mają numery 476-486, a w formacie 2025 (jeden bajt) 220-230 */
+['mercedes','ferrari','redbull','williams','astonmartin','alpine','racingbulls','haas','mclaren','audi','cadillac'].forEach((id,i)=>{GTEAM[476+i]=id;GTEAM[220+i]=id;});
 const SESJE={1:'Trening 1',2:'Trening 2',3:'Trening 3',4:'Trening',5:'Kwalifikacje Q1',6:'Kwalifikacje Q2',7:'Kwalifikacje Q3',8:'Kwalifikacje',9:'Kwalifikacje (1 okrążenie)',10:'Kwalifikacje do sprintu SQ1',11:'Kwalifikacje do sprintu SQ2',12:'Kwalifikacje do sprintu SQ3',13:'Kwalifikacje do sprintu',14:'Kwalifikacje do sprintu (1 okrążenie)',15:'Wyścig',16:'Wyścig 2',17:'Wyścig 3',18:'Time Trial'};
 const POGODA=['Słonecznie','Lekkie zachmurzenie','Pochmurno','Lekki deszcz','Ulewa','Burza'];
 const OPONY={16:['S','#FF3B3B','miękkie'],17:['M','#FFD12E','pośrednie'],18:['H','#F2F2F2','twarde'],7:['I','#3BD16F','przejściowe'],8:['W','#2E8BFF','deszczowe']};
