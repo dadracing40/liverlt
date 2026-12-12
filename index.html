@@ -87,6 +87,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hdr .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;height:72px;max-width:1320px}
 .logo{display:flex;align-items:center;gap:12px;min-height:44px}
 .logo-mark{width:30px;height:30px;border-radius:3px;background:repeating-conic-gradient(var(--tx) 0 25%,var(--ink) 0 50%) 0 0/15px 15px;box-shadow:0 0 0 2px var(--tx);flex:none}
+.logo-img{display:block;flex:none;height:34px;width:auto;max-width:120px;object-fit:contain}
 .logo-t{font-family:var(--disp);font-weight:900;font-size:21px;letter-spacing:.02em;text-transform:uppercase;line-height:1;white-space:nowrap}
 .nav{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:500}
 .nav a{position:relative;padding:12px 0;color:#C9C9CF;white-space:nowrap;transition:color .2s}
@@ -122,8 +123,8 @@ body.menu-open{overflow:hidden}body.menu-open .mnav{display:flex}
 @media (max-width:1239px){.nav{display:none}.menu-btn{display:inline-flex}}
 @media (max-width:760px){.hdr .lgsw{display:none}.lg-badge{display:inline-flex}}
 @media (max-width:620px){.hdr .cta{display:none}.logo-t{font-size:18px}}
-@media (max-width:400px){.logo-t{font-size:15px}.logo{gap:8px}.logo-mark{width:24px;height:24px}.hdr-r{gap:8px}}
-@media (max-width:350px){.logo-t{font-size:13px;letter-spacing:0}.logo{gap:6px}.logo-mark{width:20px;height:20px}.lg-badge{padding:0 8px;font-size:11px}.hdr-r{gap:6px}.menu-btn{width:40px}}
+@media (max-width:400px){.logo-t{font-size:15px}.logo{gap:8px}.logo-mark{width:24px;height:24px}.logo-img{height:28px;max-width:84px}.hdr-r{gap:8px}}
+@media (max-width:350px){.logo-t{font-size:13px;letter-spacing:0}.logo{gap:6px}.logo-mark{width:20px;height:20px}.logo-img{height:24px;max-width:64px}.lg-badge{padding:0 8px;font-size:11px}.hdr-r{gap:6px}.menu-btn{width:40px}}
 /* pages */
 .page{display:none}.page.on{display:block;animation:pin .45s ease both}
 @keyframes pin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -467,6 +468,12 @@ h2>.ted{top:50%;transform:translateY(-50%);right:0}
 .edrow-b{display:flex;gap:6px}.edrow-b .btn2{min-height:48px;padding:0 14px}.edrow-b [disabled]{visibility:hidden}
 .edsel{min-width:240px}
 .edcolor{min-height:48px;width:100%;padding:4px;background:var(--bg);border:1px solid var(--line2);border-radius:2px;cursor:pointer}
+.logo-ed{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:14px;border:1px solid var(--line2);border-radius:2px;background:var(--bg)}
+.logo-ed-pv{width:84px;height:84px;display:grid;place-items:center;flex:none;background:#0A0A0C;border:1px solid var(--line)}
+.logo-ed-pv img{display:block;max-width:72px;max-height:72px;object-fit:contain}
+.logo-ed-in{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.logo-ed-in input[type=file]{width:100%}
+.logo-ed-in .bad{color:#FF9A80}
 .edchk{display:flex;gap:10px;align-items:center;font-weight:600}.edchk input{width:20px;height:20px;accent-color:var(--ac)}
 body.ed-open{overflow:hidden}
 @media (max-width:640px){#edFoot{gap:8px;padding-top:10px;padding-bottom:10px}#edFoot .btn,#edFoot .btn2{min-height:42px;padding:0 12px;font-size:12px}#edFoot [data-ed-a=close]{display:none}.edrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.edrow .field:first-child,.edrow .field:nth-child(4),.edrow-b{grid-column:1/-1}.ted{font-size:11px;padding:5px 8px}}
@@ -970,6 +977,7 @@ const LIGA = {
   nazwa: "DAD Racing League",
   sezon: 1,
   zapisyOtwarte: true,
+  logo: "",   // logo ligi. Pusto = domyślna szachownica. Wgrasz je w panelu admina (Ustawienia → Logo ligi) albo wpiszesz nazwę pliku obok strony, np. "logo.png".
   linki: { discord: "", youtube: "", twitch: "", instagram: "", tiktok: "" },
   formularz: "", // opcjonalnie adres usługi formularzy (np. Formspree). Pusto = zgłoszenie do skopiowania na Discord.
   worker: "https://dad-zgloszenia.dadracing40.workers.dev",    // adres Workera Cloudflare, który przyjmuje zgłoszenia (instrukcja: INSTRUKCJA-cloudflare.md). Adres webhooka Discorda trzymasz WYŁĄCZNIE w sekretach Workera.
@@ -1717,7 +1725,7 @@ async function loadRLT(manual){
   } finally { loading=false; }
 }
 function refresh(){
-  computeSafe(); safe('teksty',txApply); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin);
+  computeSafe(); safe('logo',applyLogo); safe('teksty',txApply); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin);
   const [p,a]=decodeURIComponent(location.hash.replace(/^#\/?/,'')).split('/');
   if(p&&!['start','zapisy','rlt','admin'].includes(p)&&VIEWS[p]) safe('widok „'+p+'”',VIEWS[p],a);
   safe('RLT',renderRLT); safe('licznik',tick); safe('edytor',nxApply);
@@ -2008,6 +2016,79 @@ function applyLive(){
 const liveNote=()=>`<p class="src"><span class="chip warn">Wyniki nieoficjalne, prosto z gry. Oficjalne z karami zastąpią je po eksporcie z RLT.</span></p>`;
 const liveChip=()=>LIVE_R.length?`<p class="src"><span class="chip warn">Uwzględnia wyniki nieoficjalne z gry (${pl(LIVE_R.length,'runda','rundy','rundy')} ${LIVE_R.join(', ')})</span></p>`:'';
 
+/* ---------- logo ligi ----------
+   D.logo = obraz wgrany w panelu (data:image) albo nazwa pliku obok strony (np. logo.png). Puste = domyślna szachownica.
+   Obce adresy http(s) odrzucamy: i tak blokuje je polityka CSP, a dane z bazy nie mogą wskazać cudzego serwera. */
+const LOGO_DEF=(()=>{const l=document.querySelector('link[rel="icon"]'); return l?l.getAttribute('href'):'';})();
+const logoSrc=v=>{ v=String(v??'').trim(); if(!v||v.length>400000) return '';
+  if(/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+\/=]+$/i.test(v)) return v;
+  if(/^\w[\w.\/-]*\.(png|jpe?g|webp|gif|svg)$/i.test(v)&&!v.includes('..')) return v; return ''; };
+let LOGO_FAV='';
+function logoFavicon(src){
+  const ic=document.querySelector('link[rel="icon"]'); if(!ic||LOGO_FAV===src) return; LOGO_FAV=src;
+  if(!src){ ic.setAttribute('href',LOGO_DEF); return; }
+  /* ikonę karty rysujemy na kwadracie 64x64, żeby nierówne logo nie zostało rozciągnięte */
+  const im=new Image(); im.onload=()=>{ try{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'),
+      k=Math.min(60/im.naturalWidth,60/im.naturalHeight), w=im.naturalWidth*k, h=im.naturalHeight*k; g.drawImage(im,(64-w)/2,(64-h)/2,w,h);
+      if(LOGO_FAV===src) ic.setAttribute('href',c.toDataURL('image/png')); }catch(_){} };
+  im.src=src;
+}
+function applyLogo(){
+  const src=logoSrc(D.logo);
+  $$('.logo').forEach(a=>{ const cur=a.querySelector('.logo-mark,.logo-img'); if(!cur) return;
+    if(src){
+      if(cur.tagName==='IMG'){ if(cur.getAttribute('src')!==src) cur.setAttribute('src',src); }
+      else { const i=document.createElement('img'); i.className='logo-img'; i.alt=''; i.decoding='async'; i.setAttribute('src',src); cur.replaceWith(i); } }
+    else if(cur.tagName==='IMG'){ const m=document.createElement('span'); m.className='logo-mark'; m.setAttribute('aria-hidden','true'); cur.replaceWith(m); } });
+  logoFavicon(src);
+}
+/* wybrany plik zmniejszamy (maks. 256 px) i zapisujemy jako PNG albo WebP, żeby strona i baza nie robiły się ciężkie */
+function logoRead(f){
+  return new Promise((ok,no)=>{
+    if(!f) return no(new Error('Nie wybrano pliku.'));
+    if(!/^image\/(png|jpeg|webp|gif|svg\+xml)$/.test(f.type)) return no(new Error('Wybierz obraz PNG, JPG, WebP, GIF albo SVG.'));
+    if(f.size>8*1024*1024) return no(new Error('Plik jest za duży (maksymalnie 8 MB).'));
+    const fr=new FileReader(); fr.onerror=()=>no(new Error('Nie udało się odczytać pliku.'));
+    fr.onload=()=>{ const im=new Image(); im.onerror=()=>no(new Error('Nie udało się otworzyć obrazu. Spróbuj innego pliku.'));
+      im.onload=()=>{ try{
+        const w0=im.naturalWidth||256, h0=im.naturalHeight||256; let out='';
+        for(const mx of [256,192,128,96]){
+          const k=Math.min(1,mx/Math.max(w0,h0)), w=Math.max(1,Math.round(w0*k)), h=Math.max(1,Math.round(h0*k));
+          const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(im,0,0,w,h);
+          out=c.toDataURL('image/png');
+          if(out.length>80000){ const wp=c.toDataURL('image/webp',.85); if(/^data:image\/webp/.test(wp)&&wp.length<out.length) out=wp; }
+          if(out.length<=80000) break; }
+        if(!logoSrc(out)||out.length>150000) return no(new Error('Logo jest zbyt złożone. Wybierz prostszy plik.'));
+        ok(out); }catch(_){ no(new Error('Nie udało się przetworzyć obrazu.')); } };
+      im.src=fr.result; };
+    fr.readAsDataURL(f); });
+}
+/* LOGOD.v: undefined = bez zmian, '' = usuń logo, tekst = nowe logo (zapisze się po kliknięciu „Zapisz”) */
+const LOGOD={v:undefined};
+const logoPending=()=>LOGOD.v!==undefined&&(LOGOD.v||'')!==(D.logo||'');
+function logoBox(p){
+  const pe=logoPending(), s=logoSrc(pe?LOGOD.v:D.logo);
+  const st=!pe?(s?'To jest aktualne logo ligi.':'Teraz działa domyślna szachownica.'):(LOGOD.v?'Nowe logo wczytane. Kliknij „Zapisz”, żeby je zastosować.':'Logo zostanie usunięte po kliknięciu „Zapisz”.');
+  return `<div class="field"><label for="${p}">Logo ligi</label><div class="logo-ed"><div class="logo-ed-pv" id="${p}_pv">${s?`<img src="${esc(s)}" alt="Podgląd logo">`:'<span class="logo-mark" aria-hidden="true"></span>'}</div>
+<div class="logo-ed-in"><input id="${p}" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"><span class="mu sm" id="${p}_st" role="status">${st} Najlepiej PNG albo SVG z przezroczystym tłem. Pokaże się w nagłówku, stopce i na karcie przeglądarki.</span>
+<button type="button" class="btn2 btn-sm" ${p[0]==='e'?'data-ed-a':'data-a'}="logoRm">Usuń logo (wróć do szachownicy)</button></div></div></div>`;
+}
+function logoPv(p,err){
+  const pv=document.getElementById(p+'_pv'), st=document.getElementById(p+'_st'); if(!pv||!st) return;
+  const pe=logoPending(), s=logoSrc(pe?LOGOD.v:D.logo);
+  pv.innerHTML=s?`<img src="${esc(s)}" alt="Podgląd logo">`:'<span class="logo-mark" aria-hidden="true"></span>';
+  st.classList.toggle('bad',!!err);
+  st.textContent=err||(!pe?(s?'To jest aktualne logo ligi.':'Teraz działa domyślna szachownica.'):(LOGOD.v?`Nowe logo wczytane (${Math.max(1,Math.round(LOGOD.v.length*.75/1024))} KB). Kliknij „Zapisz”, żeby je zastosować.`:'Logo zostanie usunięte po kliknięciu „Zapisz”.'));
+}
+function logoRm(p){ LOGOD.v=''; const f=document.getElementById(p); if(f) f.value=''; logoPv(p); }
+/* zapis do ręcznych zmian ligi; przy usunięciu zostaje pusty napis, żeby przebić ewentualny plik wpisany w bloku DANE LIGI */
+function logoPut(n){ if(LOGOD.v===undefined) return;
+  if(LOGOD.v&&!logoSrc(LOGOD.v)) throw new Error('Logo jest nieprawidłowe. Wybierz plik jeszcze raz.');
+  if(LOGOD.v) n.ustaw.logo=LOGOD.v; else if(OVB.snap&&OVB.snap.logo) n.ustaw.logo=''; else delete n.ustaw.logo; }
+document.addEventListener('change',async e=>{ const t=e.target; if(!t||t.type!=='file'||!/^[ae]_logo$/.test(t.id)) return;
+  const f=t.files&&t.files[0]; if(!f) return;
+  try{ LOGOD.v=await logoRead(f); logoPv(t.id); }catch(x){ t.value=''; logoPv(t.id,x.message||'Nie udało się wczytać pliku.'); } });
+
 /* ---------- panel admina (#/admin): ręczne dodawanie i usuwanie, zapis w Firebase (live-timing nie jest potrzebny) ---------- */
 let OV={}, ovSig=''; const LS_OV='drl-ov'+LG.ls;
 /* Firebase oddaje obiekt z małymi liczbowymi kluczami (np. numery rund: kalendarz/1) jako tablicę z pustym miejscem (null) na początku.
@@ -2198,7 +2279,7 @@ function admTab(){
   }
   if(t==='set'){
     const L=D.linki||{};
-    return `<div class="card adm-card"><h2 class="tw h3">Ustawienia ligi</h2><div class="adm-grid">${fld('a_naz','Nazwa ligi',D.nazwa)}${fld('a_sez','Numer sezonu',D.sezon,'number')}</div><label style="display:flex;gap:10px;align-items:center;margin:16px 0"><input type="checkbox" id="a_zap" ${D.zapisyOtwarte?'checked':''}> Zapisy otwarte</label><div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>fld('a_l_'+k,cap(k),L[k]||'')).join('')}</div>${D.webhook?'<div class="errs" role="status" style="margin-bottom:16px"><span>W bazie jest zapisany stary webhook zgłoszeń, który był publicznie widoczny. Kliknij Zapisz, żeby go usunąć, a na Discordzie usuń ten webhook i utwórz nowy. Nowy adres wpisz tylko w sekretach Workera Cloudflare.</span></div>':''}<div class="adm-grid">${fld('a_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${fld('a_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>${area('a_ust','Ustawienia lobby (każde w osobnym wierszu, np. Pogoda: Dynamiczna)',(D.ustawienia||[]).map(([k,v])=>k+': '+v).join('\n'),10)}<button type="button" class="btn btn-sm" data-a="saveSet">Zapisz</button></div>`;
+    return `<div class="card adm-card"><h2 class="tw h3">Ustawienia ligi</h2><div class="adm-grid">${fld('a_naz','Nazwa ligi',D.nazwa)}${fld('a_sez','Numer sezonu',D.sezon,'number')}</div>${logoBox('a_logo')}<label style="display:flex;gap:10px;align-items:center;margin:16px 0"><input type="checkbox" id="a_zap" ${D.zapisyOtwarte?'checked':''}> Zapisy otwarte</label><div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>fld('a_l_'+k,cap(k),L[k]||'')).join('')}</div>${D.webhook?'<div class="errs" role="status" style="margin-bottom:16px"><span>W bazie jest zapisany stary webhook zgłoszeń, który był publicznie widoczny. Kliknij Zapisz, żeby go usunąć, a na Discordzie usuń ten webhook i utwórz nowy. Nowy adres wpisz tylko w sekretach Workera Cloudflare.</span></div>':''}<div class="adm-grid">${fld('a_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${fld('a_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>${area('a_ust','Ustawienia lobby (każde w osobnym wierszu, np. Pogoda: Dynamiczna)',(D.ustawienia||[]).map(([k,v])=>k+': '+v).join('\n'),10)}<button type="button" class="btn btn-sm" data-a="saveSet">Zapisz</button></div>`;
   }
   return `<div class="card adm-card"><h2 class="tw h3">Wszystkie ręczne zmiany (JSON)</h2><p class="mu sm">Dla zaawansowanych. Klucz <code>ustaw</code> nadpisuje dowolne pole bloku DANE LIGI (np. <code>ustawienia</code>, <code>zespoly</code>, <code>linki</code>). Pozostałe klucze: <code>dodaj</code>, <code>usun</code>, <code>zmien</code>, <code>kalendarz</code>, <code>wyniki</code>, <code>teksty</code> i <code>napisy</code> (teksty zmienione w trybie edycji).</p>${area('a_json','',JSON.stringify(OV||{},null,2),16)}<div class="row" style="margin-top:20px"><button type="button" class="btn btn-sm" data-a="saveJson" style="margin-top:0">Zapisz JSON</button><button type="button" class="btn2 btn-sm" data-a="clearAll">Usuń wszystkie ręczne zmiany</button></div></div>`;
 }
@@ -2218,7 +2299,7 @@ document.addEventListener('keydown',e=>{ if(e.key!=='Enter'||!e.target) return;
 document.addEventListener('change',e=>{ if(e.target&&e.target.id==='a_rsel'){ADM.round=e.target.value;renderAdmin();} });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(b&&b.closest('#admView')) admClick(b.dataset.a,b.dataset.k); });
 async function admClick(a,k){
-  if(a==='tab'){ADM.tab=k;ADM.edit=null;renderAdmin();if(k==='zgl') loadPend(true).then(renderAdmin);return;}
+  if(a==='tab'){ADM.tab=k;ADM.edit=null;LOGOD.v=undefined;renderAdmin();if(k==='zgl') loadPend(true).then(renderAdmin);return;}
   if(a==='logout'){admOut();ADM.err='';renderAdmin();return;}
   if(a==='login'){ const kk=document.getElementById('a_key'), typed=kk?kk.value.replace(/["'`\s]/g,''):'';
     ADM.lgn=iv('a_login'); ADM.kt=typed; const rb=document.getElementById('a_rem'); ADM.rem=rb?rb.checked:true;
@@ -2280,7 +2361,8 @@ async function admClick(a,k){
   if(a==='rmRes'){ if(!confirm('Usunąć wyniki tej rundy ze strony?')) return;
     return admDo(n=>{delete n.wyniki[ADM.round]; addTo(n.usun,'wyniki',Number(ADM.round));},'Usunięto wyniki'); }
   if(a==='resetRes') return admDo(n=>{delete n.wyniki[ADM.round]; n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==Number(ADM.round));},'Przywrócono');
-  if(a==='saveSet') return admDo(n=>{const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=linkIn(x,iv('a_l_'+x));});
+  if(a==='logoRm'){ logoRm('a_logo'); return; }
+  if(a==='saveSet') return admDo(n=>{logoPut(n); const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=linkIn(x,iv('a_l_'+x));});
     n.ustaw.nazwa=iv('a_naz')||D.nazwa; n.ustaw.sezon=Number(iv('a_sez'))||D.sezon; n.ustaw.zapisyOtwarte=!!iv('a_zap'); n.ustaw.linki=L;
     delete n.ustaw.webhook; /* adres webhooka trzymamy w sekretach Workera, nie w publicznej bazie */
     const lb=iv('a_lob'), od=iv('a_odp'); if(lb!=='') n.ustaw.lobbyMin=Math.max(0,Number(lb)||0); if(od!=='') n.ustaw.odprawaMin=Math.max(0,Number(od)||0);
@@ -2810,7 +2892,7 @@ function edBox(){
   m=$('#edBox');
   m.addEventListener('click',e=>{ if(e.target===m){edClose();return;} const b=e.target.closest('[data-ed-a]'); if(b) edAct(b.dataset.edA,b.dataset.k); });
   m.addEventListener('keydown',e=>{ if(e.key==='Escape'){e.preventDefault();edClose();}
-    else if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'&&!e.isComposing){e.preventDefault();edAct('save');} });
+    else if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'&&e.target.type!=='file'&&!e.isComposing){e.preventDefault();edAct('save');} });
   m.addEventListener('change',e=>{ if(e.target.id==='e_rsel') edAct('pull'); });
   return m;
 }
@@ -3014,8 +3096,9 @@ function edLobbyAct(a){
     if(lb!=='') n.ustaw.lobbyMin=Math.max(0,Number(lb)||0); if(od!=='') n.ustaw.odprawaMin=Math.max(0,Number(od)||0); },'Zapisano ustawienia lobby');
 }
 function edLiga(){
-  const L=D.linki||{}; ED.cur={t:'liga'};
+  const L=D.linki||{}; ED.cur={t:'liga'}; LOGOD.v=undefined;
   edShow('Ustawienia ligi',`<div class="adm-grid">${edF('e_naz','Nazwa ligi',D.nazwa)}${edF('e_sez','Numer sezonu',D.sezon,'number','min="1"')}</div>
+${logoBox('e_logo')}
 <label class="edchk"><input type="checkbox" id="e_zap" ${D.zapisyOtwarte?'checked':''}> Zapisy otwarte</label>
 <div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>edF('e_l_'+k,cap(k)+' (link)',L[k]||'','url')).join('')}</div>
 ${D.webhook?'<p class="mu sm">W bazie jest zapisany stary, publiczny webhook zgłoszeń. Zapisz ustawienia, żeby go usunąć, i utwórz na Discordzie nowy.</p>':''}`,
@@ -3023,7 +3106,8 @@ ${D.webhook?'<p class="mu sm">W bazie jest zapisany stary, publiczny webhook zg�
 }
 const linkIn=(x,v)=>{const t=String(v||'').trim(); if(!t) return ''; const u=safeUrl(t); if(!u) throw new Error('Link „'+x+'” jest niepoprawny. Wpisz adres zaczynający się od https://'); return u;};
 function edLigaAct(a){
-  if(a==='save') return edDo(n=>{ const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=linkIn(x,edV('e_l_'+x));});
+  if(a==='logoRm'){ logoRm('e_logo'); return; }
+  if(a==='save') return edDo(n=>{ logoPut(n); const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=linkIn(x,edV('e_l_'+x));});
     n.ustaw.nazwa=edV('e_naz')||D.nazwa; n.ustaw.sezon=Number(edV('e_sez'))||D.sezon; n.ustaw.zapisyOtwarte=!!edV('e_zap'); n.ustaw.linki=L;
     delete n.ustaw.webhook; },'Zapisano ustawienia ligi');
 }
@@ -3120,7 +3204,7 @@ lgInit();
 txInit();
 {const c=DEMO?null:lsGet(LS_OV); if(c&&typeof c==='object'){OV=normOV(c); ovSig=JSON.stringify(c);}}
 initRLT();
-computeSafe(); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin); safe('formularz',initForm); safe('pliki',initDrop); route(); safe('RLT',renderRLT);
+computeSafe(); safe('logo',applyLogo); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin); safe('formularz',initForm); safe('pliki',initDrop); route(); safe('RLT',renderRLT);
 safe('teksty',txCheck); safe('teksty',txApply); safe('napisy',bind); safe('edytor',txBuild); safe('edytor',txUI); safe('edytor',nxInit);
 setInterval(tick,1000);
 loadRLT();
