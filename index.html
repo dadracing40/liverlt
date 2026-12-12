@@ -528,6 +528,13 @@ body.tx-on .totop{display:none}
 .txbtn input{flex:1 1 220px;min-width:0}
 .txbtn select{flex:0 1 280px;min-width:0}
 .txed,.txx{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.txfmt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:1 1 100%}
+.txfmt .lbl{color:var(--mu2);margin:0 4px 0 2px}
+.txfmt .btn2{min-width:44px;padding:0 12px}
+.txsw{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid var(--line2);cursor:pointer;flex:none;transition:transform .15s,border-color .15s}
+.txsw:hover,.txsw:focus-visible{border-color:var(--tx);transform:scale(1.14)}
+.txsw-ac{background:var(--ac)}
+.txfmt input[type=color]{width:48px;padding:3px;cursor:pointer}
 .txx select{max-width:100%}
 .txnote{flex:1 1 100%;color:var(--mu2)}
 .txfab{position:fixed;left:16px;bottom:16px;z-index:89;box-shadow:0 10px 30px rgba(0,0,0,.45)}
@@ -2551,7 +2558,7 @@ function txClean(h){
     if(n.localName==='a'&&n.hasAttribute('target')) n.setAttribute('rel','noopener noreferrer');});
   return t.innerHTML;
 }
-function txNorm(h){const t=txStrip(txParse(h)); t.content.querySelectorAll('[data-bind]').forEach(n=>{n.textContent='';}); t.content.querySelectorAll('[contenteditable]').forEach(n=>n.removeAttribute('contenteditable')); return t.innerHTML.replace(/\s+/g,' ').trim();}
+function txNorm(h){const t=txStrip(txParse(h)); t.content.querySelectorAll('[data-bind]').forEach(n=>{n.textContent='';}); t.content.querySelectorAll('[contenteditable]').forEach(n=>n.removeAttribute('contenteditable')); t.content.querySelectorAll('[style=""]').forEach(n=>n.removeAttribute('style')); return t.innerHTML.replace(/\s+/g,' ').trim();}
 function txInit(){
   const cnt={};
   $$('body *').forEach(el=>{
@@ -2591,6 +2598,7 @@ function txUI(){
   const ed=!!(TX.cur||NX.cur), bx=!!(TX.btn||NX.bar);
   bar.classList.toggle('ed',ed||bx);
   $('#txEdBtns').hidden=!ed;
+  $('#txFmt').hidden=!TX.cur;   /* formatowanie tylko przy edycji stałego tekstu */
   if(!NX.cur&&!NX.bar){ $('#txExtra').hidden=true; $('#txNote').hidden=true; const d=$('#txData'); if(d) d.hidden=true; }
   const r=$('#txReset'); r.disabled=TX.lk==='nx'?!(NX.last&&nxHas(NX.last)):!(TX.last&&TX.last.dataset.tk&&txHasK(TX.last.dataset.tk));
   txGoOpts();
@@ -2613,15 +2621,14 @@ function txOff(){
 function txStart(el){
   TX.cur=el; TX.last=el; TX.lk='tk'; TX.before=el.innerHTML; TX.cancel=false;
   el.querySelectorAll('[data-bind],svg').forEach(b=>b.setAttribute('contenteditable','false'));
-  try{el.contentEditable='plaintext-only';}catch(_){}
-  if(el.contentEditable!=='plaintext-only') el.contentEditable='true';
+  el.contentEditable='true'; TX.rng=null;   /* pełna edycja: pasek formatowania działa na zaznaczonych literach */
   txUI();
 }
 function txStop(){
   const el=TX.cur; if(!el) return; TX.cur=null;
   el.removeAttribute('contenteditable'); el.querySelectorAll('[contenteditable]').forEach(x=>x.removeAttribute('contenteditable'));
   if(TX.cancel){TX.cancel=false; el.innerHTML=TX.before; txUI(); return;}
-  const h=txClean(el.innerHTML); if(txNorm(h)===txNorm(TX.before)){txUI();return;}
+  const h=txClean(txTidy(el.innerHTML)); if(txNorm(h)===txNorm(TX.before)){txUI();return;}
   txSave(el.dataset.tk,h);
 }
 let txQ=Promise.resolve();
@@ -2650,6 +2657,42 @@ function txBtnSave(){
   else { const m=main.nodeValue.match(/^(\s*)[\s\S]*?(\s*)$/); main.nodeValue=m[1]+v+m[2]; tn.forEach(t=>{if(t!==main&&t.nodeValue.trim()) t.nodeValue=' ';}); }
   if(txNorm(c.innerHTML)===txNorm(el.innerHTML)){txUI();return;}
   txSave(el.dataset.tk,txClean(c.innerHTML));
+}
+
+/* ---------- formatowanie zaznaczonych liter (kolor, pogrubienie, kursywa, podkreślenie) ----------
+   Dotyczy stałych tekstów strony (nagłówki, opisy). Zapis idzie przez txClean, czyli tak jak zwykła zmiana tekstu. */
+const TXCOLS=['#FFFFFF','#9A9AA3','#FF3B3B','#FF5B1F','#F39602','#FFD700','#2ECC71','#27F4D2','#3671C6','#B66DFF','#FF6EC7'];
+/* execCommand potrafi zostawić stare znaczniki <font>: zamieniamy je na zwykłe <span style="color:...">, żeby wyglądały tak samo jak reszta */
+function txTidy(h){
+  const t=txParse(h);
+  t.content.querySelectorAll('font').forEach(f=>{ const sp=document.createElement('span'); const c=f.getAttribute('color'); if(c&&/^#[0-9a-f]{3,8}$|^[a-z]+$/i.test(c)) sp.style.color=c; sp.append(...f.childNodes); f.replaceWith(sp); });
+  t.content.querySelectorAll('[style=""]').forEach(n=>n.removeAttribute('style'));
+  return t.innerHTML;
+}
+document.addEventListener('selectionchange',()=>{ const el=TX.cur; if(!el) return; const s=getSelection();
+  if(s&&s.rangeCount&&el.contains(s.anchorNode)&&el.contains(s.focusNode)) TX.rng=s.getRangeAt(0).cloneRange(); });
+function txExec(fn){
+  const el=TX.cur; if(!el) return;
+  if(document.activeElement!==el) el.focus({preventScroll:true});
+  const s=getSelection();
+  if(TX.rng&&(!s.rangeCount||!el.contains(s.anchorNode))){ s.removeAllRanges(); s.addRange(TX.rng); }
+  let all=false;
+  if(!s.rangeCount||s.isCollapsed){ document.execCommand('selectAll'); all=true; }
+  try{ document.execCommand('styleWithCSS',false,true); }catch(_){}
+  fn(el);
+  if(all){ const r=document.createRange(); r.selectNodeContents(el); r.collapse(false); s.removeAllRanges(); s.addRange(r); toast('Zmieniono cały tekst. Żeby zmienić tylko fragment, najpierw go zaznacz.',3500); }
+  TX.rng=s.rangeCount?s.getRangeAt(0).cloneRange():null;
+}
+function txColor(c){
+  txExec(el=>{
+    if(c==='ac'){ /* kolor ligi: zapisujemy jako var(--ac), więc tekst zmienia się razem z kolorem strony */
+      document.execCommand('foreColor',false,'#fe01a1');
+      el.querySelectorAll('[style],font').forEach(n=>{ const v=(n.style&&n.style.color)||n.getAttribute('color')||''; if(/^(rgb\(254,\s*1,\s*161\)|#fe01a1)$/i.test(v)){ if(n.tagName==='FONT'){ n.removeAttribute('color'); } n.style.color='var(--ac)'; } });
+    } else if(/^#[0-9a-f]{6}$/i.test(c)) document.execCommand('foreColor',false,c);
+  });
+}
+function txFmt(a){
+  txExec(()=>{ if(a==='clear'){ document.execCommand('removeFormat'); } else document.execCommand(a); });
 }
 
 /* ---------- warstwa "napisy": edycja każdego tekstu, także tworzonego z danych ---------- */
@@ -2926,8 +2969,9 @@ function txBuild(){
   document.body.insertAdjacentHTML('beforeend',`<button type="button" class="btn btn-sm txfab" id="txFab" hidden>${ico('edit')} Edytuj teksty</button>
 <div class="txbar" id="txBar" role="region" aria-label="Tryb edycji tekstów" hidden><div class="txbar-in">
 <span class="lbl" style="color:var(--ac)">Tryb edycji</span>
-<span class="mu sm txhint">Przycisk „Edytuj” zmienia dane ligi (rundy, zespoły, kierowców, wyniki). Kliknij dowolny tekst, nawet jedną literę, i zmień go. Enter zapisuje, Esc anuluje, w stałych tekstach Shift+Enter robi nową linię. Puste miejsce w nagłówku podstrony zmienia duży napis w tle. Aktywną zakładkę kliknij drugi raz, żeby zmienić jej nazwę. Zielona ramka to zmieniony tekst.</span>
+<span class="mu sm txhint">Przycisk „Edytuj” zmienia dane ligi (rundy, zespoły, kierowców, wyniki). Kliknij dowolny tekst, nawet jedną literę, i zmień go. Zaznacz litery lub słowa, żeby zmienić ich kolor albo pogrubienie. Enter zapisuje, Esc anuluje, w stałych tekstach Shift+Enter robi nową linię. Puste miejsce w nagłówku podstrony zmienia duży napis w tle. Aktywną zakładkę kliknij drugi raz, żeby zmienić jej nazwę. Zielona ramka to zmieniony tekst.</span>
 <span class="txbtn" id="txBtnEd" hidden><label class="lbl" for="txBtnIn" id="txBtnLbl">Tekst przycisku</label><label class="sr" for="txOpt">Która opcja</label><select id="txOpt" hidden></select><input id="txBtnIn" type="text" autocomplete="off"><button type="button" class="btn btn-sm" data-tx="bsave">Zapisz</button><button type="button" class="btn2 btn-sm" data-tx="bcancel">Anuluj</button></span>
+<span class="txfmt" id="txFmt" hidden><span class="lbl">Format</span><button type="button" class="btn2 btn-sm" data-fmt="bold" title="Pogrubienie" aria-label="Pogrubienie"><b>B</b></button><button type="button" class="btn2 btn-sm" data-fmt="italic" title="Kursywa" aria-label="Kursywa"><i>I</i></button><button type="button" class="btn2 btn-sm" data-fmt="underline" title="Podkreślenie" aria-label="Podkreślenie"><u>U</u></button><span class="lbl">Kolor</span><button type="button" class="txsw txsw-ac" data-col="ac" title="Kolor ligi (zmienia się razem z kolorem strony)" aria-label="Kolor ligi"></button>${TXCOLS.map(c=>`<button type="button" class="txsw" data-col="${c}" style="background:${c}" title="${c}" aria-label="Kolor ${c}"></button>`).join('')}<label class="sr" for="txCol">Własny kolor</label><input type="color" id="txCol" value="#ffffff" title="Własny kolor"><button type="button" class="btn2 btn-sm" data-fmt="clear" title="Usuń formatowanie zaznaczenia">Wyczyść</button></span>
 <span class="txed" id="txEdBtns" hidden><button type="button" class="btn btn-sm" data-tx="esave">Zapisz</button><button type="button" class="btn2 btn-sm" data-tx="ecancel">Anuluj</button></span>
 <span class="txx" id="txExtra" hidden><label class="sr" for="txScope">Gdzie zmienić</label><select id="txScope" hidden></select><button type="button" class="btn2 btn-sm" data-tx="tip" id="txTip" hidden>Zmień dymek</button><button type="button" class="btn btn-sm" data-tx="data" id="txData" hidden>Zmień dane</button></span>
 <span class="txr"><label class="sr" for="txGo">Przejdź do strony</label><select id="txGo"></select>
@@ -2937,6 +2981,8 @@ function txBuild(){
 <span class="mu sm txnote" id="txNote" hidden></span>
 </div></div>`);
   $('#txFab').addEventListener('click',txOnMode);
+  $('#txFmt').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.col) txColor(b.dataset.col); else if(b.dataset.fmt) txFmt(b.dataset.fmt); });
+  $('#txCol').addEventListener('input',e=>txColor(e.target.value));
   $('#txGo').addEventListener('change',e=>{txStop(); txBtnClose(); nxStop(); nxBarClose(); location.hash=e.target.value==='start'?'#/':'#/'+e.target.value;});
   $('#txScope').addEventListener('change',e=>{ NX.mode=e.target.value; if(NX.cur){NX.cur.span.focus({preventScroll:true}); nxPut(NX.cur.span,null);} else if(NX.bar) $('#txBtnIn').focus(); });
   $('#txOpt').addEventListener('change',e=>{ const s=NX.sel; if(s&&s.isConnected) nxBarOpt(s,Number(e.target.value)); });
