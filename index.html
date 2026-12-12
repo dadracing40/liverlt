@@ -314,7 +314,7 @@ body.menu-open{overflow:hidden}body.menu-open .mnav{display:flex}
 .teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
 .team{border-top:4px solid var(--c);padding:22px;display:flex;flex-direction:column;gap:14px}
 .team h3{font-size:22px}
-.team .car{display:block;width:100%;height:auto;aspect-ratio:640/204}
+.team .car,.tcard .car{display:block;width:100%;height:auto;aspect-ratio:640/204}
 .credits{margin-top:14px;font-size:12px;color:var(--mu)}.credits a{text-decoration:underline}
 .seat{display:flex;align-items:center;gap:14px;padding:10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:2px;min-height:62px}
 .seat .n{font-family:var(--disp);font-weight:900;font-size:26px;color:var(--c);min-width:40px}
@@ -1454,7 +1454,7 @@ function renderStart(){
   });
   const cnt=id=>seatCnt(id);
   safe('start: zespoły',()=>{
-  $('#teamPrev').innerHTML=D.zespoly.map(t=>{const c=cnt(t.id);return `<a class="card tcard" style="--c:${esc(safeColor(t.kolor))}" href="#/stawka" data-edk="team:${esc(t.id)}"><h3 class="tw">${esc(t.nazwa)}</h3><div class="row-sb"><span class="seats" aria-hidden="true"><i class="${c>0?'f':''}"></i><i class="${c>1?'f':''}"></i></span><span class="mu sm">${c>=2?'Skład pełny':`${2-c} ${2-c===1?'wolne miejsce':'wolne miejsca'}`}</span></div></a>`;}).join('')+`<a class="card cta-card" href="#/zapisy"><b>Twoje miejsce w stawce</b><span>Zapisz się ${ico('arrow')}</span></a>`;
+  $('#teamPrev').innerHTML=D.zespoly.map(t=>{const c=cnt(t.id);return `<a class="card tcard" style="--c:${esc(safeColor(t.kolor))}" href="#/stawka" data-edk="team:${esc(t.id)}"><h3 class="tw">${esc(t.nazwa)}</h3>${carImg(t)}<div class="row-sb"><span class="seats" aria-hidden="true"><i class="${c>0?'f':''}"></i><i class="${c>1?'f':''}"></i></span><span class="mu sm">${c>=2?'Skład pełny':`${2-c} ${2-c===1?'wolne miejsce':'wolne miejsca'}`}</span></div></a>`;}).join('')+`<a class="card cta-card" href="#/zapisy"><b>Twoje miejsce w stawce</b><span>Zapisz się ${ico('arrow')}</span></a><p class="credits" style="grid-column:1/-1;margin:0">Zdjęcia bolidów (wycięte z tła): Liauzh / Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/4.0/deed.pl" target="_blank" rel="noopener">CC BY 4.0</a>. <a href="#/stawka">Źródła</a></p>`;
   });
   safe('start: aktualności',()=>{
   $('#news').innerHTML=(D.aktualnosci||[]).map(a=>`<article class="card news" data-edk="news:${esc(a.id)}"><div class="row"><span class="chip">${esc(a.tag)}</span><span class="mu sm">${a.data?fD(new Date(a.data+'T12:00:00'),{day:'numeric',month:'long',year:'numeric'}):''}</span></div><h3 class="tw">${esc(a.tytul)}</h3><p>${esc(a.tekst)}</p></article>`).join('')||`<p class="mu">Brak aktualności.</p>`;
