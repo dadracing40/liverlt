@@ -110,6 +110,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mnav .adm-mn{font-family:var(--body);font-size:16px;font-weight:500;text-transform:none;color:var(--mu2);border-bottom:0;margin-top:12px}
 .mnav .adm-mn.on{color:var(--ac)}
 @media (min-width:761px){.mnav .adm-mn{display:none}}
+#errBar{position:fixed;left:12px;right:12px;bottom:12px;z-index:97;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:#2a0d0d;border:1px solid #ff5b5b;border-radius:4px;color:#ffd6d6;font-size:13px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#errBar[hidden]{display:none}
+#errBar .eb-t{flex:1;word-break:break-word}
 .menu-btn{display:none;width:44px;height:44px;border:1px solid var(--line2);border-radius:2px;background:none;cursor:pointer;align-items:center;justify-content:center}
 .mnav{position:fixed;inset:72px 0 0 0;z-index:55;background:var(--bg);display:none;flex-direction:column;padding:16px clamp(20px,5vw,64px) 40px;overflow:auto}
 .mnav a{font-family:var(--disp);font-weight:700;font-size:28px;padding:14px 0;border-bottom:1px solid var(--line);text-transform:uppercase}
@@ -1080,6 +1083,28 @@ Object.assign(LIGA, LG.ov);
 (function(){
 "use strict";
 const PKT=[25,18,15,12,10,8,6,4,2,1];
+/* Błąd w jednej sekcji (np. przez nietypowe dane w bazie) nie może zablokować całej strony.
+   Sekcja zostaje pusta, reszta działa, a zalogowany admin widzi na dole komunikat z nazwą sekcji i miejscem błędu. */
+const ERRS=[];
+function safe(name,fn,...args){
+  try{ return fn(...args); }
+  catch(e){
+    try{ console.error('[DAD] błąd w „'+name+'”:',e); }catch(_){}
+    const st=String((e&&e.stack)||'').split('\n').slice(1,3).map(x=>x.trim().replace(/https?:\/\/[^\s)]*\//g,'')).join(' | ');
+    const msg=name+': '+String((e&&e.message)||e).slice(0,160)+(st?' ['+st.slice(0,240)+']':'');
+    if(!ERRS.includes(msg)){ ERRS.push(msg); if(ERRS.length>4) ERRS.shift(); }
+    try{ errBar(); }catch(_){}
+    return undefined;
+  }
+}
+function errBar(){
+  let b=document.getElementById('errBar');
+  if(!ERRS.length||typeof txLogged!=='function'||!txLogged()){ if(b) b.hidden=true; return; }
+  if(!b){ b=document.createElement('div'); b.id='errBar'; b.setAttribute('role','alert'); b.innerHTML='<div class="eb-t"></div><button type="button" class="btn2 btn-sm" data-eb>Zamknij</button>'; document.body.appendChild(b);
+    b.querySelector('[data-eb]').addEventListener('click',()=>{b.hidden=true; ERRS.length=0;}); }
+  b.querySelector('.eb-t').textContent='Błąd wyświetlania (widzisz to tylko jako admin). Reszta strony działa. '+ERRS.join(' || ');
+  b.hidden=false;
+}
 const DEMO=new URLSearchParams(location.search).has('demo');
 /* strona osadzona w cudzej ramce: narzędzia admina wyłączone (ochrona przed clickjackingiem) */
 const FRAMED=(()=>{try{return window.top!==window.self;}catch(_){return true;}})();
@@ -1214,6 +1239,7 @@ const discordHref=()=>D.linki.discord||'#/zapisy';
 /* ---------- START ---------- */
 function renderStart(){
   const n=ST.next;
+  safe('start: następny wyścig',()=>{
   $('#nextEyebrow').textContent=n?(n.isNext&&ST.played?'Następny wyścig':'Pierwszy wyścig'):'Sezon zakończony';
   $('#nextTitle').textContent=n?`Runda ${pad(n.runda)}`:'Mistrz sezonu';
   if(!n){const c=ST.drivers[0];$('#nextRace').innerHTML=empty('trophy',c?`Mistrz: ${esc(c.nick)}`:'Sezon zakończony',c?`${c.pts} punktów, ${c.wins} zwycięstw. Gratulacje!`:'Dziękujemy za wspólny sezon.',`<a class="btn" href="#/klasyfikacja">Klasyfikacja końcowa</a>`);}
@@ -1227,10 +1253,14 @@ function renderStart(){
     ${n.d?`<div><p class="lbl">Start kwalifikacji</p><p class="tw nr-date">${dLong(n.d)}</p><p class="mu">godz. ${tHM(n.d)} czasu polskiego</p></div>${cdHTML(n.d)}`:`<div><p class="lbl">Termin</p><p class="tw nr-date">Ogłosimy wkrótce</p><p class="mu" style="margin-top:8px">Datę i godzinę startu podamy na Discordzie i na tej stronie. Zapisz się, żeby nie przegapić pierwszego wyścigu.</p></div>`}
     <div class="row"><a class="btn" href="#/gp/${n.runda}">Szczegóły GP ${ico('arrow')}</a>${n.d?`<button type="button" class="btn2" data-ics="${n.runda}">${ico('cal')} Do kalendarza</button>`:`<a class="btn2" href="#/zapisy">Zapisz się</a>`}</div>
    </div></article>`;
+  });
+  safe('start: kalendarz',()=>{
   $('#calStrip').innerHTML=ST.R.map(r=>`<a class="card rc ${r.isNext?'next':''}" href="#/gp/${r.runda}" data-edk="cal:${r.runda}">
     <div class="row-sb"><span class="lbl ${r.isNext?'acc':''}">Runda ${pad(r.runda)}</span><span class="disp outline ${r.isNext?'':'gray'} code-sm" aria-hidden="true">${esc(r.kod)}</span></div>
     <div><h3 class="tw">${esc(r.gp)}</h3><p class="mu sm" style="margin-top:4px">${r.d?dMid(r.d)+' · '+tHM(r.d):'Termin wkrótce'}</p>
     ${r.done?`<p class="win" style="margin-top:10px">${ico('trophy')}${esc(r.w.wyscig[0])}</p>`:''}</div></a>`).join('');
+  });
+  safe('start: klasyfikacja',()=>{
   if(!ST.has){ $('#standPrev').innerHTML=empty('trophy','Sezon jeszcze się nie zaczął',`Klasyfikacje kierowców i konstruktorów pojawią się tutaj po pierwszym wyścigu: ${esc(ST.R[0].gp)}.`,`<a class="btn" href="#/zapisy">Zapisz się</a><a class="btn2" href="#/stawka">Zobacz stawkę</a>`); }
   else {
     const dt=ST.drivers.slice(0,5).map((x,i)=>`<tr class="${i<3?'top':''}"><td class="pos">${i+1}</td><th scope="row">${drvCell(x.nick)}</th><td class="pts">${x.pts}</td></tr>`).join('');
@@ -1238,9 +1268,14 @@ function renderStart(){
     const tb=(cap,rows,h)=>`<div class="tbl-wrap"><table class="tbl"><caption class="sr">${cap}</caption><thead><tr><th scope="col" style="width:15%">Poz.</th><th scope="col" style="width:65%">${h}</th><th scope="col" class="num" style="width:20%">Pkt</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     $('#standPrev').innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"><div><p class="lbl" style="margin-bottom:12px">Kierowcy · po ${ST.played} z ${ST.R.length} rund</p>${tb('Klasyfikacja kierowców',dt,'Kierowca')}</div><div><p class="lbl" style="margin-bottom:12px">Konstruktorzy</p>${tb('Klasyfikacja konstruktorów',ct,'Zespół')}</div></div>`;
   }
+  });
   const cnt=id=>seatCnt(id);
+  safe('start: zespoły',()=>{
   $('#teamPrev').innerHTML=D.zespoly.map(t=>{const c=cnt(t.id);return `<a class="card tcard" style="--c:${esc(safeColor(t.kolor))}" href="#/stawka" data-edk="team:${esc(t.id)}"><h3 class="tw">${esc(t.nazwa)}</h3><div class="row-sb"><span class="seats" aria-hidden="true"><i class="${c>0?'f':''}"></i><i class="${c>1?'f':''}"></i></span><span class="mu sm">${c>=2?'Skład pełny':`${2-c} ${2-c===1?'wolne miejsce':'wolne miejsca'}`}</span></div></a>`;}).join('')+`<a class="card cta-card" href="#/zapisy"><b>Twoje miejsce w stawce</b><span>Zapisz się ${ico('arrow')}</span></a>`;
+  });
+  safe('start: aktualności',()=>{
   $('#news').innerHTML=(D.aktualnosci||[]).map(a=>`<article class="card news" data-edk="news:${esc(a.id)}"><div class="row"><span class="chip">${esc(a.tag)}</span><span class="mu sm">${a.data?fD(new Date(a.data+'T12:00:00'),{day:'numeric',month:'long',year:'numeric'}):''}</span></div><h3 class="tw">${esc(a.tytul)}</h3><p>${esc(a.tekst)}</p></article>`).join('')||`<p class="mu">Brak aktualności.</p>`;
+  });
 }
 
 /* ---------- KALENDARZ ---------- */
@@ -1663,10 +1698,10 @@ async function loadRLT(manual){
   } finally { loading=false; }
 }
 function refresh(){
-  compute(); txApply(); bind(); renderStart(); renderRules(); renderJoin();
+  safe('dane',compute); safe('teksty',txApply); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin);
   const [p,a]=decodeURIComponent(location.hash.replace(/^#\/?/,'')).split('/');
-  if(p&&!['start','zapisy','rlt','admin'].includes(p)&&VIEWS[p]) VIEWS[p](a);
-  renderRLT(); tick(); nxApply();
+  if(p&&!['start','zapisy','rlt','admin'].includes(p)&&VIEWS[p]) safe('widok „'+p+'”',VIEWS[p],a);
+  safe('RLT',renderRLT); safe('licznik',tick); safe('edytor',nxApply);
 }
 function readFiles(files){
   const imp=IMP?JSON.parse(JSON.stringify(IMP)):{sezon:null,rundy:{},pliki:[]}; let n=0;
@@ -2237,7 +2272,7 @@ async function admClick(a,k){
       Gdy dane się zmienią i oryginalnego tekstu już nie ma, strona sama wraca do tekstu automatycznego. */
 const TX={on:false,cur:null,before:'',cancel:false,last:null,btn:null,lk:'tk',pend:null,px:0,py:0,goSig:'',tabHint:false,orig:new Map(),own:new Map()};
 const TXDENY=new Set(['nextEyebrow','nextTitle','lvEyebrow','lvTitle','nrErr']);
-const TXSKIP='script,style,svg,noscript,template,textarea,select,option,[data-bind],.lgsw,.lg-badge,.adm-lnk,.adm-mn,#toast,#txBar,#txFab';
+const TXSKIP='script,style,svg,noscript,template,textarea,select,option,[data-bind],.lgsw,.lg-badge,.adm-lnk,.adm-mn,#toast,#txBar,#txFab,#errBar';
 const TXHINT=[['#news','Aktualności'],['#nextRace,#nextEyebrow,#nextTitle,#calStrip,#calList,#gpView','Kalendarz'],['#teamPrev,#gridView,#fTeam','Zespoły lub Kierowcy'],['#standPrev,#standView,#resView','Wyniki'],['#setTbl,#joinKv,[data-bind]','Ustawienia']];
 const txHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);};
 const txOwn=el=>[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join('\u0001');
@@ -2285,7 +2320,7 @@ function txApply(){
     const w=txClean(T[k]); if(txNorm(el.innerHTML)!==txNorm(w)) el.innerHTML=w; });
 }
 const txLogged=()=>!DEMO&&!FRAMED&&!!(ADM.ref||ADM.tok);
-const admOnly=()=>{$$('[data-adm-only]').forEach(e=>{e.hidden=!txLogged();});$$('.adm-lnk').forEach(e=>{e.classList.toggle('in',txLogged());e.title=txLogged()?'Panel admina (zalogowany)':'Panel admina';});};
+const admOnly=()=>{$$('[data-adm-only]').forEach(e=>{e.hidden=!txLogged();});$$('.adm-lnk').forEach(e=>{e.classList.toggle('in',txLogged());e.title=txLogged()?'Panel admina (zalogowany)':'Panel admina';});try{errBar();}catch(_){}};
 function txGoOpts(){
   const g=$('#txGo'); if(!g||!ST||!ST.R) return;
   const sig=ST.R.map(r=>r.runda+'\u0001'+r.gp).join('|'); if(sig===TX.goSig&&g.options.length) return; TX.goSig=sig;
@@ -2983,7 +3018,7 @@ function route(){
   let [p,a]=h.split('/'); if(!p||!$(`.page[data-page="${p}"]`)) p='start';
   if((p==='rlt'&&!txLogged())||(p==='admin'&&FRAMED)){ p='start'; a=undefined; try{history.replaceState(null,'',location.pathname+location.search+'#/');}catch(_){} } /* Dane z RLT: tylko po zalogowaniu do panelu admina */
   admOnly();
-  if(VIEWS[p]&&VIEWS[p](a)===false) return;
+  if(VIEWS[p]&&safe('widok „'+p+'”',VIEWS[p],a)===false) return;
   $$('.page').forEach(s=>s.classList.toggle('on',s.dataset.page===p));
   const key=p==='gp'?'kalendarz':p;
   $$('[data-nav]').forEach(x=>{const on=x.dataset.nav===key;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});
@@ -3023,6 +3058,16 @@ document.addEventListener('click',e=>{
   const t=Date.now(); LOGOCK.n=(t-LOGOCK.t<1200)?LOGOCK.n+1:1; LOGOCK.t=t;
   if(LOGOCK.n>=5){LOGOCK.n=0; e.preventDefault(); if(location.hash!=='#/admin') location.hash='#/admin'; else route();}
 });
+/* link do strony, na której już jesteśmy (np. logo albo „Start” na stronie głównej): przeglądarka nic by nie zrobiła, więc przewijamy na górę */
+document.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
+  const a=e.target.closest('a[href^="#/"]'); if(!a) return;
+  const nh=h=>{try{return decodeURIComponent(String(h).replace(/^#\/?/,''));}catch(_){return String(h);}};
+  if(nh(a.getAttribute('href'))!==nh(location.hash)) return;
+  e.preventDefault();
+  document.body.classList.remove('menu-open'); const mb=$('.menu-btn'); if(mb) mb.setAttribute('aria-expanded','false');
+  window.scrollTo({top:0,behavior:(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'auto':'smooth'});
+});
 document.addEventListener('click',e=>{
   const lg=e.target.closest('a[data-lg]');
   if(lg){ e.preventDefault(); const id=lg.dataset.lg; if(id===LG.id||!Object.prototype.hasOwnProperty.call(LIGI,id)) return;
@@ -3047,11 +3092,11 @@ lgInit();
 txInit();
 {const c=DEMO?null:lsGet(LS_OV); if(c&&typeof c==='object'){OV=c; ovSig=JSON.stringify(c);}}
 initRLT();
-compute(); bind(); renderStart(); renderRules(); renderJoin(); initForm(); initDrop(); route(); renderRLT();
-txCheck(); txApply(); bind(); txBuild(); txUI(); nxInit();
+safe('dane',compute); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin); safe('formularz',initForm); safe('pliki',initDrop); route(); safe('RLT',renderRLT);
+safe('teksty',txCheck); safe('teksty',txApply); safe('napisy',bind); safe('edytor',txBuild); safe('edytor',txUI); safe('edytor',nxInit);
 setInterval(tick,1000);
 loadRLT();
-initLive();
+safe('live',initLive);
 loadOV(); loadPend(); setInterval(()=>{if(!document.hidden){loadOV();loadPend();}},60000);
 if(RLT.odswiezanie>0&&!DEMO) setInterval(()=>{if(!document.hidden) loadRLT();},RLT.odswiezanie*60000);
 
