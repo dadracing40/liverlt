@@ -449,7 +449,16 @@ body.menu-open{overflow:hidden}body.menu-open .mnav{display:flex}
 .lvm .kar.on circle{stroke:#fff;stroke-width:3}
 .lvm text{font:700 11px var(--disp);text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .lvm .nm{display:none;fill:#fff;font:600 12px var(--body);paint-order:stroke;stroke:#0A0A0C;stroke-width:3px}
-.lvm svg.zoom .nm{display:block}
+.lvm svg.podpisy .nm{display:block}.lvm svg.nicki .nr{display:none}
+.lvm .nm{font-variant-numeric:tabular-nums}.lvm .nm .cz{fill:#FFD12E}
+.lvm-opts{display:flex;flex-wrap:wrap;gap:8px}
+.lvm-sc{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 12px;padding:10px 16px;background:#FFD12E;color:#0A0A0C;font-weight:700}.lvm-sc[hidden]{display:none}
+.lvm-sc b{font:900 18px var(--disp);padding:0 8px;border:2px solid #0A0A0C;border-radius:4px}.lvm-sc-czas{font-size:18px;font-variant-numeric:tabular-nums}
+.lvm-sc.koniec{background:#3BD16F}.lvm.neutr .edge{stroke:#FFD12E}
+@media (max-width:560px){.lvm-sc{grid-template-columns:auto 1fr;font-size:14px;line-height:1.3}.lvm-sc-czas{grid-column:2}}
+@media (max-width:560px){.lvm-opts{gap:6px}.lvm-czas{order:1}.lvm .tabs button{padding:8px 9px;font-size:13px}}
+@media (max-width:380px){.lvm .tabs button{padding:8px 6px;font-size:12px}}
+@media (max-width:560px){.lvm .nm{font-size:10px;stroke-width:2.5px}}
 .lvm-info{padding:8px 16px;border-top:1px solid var(--line)}.lvm-info[hidden]{display:none}
 .tbl.lv tbody tr[data-row]{cursor:pointer}
 .wear{font-weight:600;font-variant-numeric:tabular-nums;cursor:help}.wear.mid{color:#FFD12E}.wear.hi{color:#FF7A7A}
@@ -2234,16 +2243,21 @@ function lvTable(cars,s,race){
 }
 /* ---------- mapa toru na żywo z „kamerą TV” ----------
    Pozycje aut (x.xy) i obrys toru (m.o) wysyła program dad-live 1.5+. Mapa jest poza #lvView, żeby odświeżanie tabeli jej nie kasowało. */
-const MAPA={el:null,svg:null,auta:new Map(),o:'',obrys:[],ramka:null,tryb:'all',cel:null,autoCel:null,autoT:0,opis:'',widok:null,raf:0,t:0,dane:0};
+const MAPA={el:null,svg:null,auta:new Map(),o:'',obrys:[],ramka:null,tryb:'all',etyk:lsGet('drl-mapa-etykiety')==='nick'?'nick':'nr',czas:['int','lider'].includes(lsGet('drl-mapa-czas'))?lsGet('drl-mapa-czas'):'brak',cel:null,autoCel:null,autoT:0,opis:'',widok:null,raf:0,t:0,dane:0};
 const svgEl=(n,a={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n);Object.entries(a).forEach(([k,v])=>e.setAttribute(k,v));return e;};
 const jasny=c=>{const n=parseInt(safeColor(c).slice(1,7),16);return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))>140;};
 function mapaBuduj(el){
   el.innerHTML=`<div class="card lvm"><div class="lvm-bar"><span class="lbl">Mapa na żywo</span><span class="lvm-who"></span>
-    <div class="tabs" role="group" aria-label="Widok mapy"><button type="button" data-cam="all">Cały tor</button><button type="button" data-cam="auto">Kamera TV</button></div></div>
+    <div class="lvm-opts"><div class="tabs" role="group" aria-label="Podpisy aut na mapie"><button type="button" data-et="nr">Numery</button><button type="button" data-et="nick">Nicki</button></div>
+    <div class="tabs lvm-czas" role="group" aria-label="Czas przy aucie"><button type="button" data-czas="brak">Bez czasu</button><button type="button" data-czas="int">Do poprzedniego</button><button type="button" data-czas="lider">Do lidera</button></div>
+    <div class="tabs" role="group" aria-label="Widok mapy"><button type="button" data-cam="all">Cały tor</button><button type="button" data-cam="auto">Kamera TV</button></div></div></div>
+    <div class="lvm-sc" hidden><b></b><span class="lvm-sc-nazwa" role="status"></span><span class="lvm-sc-czas"></span></div>
     <svg role="img" aria-label="Mapa toru z pozycjami kierowców"><path class="edge"/><path class="road"/><path class="meta"/><g></g></svg>
     <p class="mu sm lvm-info">Tor rysuje się z przejazdów aut. Po pierwszym okrążeniu będzie cały.</p></div>`;
   MAPA.svg=el.querySelector('svg'); MAPA.auta.clear(); MAPA.o=''; MAPA.obrys=[]; MAPA.ramka=null; MAPA.widok=null;
   el.addEventListener('click',e=>{
+    const et=e.target.closest('[data-et]'); if(et){MAPA.etyk=et.dataset.et;lsSet('drl-mapa-etykiety',MAPA.etyk);mapaUpdate();return;}
+    const cz=e.target.closest('[data-czas]'); if(cz){MAPA.czas=cz.dataset.czas;lsSet('drl-mapa-czas',MAPA.czas);mapaUpdate();return;}
     const b=e.target.closest('[data-cam]'); if(b){MAPA.tryb=b.dataset.cam;MAPA.autoT=0;mapaUpdate();return;}
     const c=e.target.closest('[data-kar]'); if(c){MAPA.tryb='one';MAPA.cel=Number(c.dataset.kar);mapaUpdate();}
   });
@@ -2265,6 +2279,7 @@ function mapaObrys(m,tid){
   if(pelny){const [a,b]=[odc[0][0],odc[0][1]], dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1; meta=`M${a[0]-dy/l*22} ${a[1]+dx/l*22}L${a[0]+dy/l*22} ${a[1]-dx/l*22}`;}
   MAPA.svg.querySelector('.meta').setAttribute('d',meta);
   MAPA.el.querySelector('.lvm-info').hidden=pelny;
+  MAPA.dl=pelny?odc[0].reduce((a,q,i,t)=>{a.push(i?a[i-1]+Math.hypot(q[0]-t[i-1][0],q[1]-t[i-1][1]):0);return a;},[]):null;
   MAPA.obrys=odc.flat(); MAPA.ramka=odc.length&&m.f?mapaRamka(MAPA.obrys):null;
 }
 function mapaRamka(p){const X=p.map(a=>a[0]),Y=p.map(a=>a[1]);const x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);
@@ -2277,6 +2292,67 @@ function mapaRezyser(cars,race){
   const szybki=!race?cars.find(x=>!x.pit&&x.ds===1):null;
   const c=walka||szybki||cars[0];
   MAPA.autoCel=c._i; MAPA.autoT=teraz; MAPA.opis=walka?`walka o P${c.p-1}`:szybki?'okrążenie pomiarowe':race?'lider':'P'+c.p;
+}
+/* czas przy aucie. Wyścig: te same dane co w tabeli (ga = do auta z przodu, gl = do lidera). Kwalifikacje i trening: różnica najlepszych okrążeń. */
+function mapaCzas(x,wszyscy,race){
+  if(MAPA.czas==='brak'||(!race&&!x.bl)) return '';
+  if(x.p===1) return 'lider';
+  if(!race){const ref=MAPA.czas==='int'?wszyscy.find(c=>c.p===x.p-1):wszyscy[0]; return ref&&ref.bl&&x.bl>=ref.bl?lvGap(x.bl-ref.bl):'';}
+  if(MAPA.czas==='lider'&&x.ld>0) return `+${x.ld} okr.`;
+  const ms=MAPA.czas==='int'?x.ga:x.gl;
+  return ms==null?'':lvGap(ms);
+}
+/* ---------- SC / VSC na mapie ----------
+   Gra nie wysyła czasu do końca neutralizacji (telemetria F1 25 podaje tylko stan i zapowiedź zjazdu). Dlatego liczymy, ile trwa,
+   a po zapowiedzi zjazdu SC szacujemy, za ile lider dojedzie do linii mety. */
+const SCS={typ:0,byl:0,uid:null,dane:0,od:null,okr:0,zjazd:false,meta:null,probki:[],zieloneDo:0};
+function scSledz(){
+  if(!LV.last||LV.last===SCS.dane) return;
+  const s=(LV.data&&LV.data.s)||{}, teraz=LV.last, taSama=SCS.uid===s.uid, przerwa=teraz-SCS.dane;
+  const typ=(s.sc===1||s.sc===2)&&!s.red&&!s.chq&&!s.fin?s.sc:0;
+  if(!taSama||typ!==SCS.typ||przerwa>60000){
+    const naZywo=taSama&&przerwa<8000;   /* zmianę widzieliśmy, więc znamy moment startu */
+    SCS.zieloneDo=naZywo&&SCS.typ&&!typ&&!s.red&&!s.chq?Date.now()+6000:0;
+    SCS.byl=SCS.typ; SCS.typ=typ; SCS.od=naZywo&&typ?teraz:null; SCS.okr=0; SCS.zjazd=false; SCS.meta=null; SCS.probki=[];
+  }
+  SCS.dane=teraz; SCS.uid=s.uid;
+  if(!typ) return;
+  const rc=(LV.data&&LV.data.rc)||{}, kom=Object.keys(rc).sort().reverse().map(k=>rc[k]).filter(m=>m&&m.k==='sc'&&Number(m.t)===typ);
+  SCS.zjazd=!!(kom[0]&&Number(kom[0].e)===1);
+  const poczatek=kom.find(m=>Number(m.e)===0); SCS.okr=(poczatek&&Number(poczatek.l))||0;
+  if(typ===1) scSzacuj(teraz);
+}
+/* prędkość lidera z ostatnich sekund i droga, która została mu do mety */
+function scSzacuj(teraz){
+  const d=MAPA.dl, p=MAPA.obrys, lider=lvCars()[0];
+  if(!d||!lider||!Array.isArray(lider.xy)) return;
+  let i=0,naj=Infinity; p.forEach((q,k)=>{const o=Math.hypot(q[0]-lider.xy[0],q[1]-lider.xy[1]); if(o<naj){naj=o;i=k;}});
+  const dlugosc=d[d.length-1]+Math.hypot(p[0][0]-p[p.length-1][0],p[0][1]-p[p.length-1][1]);
+  const ost=SCS.probki[SCS.probki.length-1], krok=ost&&ost.kto===lider._i?(d[i]-ost.s+dlugosc)%dlugosc:null;
+  if(krok===null) SCS.probki=[];   /* nowy lider: liczymy od zera */
+  SCS.probki.push({t:teraz,s:d[i],kto:lider._i,droga:krok===null?0:ost.droga+(krok<dlugosc/2?krok:0)});
+  SCS.probki=SCS.probki.filter(x=>teraz-x.t<=45000);   /* długa średnia: chwilowe zakręty i proste się znoszą */
+  const a=SCS.probki[0], b=SCS.probki[SCS.probki.length-1], dt=(teraz-a.t)/1000; if(dt<3) return;
+  const v=(b.droga-a.droga)/dt;
+  if(!SCS.zjazd||v<8||v>100) return;
+  const koniec=teraz+(dlugosc-d[i])/v*1000;
+  SCS.meta=SCS.meta?SCS.meta*.6+koniec*.4:koniec;
+}
+function mapaSC(){
+  const pole=MAPA.el.querySelector('.lvm-sc'), teraz=Date.now(), typ=SCS.typ, zielona=!typ&&teraz<SCS.zieloneDo;
+  pole.hidden=!typ&&!zielona;
+  MAPA.el.querySelector('.lvm').classList.toggle('neutr',!!typ);
+  if(pole.hidden) return;
+  pole.classList.toggle('koniec',zielona);
+  const mmss=ms=>{const t=Math.max(0,Math.round(ms/1000));return `${Math.floor(t/60)}:${pad(t%60)}`;};
+  let nazwa=(zielona?SCS.byl:typ)===2?'Wirtualny samochód bezpieczeństwa':'Samochód bezpieczeństwa', czas;
+  if(zielona){nazwa='Koniec neutralizacji, zielona flaga'; czas='';}
+  else if(LV.last&&teraz-LV.last>20000) czas='brak sygnału';
+  else if(SCS.zjazd&&typ===1){nazwa+=' zjeżdża w tym okrążeniu'; czas=!SCS.meta?'':SCS.meta>teraz?`koniec za ok. ${mmss(SCS.meta-teraz)}`:'koniec za chwilę';}
+  else if(SCS.zjazd) czas='zaraz koniec';
+  else czas=SCS.od?`trwa ${mmss(teraz-SCS.od)}`:SCS.okr?`od okr. ${SCS.okr}`:'';
+  const wpisz=(sel,t)=>{const e=pole.querySelector(sel); if(e.textContent!==t) e.textContent=t;};
+  wpisz('b',(zielona?SCS.byl:typ)===2?'VSC':'SC'); wpisz('.lvm-sc-nazwa',nazwa); wpisz('.lvm-sc-czas',czas);
 }
 function mapaUpdate(){
   const el=$('#lvMap'); if(!el) return;
@@ -2295,9 +2371,9 @@ function mapaUpdate(){
     cars.forEach(x=>{
       let a=MAPA.auta.get(x._i);
       if(!a){
-        const g=svgEl('g',{class:'kar','data-kar':x._i}), c=svgEl('circle',{r:10}), nr=svgEl('text',{class:'nr'}), nm=svgEl('text',{class:'nm',y:-16}), t=svgEl('title');
-        g.append(t,c,nr,nm); MAPA.svg.querySelector('g').append(g);
-        a={g,c,nr,nm,t,x:x.xy[0],y:x.xy[1],od:x.xy,cel:x.xy,t0:teraz,czas:500}; MAPA.auta.set(x._i,a);
+        const g=svgEl('g',{class:'kar','data-kar':x._i}), c=svgEl('circle',{r:10}), nr=svgEl('text',{class:'nr'}), nm=svgEl('text',{class:'nm',y:-16}), nk=svgEl('tspan'), cz=svgEl('tspan',{class:'cz'}), t=svgEl('title');
+        nm.append(nk,cz); g.append(t,c,nr,nm); MAPA.svg.querySelector('g').append(g);
+        a={g,c,nr,nm,nk,cz,t,x:x.xy[0],y:x.xy[1],od:x.xy,cel:x.xy,t0:teraz,czas:500}; MAPA.auta.set(x._i,a);
       }else if(a.cel[0]!==x.xy[0]||a.cel[1]!==x.xy[1]){
         const skok=Math.hypot(x.xy[0]-a.x,x.xy[1]-a.y)>300;   /* np. powrót do garażu: bez przelotu przez mapę */
         a.od=skok?x.xy:[a.x,a.y]; a.cel=x.xy; a.czas=Math.min(1200,Math.max(250,teraz-a.t0)); a.t0=teraz;
@@ -2305,7 +2381,8 @@ function mapaUpdate(){
       const d=lvDrv(x), kol=safeColor(d.kolor), nr=String(d.nr??''), nick=String(d.nick);
       a.c.style.fill=kol; a.nr.style.fill=jasny(kol)?'#0A0A0C':'#fff';
       if(a.nr.textContent!==nr) a.nr.textContent=nr;
-      if(a.nm.textContent!==nick){a.nm.textContent=nick;a.t.textContent=nick;}
+      if(a.t.textContent!==nick) a.t.textContent=nick;
+      a.p=x.p;
     });
   }
   MAPA.auta.forEach((a,i)=>a.g.classList.toggle('on',MAPA.tryb!=='all'&&i===MAPA.cel));
@@ -2313,8 +2390,40 @@ function mapaUpdate(){
   const who=sel?`${lvDrv(sel).nick} · ${MAPA.tryb==='auto'?MAPA.opis:'P'+sel.p}`:'';
   const w=el.querySelector('.lvm-who'); if(w.textContent!==who) w.textContent=who;
   el.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cam===MAPA.tryb)));
-  MAPA.svg.classList.toggle('zoom',MAPA.tryb!=='all');
+  const nicki=MAPA.etyk==='nick';
+  el.querySelectorAll('[data-et]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.et===MAPA.etyk)));
+  MAPA.svg.classList.toggle('nicki',nicki);
+  MAPA.auta.forEach(a=>a.c.setAttribute('r',nicki?6:10));   /* przy nickach zostaje mała kropka w kolorze zespołu */
+  el.querySelectorAll('[data-czas]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.czas===MAPA.czas)));
+  MAPA.svg.classList.toggle('podpisy',nicki||MAPA.czas!=='brak');
+  const wszyscy=lvCars();
+  cars.forEach(x=>{
+    const a=MAPA.auta.get(x._i); if(!a) return;
+    const nick=nicki?String(lvDrv(x).nick):'', t=mapaCzas(x,wszyscy,race), czas=nick&&t?`\u00a0${t}`:t;
+    if(a.nk.textContent!==nick||a.cz.textContent!==czas){a.nk.textContent=nick;a.cz.textContent=czas;a.w=0;}
+  });
   if(!MAPA.raf){MAPA.t=teraz;MAPA.raf=requestAnimationFrame(mapaKlatka);}
+}
+/* podpisy nie mogą się zlewać: każdy szuka wolnego miejsca (nad autem, pod, z boku, dalej); pierwszeństwo ma śledzone auto, potem czołówka */
+function mapaRozsun(v,box){
+  const sledz=MAPA.tryb!=='all'?MAPA.auta.get(MAPA.cel):null;
+  const auta=[...MAPA.auta.values()].sort((a,b)=>(b===sledz)-(a===sledz)||a.p-b.p);
+  auta.forEach(a=>{a.sx=(a.x-v.x)/v.k+box.width/2; a.sy=(a.y-v.y)/v.k+box.height/2;});
+  const r=MAPA.etyk==='nick'?6:10, zajete=auta.map(a=>[a.sx-r-1,a.sy-r-1,a.sx+r+1,a.sy+r+1]);
+  const wspolne=(p,q)=>Math.max(0,Math.min(p[2],q[2])-Math.max(p[0],q[0]))*Math.max(0,Math.min(p[3],q[3])-Math.max(p[1],q[1]));
+  auta.forEach(a=>{
+    if(!a.nm.textContent) return;
+    if(!a.w) a.w=a.nm.getComputedTextLength();
+    const bok=a.w/2+r+4, gora=r+9, widac=a.sx>0&&a.sx<box.width;
+    const miejsca=[[0,-gora],[0,gora],[bok,0],[-bok,0],[-bok,-12],[-bok,12],[bok,-12],[bok,12],[0,-gora-14],[0,gora+14]]
+      .map(([dx,dy])=>[widac?Math.min(box.width-a.sx-a.w/2-2,Math.max(a.w/2+2-a.sx,dx)):dx,dy]);   /* przy krawędzi nick się nie ucina */
+    const ramka=([dx,dy])=>[a.sx+dx-a.w/2-2,a.sy+dy-7,a.sx+dx+a.w/2+2,a.sy+dy+7];
+    const kolizja=m=>{const r=ramka(m); return zajete.reduce((s,z)=>s+wspolne(r,z),0)+4*((r[2]-r[0])*14-wspolne(r,[0,0,box.width,box.height]));};   /* wyjście poza mapę boli najbardziej */
+    let naj=a.m||0, ile=kolizja(miejsca[naj]);   /* dopóki poprzednie miejsce jest wolne, nick nie skacze */
+    for(let i=0;ile>0&&i<miejsca.length;i++){const k=kolizja(miejsca[i]); if(k<ile){ile=k;naj=i;}}
+    a.m=naj; zajete.push(ramka(miejsca[naj]));
+    a.nm.setAttribute('x',miejsca[naj][0]); a.nm.setAttribute('y',miejsca[naj][1]);
+  });
 }
 function mapaKlatka(teraz){
   MAPA.raf=0;
@@ -2331,6 +2440,8 @@ function mapaKlatka(teraz){
   const jezdnia=Math.max(14,v.k*9);
   MAPA.svg.querySelector('.road').style.strokeWidth=jezdnia; MAPA.svg.querySelector('.edge').style.strokeWidth=jezdnia+v.k*3; MAPA.svg.querySelector('.meta').style.strokeWidth=v.k*3;
   MAPA.auta.forEach(a=>a.g.setAttribute('transform',`translate(${a.x} ${a.y}) scale(${v.k})`));
+  mapaSC();
+  if(MAPA.etyk==='nick'||MAPA.czas!=='brak') mapaRozsun(v,box);
   const top=cel&&cel.g; if(top&&top.parentNode.lastChild!==top) top.parentNode.append(top);
   MAPA.raf=requestAnimationFrame(mapaKlatka);
 }
@@ -2390,7 +2501,7 @@ function lvDiag(){
     const kind=e.typ===15?'wyścig':'kwalifikacje', n=Object.values(e.c||{}).filter(x=>x&&x.p>0).length;
     return `<li>${esc(e.trk||'?')} · ${kind} · ${n} aut (z botami) → ${cal?`runda ${cal.runda}${LW[cal.runda]?' (użyte)':' (nie użyte: brak kierowców spoza botów albo nikt nie ukończył)'}`:'<b>nie znaleziono toru w kalendarzu</b>'}</li>`;}).join('');
 }
-function lvSoon(){ if(LV.rT) return; LV.rT=setTimeout(()=>{LV.rT=null; lvChrome(); try{const sg=JSON.stringify(lvArchive()); if(sg!==LV.sig){const first=LV.sig===undefined; LV.sig=sg; if(!first||sg!=='{}') refresh();}}catch(_){} if($('.page.on')&&$('.page.on').dataset.page==='live') renderLive();},250); }
+function lvSoon(){ if(LV.rT) return; LV.rT=setTimeout(()=>{LV.rT=null; safe('sc',scSledz); lvChrome(); try{const sg=JSON.stringify(lvArchive()); if(sg!==LV.sig){const first=LV.sig===undefined; LV.sig=sg; if(!first||sg!=='{}') refresh();}}catch(_){} if($('.page.on')&&$('.page.on').dataset.page==='live') renderLive();},250); }
 /* kliknięcie wiersza w tabeli: kamera na tego kierowcę */
 document.addEventListener('click',e=>{
   const tr=e.target.closest&&e.target.closest('#lvView tr[data-row]'); if(!tr||!MAPA.el||MAPA.el.hidden) return;
