@@ -1387,7 +1387,23 @@ const LIGI = {
       sezon: 1,
       // dane RLT dla old-pro: wpisz "dane-pro/sezon.json" i "dane-pro/runda-{n}.json", gdy wgrasz tam pliki
       rlt: { sezon: "", rundy: "", naglowki: {}, godzina: "20:00", odswiezanie: 0 },
-      kierowcy: [], rezerwowi: [], wyniki: {}, aktualnosci: []
+      kierowcy: [], rezerwowi: [], wyniki: {}, aktualnosci: [],
+      // kalendarz old-pro: zastępuje domyślne 24 rundy (terminy old-dad minus 2 dni)
+      kalendarz: [
+        { runda: 1, kod: "AUT", gp: "Grand Prix Austrii", tor: "Red Bull Ring", miasto: "Spielberg", dlugosc: 4.318, okrazenia: 71, zakrety: 10, data: "2027-02-01T21:00:00+01:00" },
+        { runda: 2, kod: "GBR", gp: "Grand Prix Wielkiej Brytanii", tor: "Silverstone Circuit", miasto: "Silverstone", dlugosc: 5.891, okrazenia: 52, zakrety: 18, data: "2027-02-08T21:00:00+01:00" },
+        { runda: 3, kod: "CAN", gp: "Grand Prix Kanady", tor: "Circuit Gilles-Villeneuve", miasto: "Montreal", dlugosc: 4.361, okrazenia: 70, zakrety: 14, data: "2027-02-15T21:00:00+01:00" },
+        { runda: 4, kod: "BEL", gp: "Grand Prix Belgii", tor: "Circuit de Spa-Francorchamps", miasto: "Stavelot", dlugosc: 7.004, okrazenia: 44, zakrety: 19, data: "2027-02-22T21:00:00+01:00" },
+        { runda: 5, kod: "BRA", gp: "Grand Prix São Paulo", tor: "Autódromo José Carlos Pace", miasto: "São Paulo", dlugosc: 4.309, okrazenia: 71, zakrety: 15, data: "2027-03-01T21:00:00+01:00" },
+        { runda: 6, kod: "ESP", gp: "Grand Prix Hiszpanii", tor: "Madring", miasto: "Madryt", dlugosc: 5.416, okrazenia: 57, zakrety: 22, data: "2027-03-08T21:00:00+01:00" },
+        { runda: 7, kod: "BHR", gp: "Grand Prix Bahrajnu", tor: "Bahrain International Circuit", miasto: "Bahrajn", dlugosc: 5.412, okrazenia: 57, zakrety: 15, data: "2027-03-15T21:00:00+01:00" },
+        { runda: 8, kod: "SAU", gp: "Grand Prix Grand Arabi Saudyjskiej", tor: "Jeddah Corniche Circuit", miasto: "Arabia Saudyjska", dlugosc: 6.174, okrazenia: 50, zakrety: 27, data: "2027-03-22T21:00:00+01:00" },
+        { runda: 9, kod: "AUS", gp: "Grand Prix Australi", tor: "Albert Park Circuit", miasto: "Australia", dlugosc: 5.278, okrazenia: 58, zakrety: 14, data: "2027-04-05T21:00:00+02:00" },
+        { runda: 10, kod: "CHN", gp: "Grand Prix Chin", tor: "Shanghai International Circuit", miasto: "Chiny", dlugosc: 5.451, okrazenia: 56, zakrety: 16, data: "2027-04-12T21:00:00+02:00" },
+        { runda: 11, kod: "HUN", gp: "Grand Prix Węgier", tor: "Hungaroring", miasto: "Budapeszt", dlugosc: 4.381, okrazenia: 70, zakrety: 14, data: "2027-04-19T21:00:00+02:00" },
+        { runda: 12, kod: "JPN", gp: "Grand Prix Japoni", tor: "Suzuka International Racing Course", miasto: "Japonia", dlugosc: 5.807, okrazenia: 53, zakrety: 18, data: "2027-04-26T21:00:00+02:00" },
+        { runda: 13, kod: "ITA", gp: "Grand Prix Włoch", tor: "Autodromo Nazionale Monza", miasto: "Monza", dlugosc: 5.793, okrazenia: 53, zakrety: 11, data: "2027-05-17T21:00:00+02:00" }
+      ]
     } }
 };
 const LG = (() => {
