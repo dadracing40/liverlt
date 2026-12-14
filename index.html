@@ -4081,5 +4081,87 @@ document.addEventListener('drl:route',enter);
 enter();
 })();
 </script>
+<!-- ===================== OCHRONA TREŚCI (kopiowanie i zrzuty ekranu) =====================
+     To tylko utrudnienie: żadna strona nie potrafi naprawdę zablokować zrzutu ekranu ani podglądu kodu.
+     Zalogowany admin nie jest blokowany. Żeby wyłączyć całość, usuń ten blok aż do końca skryptu. -->
+<style>
+html.drl-guard body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.drl-guard body :is(input,textarea,[contenteditable]:not([contenteditable="false"]),[contenteditable]:not([contenteditable="false"]) *){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+html.drl-guard img{-webkit-user-drag:none}
+.drl-wm{position:fixed;inset:0;z-index:2147483000;pointer-events:none;background-repeat:repeat;opacity:.05}
+.drl-cover{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;padding:24px;text-align:center;background:#0A0A0C;color:#fff;font:700 18px/1.6 system-ui,sans-serif;cursor:pointer}
+html.drl-hide .drl-cover{display:grid}
+@media print{
+  html.drl-guard body>*{display:none!important}
+  html.drl-guard body::after{content:"Drukowanie tej strony jest wyłączone.";display:block;position:static;padding:40px;color:#000;font:16px system-ui,sans-serif}
+  html.drl-guard,html.drl-guard body{background:#fff!important}
+}
+</style>
+<script>
+(function(){
+"use strict";
+var OPCJE={
+  znakWodny:true,                 // delikatny napis na całej stronie, widoczny na zrzutach
+  tekstZnaku:'DAD Racing League',
+  zaslonaPoUtracieOkna:true,      // zasłona po przejściu do innego okna lub aplikacji
+  bezZaslonyNaLive:true           // „Na żywo” zostaje widoczne na drugim monitorze podczas jazdy
+};
+var root=document.documentElement;
+var POLA='input,textarea,select,[contenteditable]:not([contenteditable="false"])';
+
+function chroni(){ return !document.querySelector('.adm-lnk.in'); }          // strona sama oznacza tak zalogowanego admina
+function wPolu(t){ if(t&&t.nodeType!==1) t=t.parentNode; return !!(t&&t.closest&&t.closest(POLA)); }
+
+var wm=document.createElement('div'); wm.className='drl-wm'; wm.setAttribute('aria-hidden','true');
+var svg='<svg xmlns="http://www.w3.org/2000/svg" width="340" height="220"><text x="170" y="115" text-anchor="middle" transform="rotate(-28 170 110)" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="#fff">'+OPCJE.tekstZnaku.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</text></svg>';
+wm.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+var cover=document.createElement('div'); cover.className='drl-cover'; cover.textContent='Treść ukryta. Kliknij lub dotknij, aby wrócić.';
+document.body.appendChild(wm); document.body.appendChild(cover);
+
+function zaslon(){ if(chroni()) root.classList.add('drl-hide'); }
+function odslon(){ root.classList.remove('drl-hide'); }
+function sync(){ var g=chroni(); root.classList.toggle('drl-guard',g); wm.hidden=!g||!OPCJE.znakWodny; if(!g) odslon(); }
+sync(); setInterval(sync,1000); window.addEventListener('hashchange',sync);
+
+/* kopiowanie, menu pod prawym przyciskiem, przeciąganie: pola formularzy zostają normalne */
+['copy','cut','contextmenu','dragstart'].forEach(function(typ){
+  document.addEventListener(typ,function(e){ if(chroni()&&!wPolu(e.target)) e.preventDefault(); },true);
+});
+
+/* skróty klawiszowe */
+document.addEventListener('keydown',function(e){
+  if(!chroni()) return;
+  var k=(e.key||'').toLowerCase();
+  if(k==='escape'){ odslon(); return; }
+  if(k==='printscreen'||(e.metaKey&&e.shiftKey)){ zaslon(); return; }      // Win+Shift+S, Cmd+Shift+3/4/5
+  if(e.metaKey&&e.altKey&&/^Key[IJCU]$/.test(e.code)){ e.preventDefault(); return; }
+  if(k==='f12'){ e.preventDefault(); return; }
+  /* AltGr to dla przeglądarki Ctrl+Alt: bez tego warunku nie dałoby się wpisać ś, ć, ź, ą */
+  if(!(e.ctrlKey||e.metaKey)||e.altKey) return;
+  if(k==='s'||k==='p'||k==='u'||(e.shiftKey&&(k==='i'||k==='j'||k==='c'))) e.preventDefault();
+  else if((k==='a'||k==='c'||k==='x')&&!wPolu(e.target)) e.preventDefault();
+},true);
+
+/* PrintScreen: przeglądarka widzi go dopiero po fakcie, więc próbujemy nadpisać schowek */
+document.addEventListener('keyup',function(e){
+  if(e.key!=='PrintScreen'||!chroni()) return;
+  zaslon();
+  try{ navigator.clipboard.writeText(' ').catch(function(){}); }catch(_){}
+},true);
+
+/* utrata okna (np. narzędzie Wycinanie) */
+window.addEventListener('blur',function(){
+  if(!OPCJE.zaslonaPoUtracieOkna) return;
+  setTimeout(function(){
+    var a=document.activeElement;
+    if(a&&a.tagName==='IFRAME') return;                                   // kliknięcie w film lub weryfikację
+    if(OPCJE.bezZaslonyNaLive&&/^#\/?live\b/.test(location.hash)) return;
+    if(!document.hasFocus()) zaslon();
+  },0);
+});
+window.addEventListener('focus',odslon);
+cover.addEventListener('click',odslon);
+})();
+</script>
 </body>
 </html>
