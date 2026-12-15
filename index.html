@@ -546,6 +546,13 @@ h2>.ted{top:50%;transform:translateY(-50%);right:0}
 .logo-ed-in{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .logo-ed-in input[type=file]{width:100%}
 .logo-ed-in .bad{color:#FF9A80}
+.shot-ed{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:14px;border:1px solid var(--line2);border-radius:2px;background:var(--bg)}
+.shot-ed input[type=file]{width:100%}.shot-ed .bad{color:#FF9A80}
+.shot-ed img{display:block;max-width:100%;max-height:200px;border:1px solid var(--line)}
+.shot-thumb{flex:none;padding:0;background:none;border:1px solid var(--line2);cursor:zoom-in;min-height:44px}
+.shot-thumb img{display:block;width:128px;height:72px;object-fit:cover}
+.shot-zoom{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.92);cursor:zoom-out;border:0;width:100%}
+.shot-zoom img{display:block;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px)}
 .edchk{display:flex;gap:10px;align-items:center;font-weight:600}.edchk input{width:20px;height:20px;accent-color:var(--ac)}
 body.ed-open{overflow:hidden}
 @media (max-width:640px){#edFoot{gap:8px;padding-top:10px;padding-bottom:10px}#edFoot .btn,#edFoot .btn2{min-height:42px;padding:0 12px;font-size:12px}#edFoot [data-ed-a=close]{display:none}.edrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.edrow .field:first-child,.edrow .field:nth-child(4),.edrow-b{grid-column:1/-1}.ted{font-size:11px;padding:5px 8px}}
@@ -1180,6 +1187,8 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 </div>
 <fieldset class="field"><legend>Doświadczenie w ligach</legend><div class="seg"><label><input type="radio" name="doswiadczenie" value="To moja pierwsza liga">Pierwsza liga</label><label><input type="radio" name="doswiadczenie" value="Kilka sezonów">Kilka sezonów</label><label><input type="radio" name="doswiadczenie" value="Weteran lig">Weteran</label></div></fieldset>
 <div class="field"><label for="fMsg">Kilka słów o sobie</label><textarea id="fMsg" name="uwagi" rows="3" maxlength="500"></textarea></div>
+<div class="field" id="shotField" style="display:none"><label for="fShot">Zrzut ekranu</label>
+<div class="shot-ed"><input id="fShot" type="file" accept="image/png,image/jpeg,image/webp"><span class="mu sm">Nieobowiązkowy. Zobaczy go tylko administracja przy rozpatrywaniu zgłoszenia.</span><span class="sm" id="fShotSt" role="status"></span><div id="fShotPv"></div><button type="button" class="btn2 btn-sm" id="fShotRm" style="display:none">Usuń zrzut</button></div></div>
 <div class="field" data-f="zgoda"><label class="check"><input type="checkbox" name="zgoda" id="fOk"><span>Znam i akceptuję <a class="ul" href="#/regulamin">regulamin Ligi</a>. *</span></label><span class="err">Zaakceptuj regulamin, aby wysłać zgłoszenie.</span></div>
 <div class="field" data-f="ts" id="tsField" style="display:none"><div id="tsBox"></div><span class="err">Potwierdź, że nie jesteś botem.</span></div>
 <div><button class="btn" type="submit">Wyślij zgłoszenie <i data-i="arrow"></i></button></div>
@@ -1379,7 +1388,7 @@ const LIGA = {
    Wszystko, co zmieniasz w panelu admina, zapisuje się w węźle właśnie otwartej ligi.
    ===================================================================== */
 const LIGI = {
-  "old-dad": { nazwa: "Old-Dad", ls: "", baza: { strona: "strona", live: "live", zgloszenia: "zgloszenia" }, ov: { kolor: "#F39602",
+  "old-dad": { nazwa: "Old-Dad", ls: "", baza: { strona: "strona", live: "live", zgloszenia: "zgloszenia", zrzuty: "zrzuty" }, ov: { kolor: "#F39602",
     // kalendarz old-dad: 14 rund z bazy (runda 13 czeka na tor i termin)
     kalendarz: [
       { runda: 1, kod: "AUT", gp: "Grand Prix Austrii", tor: "Red Bull Ring", miasto: "Spielberg", dlugosc: 4.318, okrazenia: 71, zakrety: 10, data: "2027-02-03T21:00:00+01:00" },
@@ -1397,7 +1406,7 @@ const LIGI = {
       { runda: 13, kod: "TBA", gp: "Grand Prix do ustalenia", tor: "Tor do ustalenia", miasto: "—", dlugosc: null, okrazenia: null, zakrety: null, data: null },
       { runda: 14, kod: "ITA", gp: "Grand Prix Włoch", tor: "Autodromo Nazionale Monza", miasto: "Monza", dlugosc: 5.793, okrazenia: 53, zakrety: 11, data: "2027-05-19T21:00:00+02:00" }
     ] } },
-  "old-pro": { nazwa: "Old-Pro", ls: "-pro", baza: { strona: "strona_pro", live: "live_pro", zgloszenia: "zgloszenia_pro" },
+  "old-pro": { nazwa: "Old-Pro", ls: "-pro", baza: { strona: "strona_pro", live: "live_pro", zgloszenia: "zgloszenia_pro", zrzuty: "zrzuty_pro" },
     ov: {
       nazwa: "DAD Racing League Old-Pro",
       kolor: "#FFD700",
@@ -1782,6 +1791,7 @@ function renderJoin(teamId){
   sel.innerHTML=`<option value="">Bez preferencji</option>`+D.zespoly.map(t=>{const full=cnt(t.id)>=2;return `<option value="${esc(t.id)}" ${full?'disabled':''}>${esc(t.nazwa)}${full?' (skład pełny)':` (wolne: ${2-cnt(t.id)})`}</option>`;}).join('')+`<option value="rezerwa">Lista rezerwowych</option>`;
   if(cur&&TEAM[cur]&&cnt(cur)<2) sel.value=cur; else if(cur==='rezerwa') sel.value='rezerwa';
   $('#joinKv').innerHTML=`<div><dt>Wolne miejsca</dt><dd>${ST.free} z ${ST.seats}</dd></div><div><dt>Pierwszy wyścig</dt><dd>${ST.R[0]?esc(ST.R[0].gp):'Ogłosimy wkrótce'}</dd></div><div><dt>Termin</dt><dd>${ST.R[0]?.d?dMid(ST.R[0].d):'Ogłosimy wkrótce'}</dd></div><div><dt>Odpowiedź</dt><dd>na Discordzie</dd></div>`;
+  const sf=$('#shotField'); if(sf) sf.style.display=resOn()?'':'none';
   const tf=$('#tsField'); if(tf&&!TS.failed) tf.style.display=wkOn()?'':'none';
   if(wkOn()&&/^#\/?zapisy/.test(location.hash)) tsMount(); /* skrypt Turnstile ładujemy dopiero na stronie zapisów */
 }
@@ -1841,6 +1851,7 @@ function initForm(){
     const btn=$('button[type=submit]',f), btnHTML=btn.innerHTML;
     if(btn.disabled) return; /* bez podwójnych wysyłek */
     btn.disabled=true; btn.textContent='Wysyłanie…';
+    if(SF.job) await SF.job;
     let sent=false, reserved=false, auto=false;
     if(useW){
       /* zgłoszenie idzie do Workera: on sprawdza Turnstile, zapisuje rezerwację i wysyła na webhook */
@@ -1864,7 +1875,12 @@ function initForm(){
       sent=auto&&(await Promise.all(jobs)).some(Boolean);
       reserved=await resJob;
     }
-    const rtxt=reserved&&TEAM[g('zespol')]?`<p class="mu">Miejsce w zespole ${esc(TEAM[g('zespol')].nazwa)} zostało wstępnie zarezerwowane do czasu zatwierdzenia przez administrację.</p>`:(reserved&&g('zespol')==='rezerwa'?`<p class="mu">Zapisaliśmy Cię na listę rezerwowych do czasu zatwierdzenia przez administrację. Zobaczysz się na liście w zakładce Stawka, z dopiskiem „oczekuje”.</p>`:'');
+    let stxt='';
+    if(SF.v){ const okS=reserved&&await shotSend(g('nick'),SF.v);
+      stxt=okS?'<p class="mu">Zrzut ekranu wysłany.</p>':'<p class="mu">Nie udało się wysłać zrzutu ekranu. Wrzuć go nam na Discordzie.</p>';
+      if(okS) shotClear(); }
+    let rtxt=reserved&&TEAM[g('zespol')]?`<p class="mu">Miejsce w zespole ${esc(TEAM[g('zespol')].nazwa)} zostało wstępnie zarezerwowane do czasu zatwierdzenia przez administrację.</p>`:(reserved&&g('zespol')==='rezerwa'?`<p class="mu">Zapisaliśmy Cię na listę rezerwowych do czasu zatwierdzenia przez administrację. Zobaczysz się na liście w zakładce Stawka, z dopiskiem „oczekuje”.</p>`:'');
+    rtxt+=stxt;
     btn.disabled=false; btn.innerHTML=btnHTML;
     out.hidden=false;
     out.innerHTML=sent?`<span class="eyebrow">Gotowe</span><h2 class="tw h3">Zgłoszenie wysłane</h2><p class="mu">Dzięki, ${esc(g('nick'))}! Odezwiemy się na Discordzie. W międzyczasie dołącz do serwera ligi.</p>${rtxt}<div class="row"><a class="btn" data-discord href="${esc(discordHref())}">Discord ligi ${ico('ext')}</a></div>`
@@ -2861,6 +2877,68 @@ async function reserve(d){
   catch(_){ return false; }
   finally{ clearTimeout(t); }
 }
+/* ---------- zrzuty ekranu przy zgłoszeniach ----------
+   węzeł "zrzuty": dopisać może zgłaszający (raz), czyta i usuwa tylko admin. Klucz = pendKey(nick).
+   Reguły bazy: plik reguly-zrzuty.txt */
+const shotOk=s=>typeof s==='string'&&s.length<600000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/]+={0,2}$/.test(s);
+let SHOT={};
+const shotUrl=(id,tok)=>dbBase()+'/'+LG.baza.zrzuty+(id?'/'+encodeURIComponent(id):'')+'.json'+(tok?'?auth='+encodeURIComponent(tok):'');
+const shotThumb=id=>Object.prototype.hasOwnProperty.call(SHOT,id)?`<button type="button" class="shot-thumb" data-a="shotZoom" data-k="${esc(id)}" aria-label="Powiększ zrzut ekranu"><img src="${SHOT[id]}" alt="Zrzut ekranu"></button>`:'';
+function shotRead(f){
+  return new Promise((ok,no)=>{
+    if(!/^image\/(png|jpeg|webp)$/.test(f.type)) return no(new Error('Wybierz zrzut w formacie PNG, JPG albo WebP.'));
+    if(f.size>20*1024*1024) return no(new Error('Plik jest za duży (maksymalnie 20 MB).'));
+    const fr=new FileReader(); fr.onerror=()=>no(new Error('Nie udało się odczytać pliku.'));
+    fr.onload=()=>{ const im=new Image(); im.onerror=()=>no(new Error('Nie udało się otworzyć obrazu. Spróbuj innego pliku.'));
+      im.onload=()=>{ try{
+        const w0=im.naturalWidth, h0=im.naturalHeight; let out='';
+        /* cały obraz, bez przycinania; zmniejszamy tylko tyle, ile trzeba */
+        for(const [mx,q] of [[1600,.82],[1600,.68],[1280,.68],[1024,.65],[800,.6]]){
+          const k=Math.min(1,mx/Math.max(w0,h0)), c=document.createElement('canvas');
+          c.width=Math.max(1,Math.round(w0*k)); c.height=Math.max(1,Math.round(h0*k));
+          const g=c.getContext('2d'); g.fillStyle='#000'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+          out=c.toDataURL('image/jpeg',q); if(out.length<=500000) break; }
+        if(!shotOk(out)) return no(new Error('Zrzut jest zbyt duży. Wybierz inny plik.'));
+        ok(out); }catch(_){ no(new Error('Nie udało się przetworzyć obrazu.')); } };
+      im.src=fr.result; };
+    fr.readAsDataURL(f); });
+}
+/* zrzut wybrany w formularzu zapisów */
+const SF={v:'',job:null,n:0};
+function shotForm(msg,bad){
+  const pv=$('#fShotPv'), st=$('#fShotSt'), rm=$('#fShotRm'); if(!pv) return;
+  pv.innerHTML=SF.v?`<img src="${SF.v}" alt="Podgląd zrzutu ekranu">`:''; st.textContent=msg||''; st.classList.toggle('bad',!!bad); rm.style.display=SF.v?'':'none';
+}
+function shotClear(){ SF.v=''; SF.job=null; SF.n++; const i=$('#fShot'); if(i) i.value=''; shotForm(); }
+function shotInit(){
+  const i=$('#fShot'); if(!i) return;
+  i.addEventListener('change',()=>{ const f=i.files&&i.files[0]; if(!f) return shotClear();
+    const n=++SF.n; SF.v=''; shotForm('Przygotowuję zrzut…');
+    SF.job=shotRead(f).then(v=>{ if(n!==SF.n) return; SF.v=v; shotForm('Zrzut gotowy.'); },x=>{ if(n!==SF.n) return; i.value=''; shotForm(x.message,true); }); });
+  $('#fShotRm').addEventListener('click',shotClear);
+}
+async function shotSend(nick,data){
+  if(!dbBase()) return false;
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(),30000);
+  try{ const r=await fetch(shotUrl(pendKey(nick)),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:ac.signal}); return r.ok; }
+  catch(_){ return false; }
+  finally{ clearTimeout(t); }
+}
+async function loadShots(){
+  try{ const t=await admToken(); if(!t) return; const r=await fetch(shotUrl('',t),{cache:'no-store'}); if(!r.ok) return;
+    const j=(await r.json())||{}, o={}; Object.keys(j).forEach(k=>{if(shotOk(j[k])) o[k]=j[k];}); SHOT=o; }catch(_){}
+}
+/* po przypisaniu albo odrzuceniu zrzut nie jest już potrzebny; błąd nie blokuje obsługi zgłoszenia */
+async function shotDel(id){
+  try{ const t=await admToken(); if(!t) return; const r=await fetch(shotUrl(id,t),{method:'DELETE'}); if(r.ok) delete SHOT[id]; }catch(_){}
+}
+function shotZoom(src){
+  if(!src) return;
+  const d=document.createElement('button'); d.type='button'; d.className='shot-zoom'; d.setAttribute('aria-label','Zamknij podgląd');
+  d.innerHTML=`<img src="${src}" alt="Zrzut ekranu">`;
+  const close=()=>{d.remove(); document.removeEventListener('keydown',esc1);}, esc1=e=>{if(e.key==='Escape') close();};
+  d.addEventListener('click',close); document.addEventListener('keydown',esc1); document.body.appendChild(d); d.focus();
+}
 async function pendDel(id){
   const t=await admToken(); if(!t) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
   const r=await fetch(dbBase()+'/'+LG.baza.zgloszenia+'/'+encodeURIComponent(id)+'.json?auth='+encodeURIComponent(t),{method:'DELETE'});
@@ -2958,7 +3036,7 @@ function admTab(){
   if(t==='zgl'){
     const Lz=pendAll(), tn=p=>TEAM[p.zespol]?TEAM[p.zespol].nazwa:(p.zespol==='rezerwa'?'Lista rezerwowych':'Bez preferencji');
     const opts=p=>`<option value="">Rezerwowy (bez zespołu)</option>`+D.zespoly.map(z=>{const n=D.kierowcy.filter(k=>k.zespol===z.id).length;return `<option value="${esc(z.id)}" ${p.zespol===z.id?'selected':''}>${esc(z.nazwa)} (${n}/2)</option>`;}).join('');
-    const list=Lz.map(p=>`<div class="adm-row"><span style="flex:1 1 200px;min-width:0"><b>${esc(p.nick)}</b><br><span class="mu sm">Wybrał: ${esc(tn(p))}${p.czas?' · '+esc(dMid(new Date(p.czas))+' '+tHM(new Date(p.czas))):''}</span></span><span class="row" style="flex:1 1 440px;justify-content:flex-end;align-items:center"><div class="field" style="flex:1 1 200px;max-width:260px;margin:0"><select id="zt_${esc(p.id)}" aria-label="Zespół dla ${esc(p.nick)}">${opts(p)}</select></div><div class="field" style="flex:0 0 92px;margin:0"><input id="zn_${esc(p.id)}" type="number" min="2" max="99" placeholder="Nr" value="${esc(p.nr||'')}" aria-label="Numer startowy dla ${esc(p.nick)}"></div><button type="button" class="btn btn-sm" data-a="pendOk" data-k="${esc(p.id)}" style="margin-top:0">Przypisz</button><button type="button" class="btn2 btn-sm" data-a="pendNo" data-k="${esc(p.id)}">Odrzuć</button></span></div>`).join('')||'<p class="mu sm">Brak oczekujących zgłoszeń.</p>';
+    const list=Lz.map(p=>`<div class="adm-row">${shotThumb(p.id)}<span style="flex:1 1 200px;min-width:0"><b>${esc(p.nick)}</b><br><span class="mu sm">Wybrał: ${esc(tn(p))}${p.czas?' · '+esc(dMid(new Date(p.czas))+' '+tHM(new Date(p.czas))):''}</span></span><span class="row" style="flex:1 1 440px;justify-content:flex-end;align-items:center"><div class="field" style="flex:1 1 200px;max-width:260px;margin:0"><select id="zt_${esc(p.id)}" aria-label="Zespół dla ${esc(p.nick)}">${opts(p)}</select></div><div class="field" style="flex:0 0 92px;margin:0"><input id="zn_${esc(p.id)}" type="number" min="2" max="99" placeholder="Nr" value="${esc(p.nr||'')}" aria-label="Numer startowy dla ${esc(p.nick)}"></div><button type="button" class="btn btn-sm" data-a="pendOk" data-k="${esc(p.id)}" style="margin-top:0">Przypisz</button><button type="button" class="btn2 btn-sm" data-a="pendNo" data-k="${esc(p.id)}">Odrzuć</button></span></div>`).join('')||'<p class="mu sm">Brak oczekujących zgłoszeń.</p>';
     return `<div class="card adm-card"><h2 class="tw h3">Zgłoszenia (${Lz.length})</h2><p class="mu sm">Kto wypełni formularz zapisów, od razu zajmuje miejsce w wybranym zespole jako „oczekuje”. Wybierz zespół i numer (domyślnie to, co wpisał zgłaszający) i kliknij Przypisz, żeby dodać kierowcę do składu. Odrzuć zwalnia miejsce. Dane kontaktowe są w wiadomości z webhooka na Discordzie.</p>${list}<div class="row" style="margin-top:16px"><button type="button" class="btn2 btn-sm" data-a="pendRef">Odśwież listę</button></div></div>`;
   }
   if(t==='cal'){
@@ -2997,7 +3075,7 @@ document.addEventListener('keydown',e=>{ if(e.key!=='Enter'||!e.target) return;
 document.addEventListener('change',e=>{ if(e.target&&e.target.id==='a_rsel'){ADM.round=e.target.value;renderAdmin();} });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(b&&b.closest('#admView')) admClick(b.dataset.a,b.dataset.k); });
 async function admClick(a,k){
-  if(a==='tab'){ADM.tab=k;ADM.edit=null;LOGOD.v=undefined;applyAccent();renderAdmin();if(k==='zgl') loadPend(true).then(renderAdmin);return;}
+  if(a==='tab'){ADM.tab=k;ADM.edit=null;LOGOD.v=undefined;applyAccent();renderAdmin();if(k==='zgl') Promise.all([loadPend(true),loadShots()]).then(renderAdmin);return;}
   if(a==='logout'){admOut();ADM.err='';renderAdmin();return;}
   if(a==='login'){ const kk=document.getElementById('a_key'), typed=kk?kk.value.replace(/["'`\s]/g,''):'';
     ADM.lgn=iv('a_login'); ADM.kt=typed; const rb=document.getElementById('a_rem'); ADM.rem=rb?rb.checked:true;
@@ -3039,9 +3117,10 @@ async function admClick(a,k){
     return admDo(n=>{n.dodaj.aktualnosci=[...(n.dodaj.aktualnosci||[]),{id:'n'+Date.now(),tag:iv('a_tag')||'Ogłoszenie',data:iv('a_data'),tytul:t,tekst:iv('a_txt')}];},'Dodano'); }
   if(a==='rmDrv'){ if(!confirm('Usunąć kierowcę '+k+'?')) return;
     return admDo(n=>{n.dodaj.kierowcy=(n.dodaj.kierowcy||[]).filter(x=>x.nick!==k); addTo(n.usun,'kierowcy',k);},'Usunięto'); }
-  if(a==='pendRef'){ await loadPend(true); renderAdmin(); return; }
+  if(a==='pendRef'){ await Promise.all([loadPend(true),loadShots()]); renderAdmin(); return; }
+  if(a==='shotZoom'){ shotZoom(SHOT[k]); return; }
   if(a==='pendNo'){ const p=PEND.find(x=>x.id===k); if(!p) return; if(!confirm('Odrzucić zgłoszenie '+p.nick+'?')) return;
-    try{ await pendDel(p.id); toast('Odrzucono zgłoszenie'); ADM.err=''; }catch(x){ ADM.err=x.message; } refresh(); renderAdmin(); return; }
+    try{ await shotDel(p.id); await pendDel(p.id); toast('Odrzucono zgłoszenie'); ADM.err=''; }catch(x){ ADM.err=x.message; } refresh(); renderAdmin(); return; }
   if(a==='pendOk'){ const p=PEND.find(x=>x.id===k); if(!p) return;
     const tid=iv('zt_'+k), z=TEAM[tid], nrv=iv('zn_'+k);
     let nr=''; if(nrv!==''){ nr=Number(nrv); if(!Number.isInteger(nr)||nr<2||nr>99){toast('Numer startowy musi być od 2 do 99');return;}
@@ -3049,7 +3128,7 @@ async function admClick(a,k){
     if(z&&D.kierowcy.filter(d=>d.zespol===z.id&&d.nick!==p.nick).length>=2&&!confirm('Zespół '+z.nazwa+' ma już dwóch kierowców. Dodać mimo to?')) return;
     await admDo(n=>{ n.usun.kierowcy=(n.usun.kierowcy||[]).filter(x=>x!==p.nick); const o={nick:p.nick,zespol:z?z.id:'',kraj:''}; if(nr!=='') o.nr=nr;
       n.dodaj.kierowcy=[...(n.dodaj.kierowcy||[]).filter(x=>x.nick!==p.nick),o]; },'Przypisano: '+p.nick+(z?' → '+z.nazwa:' → rezerwowi'));
-    if(!ADM.err){ try{ await pendDel(p.id); }catch(x){ ADM.err=x.message; } refresh(); renderAdmin(); }
+    if(!ADM.err){ try{ await shotDel(p.id); await pendDel(p.id); }catch(x){ ADM.err=x.message; } refresh(); renderAdmin(); }
     return; }
   if(a==='addDrv'){ const nick=iv('a_nick'); if(!nick){toast('Wpisz nick');return;}
     return admDo(n=>{n.usun.kierowcy=(n.usun.kierowcy||[]).filter(x=>x!==nick); const o={nick,zespol:iv('a_zesp'),kraj:iv('a_kraj').toUpperCase()}; const nr=iv('a_nr'); if(nr!=='') o.nr=Number(nr);
@@ -3977,7 +4056,7 @@ lgInit();
 txInit();
 {const c=DEMO?null:lsGet(LS_OV); if(c&&typeof c==='object'){OV=normOV(c); ovSig=JSON.stringify(c);}}
 initRLT();
-computeSafe(); safe('kolor',applyAccent); safe('logo',applyLogo); safe('filmy',renderVids); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin); safe('formularz',initForm); safe('pliki',initDrop); route(); safe('RLT',renderRLT);
+computeSafe(); safe('kolor',applyAccent); safe('logo',applyLogo); safe('filmy',renderVids); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin); safe('formularz',initForm); safe('zrzut',shotInit); safe('pliki',initDrop); route(); safe('RLT',renderRLT);
 safe('teksty',txCheck); safe('teksty',txApply); safe('napisy',bind); safe('edytor',txBuild); safe('edytor',txUI); safe('edytor',nxInit);
 setInterval(tick,1000);
 loadRLT();
