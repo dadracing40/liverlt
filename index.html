@@ -1820,8 +1820,8 @@ async function tsMount(){
 }
 const tsToken=()=>{try{return TS.id!==null&&window.turnstile?window.turnstile.getResponse(TS.id)||'':'';}catch(_){return '';}};
 const tsReset=()=>{try{if(TS.id!==null&&window.turnstile) window.turnstile.reset(TS.id);}catch(_){}};
-async function callWorker(body){
-  const ac=new AbortController(), t=setTimeout(()=>ac.abort(),15000);
+async function callWorker(body,ms=15000){
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(),ms);
   try{ const r=await fetch(D.worker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
     let j={}; try{j=await r.json();}catch(_){} return {...j,status:r.status}; }
   catch(_){ return {ok:false,status:0}; }
@@ -1852,11 +1852,15 @@ function initForm(){
     if(btn.disabled) return; /* bez podwójnych wysyłek */
     btn.disabled=true; btn.textContent='Wysyłanie…';
     if(SF.job) await SF.job;
-    let sent=false, reserved=false, auto=false;
+    let sent=false, reserved=false, auto=false, shotDc=false;
     if(useW){
       /* zgłoszenie idzie do Workera: on sprawdza Turnstile, zapisuje rezerwację i wysyła na webhook */
       auto=true;
-      const r=await callWorker({nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),doswiadczenie:g('doswiadczenie'),uwagi:g('uwagi'),zespol:g('zespol'),zespolNazwa:team,kolor:((TEAM[g('zespol')]||{}).kolor||''),nr:nr?Number(nr):'',liga:D.nazwa,ligaId:LG.id,stronaUrl:location.origin+location.pathname,sezon:D.sezon,zgoda:true,token:tk});
+      const dane={nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),doswiadczenie:g('doswiadczenie'),uwagi:g('uwagi'),zespol:g('zespol'),zespolNazwa:team,kolor:((TEAM[g('zespol')]||{}).kolor||''),nr:nr?Number(nr):'',liga:D.nazwa,ligaId:LG.id,stronaUrl:location.origin+location.pathname,sezon:D.sezon,zgoda:true,token:tk};
+      let r=await callWorker(SF.v?{...dane,zrzut:SF.v}:dane,SF.v?45000:15000);
+      /* Worker w starszej wersji odrzuca duże żądanie (413) jeszcze przed Turnstile: wysyłamy samo zgłoszenie */
+      if(SF.v&&r.status===413) r=await callWorker(dane);
+      shotDc=!!r.shot;
       tsReset(); /* token Turnstile działa tylko raz */
       if(r.error==='duplicate'||r.error==='captcha'||r.status===429){
         btn.disabled=false; btn.innerHTML=btnHTML;
@@ -1876,7 +1880,7 @@ function initForm(){
       reserved=await resJob;
     }
     let stxt='';
-    if(SF.v){ const okS=reserved&&await shotSend(g('nick'),SF.v);
+    if(SF.v){ const inPanel=reserved&&await shotSend(g('nick'),SF.v), okS=shotDc||inPanel;
       stxt=okS?'<p class="mu">Zrzut ekranu wysłany.</p>':'<p class="mu">Nie udało się wysłać zrzutu ekranu. Wrzuć go nam na Discordzie.</p>';
       if(okS) shotClear(); }
     let rtxt=reserved&&TEAM[g('zespol')]?`<p class="mu">Miejsce w zespole ${esc(TEAM[g('zespol')].nazwa)} zostało wstępnie zarezerwowane do czasu zatwierdzenia przez administrację.</p>`:(reserved&&g('zespol')==='rezerwa'?`<p class="mu">Zapisaliśmy Cię na listę rezerwowych do czasu zatwierdzenia przez administrację. Zobaczysz się na liście w zakładce Stawka, z dopiskiem „oczekuje”.</p>`:'');
