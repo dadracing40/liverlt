@@ -1942,6 +1942,262 @@ function ics(which){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/calendar;charset=utf-8'}));a.download=which==='all'?'dad-racing-league-sezon.ics':`dad-racing-league-runda-${which}.ics`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
 
+/* ---------- PNG z regulaminem ---------- */
+/* czyta paragraf ze strony (razem z poprawkami z trybu edycji) do listy klocków: akapity, tabele, punktacja, obrazki */
+function regRead(art){
+  const txt=el=>{const c=el.cloneNode(true); c.querySelectorAll('br').forEach(b=>b.replaceWith('')); return c.textContent.replace(/\s+/g,' ').replace(/ * */g,'\n').trim();};
+  const h2=art.querySelector('h2'), no=h2&&h2.querySelector('span');
+  const nr=no?txt(no):''; let title=h2?txt(h2):'';
+  if(nr&&title.startsWith(nr)) title=title.slice(nr.length).trim();
+  const items=[], BLK='p,ol,ul,table,figure,img,.ptsgrid,h3';
+  let num=null;
+  const para=(t,sub,ind)=>{ if(!t&&num===null) return; items.push({k:'p',t,sub,ind,n:num}); num=null; };
+  const walk=(node,ind)=>{
+    for(const ch of node.childNodes){
+      if(ch.nodeType===3){ const t=ch.textContent.replace(/\s+/g,' ').trim(); if(t) para(t,false,ind); continue; }
+      if(ch.nodeType!==1||ch===h2||ch.matches('.sr,caption,button,script,style')) continue;
+      const tag=ch.tagName;
+      if(tag==='OL'||tag==='UL'){
+        const pkt=ch.classList.contains('pkt'), w=pkt?78:42;
+        [...ch.children].forEach((li,i)=>{ num=pkt?(li.dataset.n||''):tag==='OL'?(i+1)+'.':'•';
+          if(li.querySelector(BLK)) walk(li,w); else para(txt(li),false,w);
+          num=null; });
+      }
+      else if(ch.classList.contains('ptsgrid')) items.push({k:'grid',ind,cells:[...ch.children].map(d=>{const l=d.querySelector('.lbl'),b=d.querySelector('b');return [l?txt(l):'',b?txt(b):txt(d)];})});
+      else if(tag==='FIGURE'||tag==='IMG'){ const im=tag==='IMG'?ch:ch.querySelector('img'); if(im) items.push({k:'img',ind,src:im.src}); }
+      else if(tag==='TABLE'){
+        const ths=[...ch.querySelectorAll('thead th')], head=ths.map(txt);
+        const rows=[...ch.querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(txt));
+        const n=Math.max(1,head.length,...rows.map(r=>r.length));
+        let ws=ths.map(th=>parseFloat(th.style.width)||0);
+        if(ws.length!==n||!ws.every(x=>x>0)) ws=Array(n).fill(1);
+        const sum=ws.reduce((a,b)=>a+b,0); ws=ws.map(x=>x/sum);
+        if(head.length) items.push({k:'th',ws,cells:head});
+        rows.forEach((r,i)=>items.push({k:'tr',ws,cells:r,odd:i%2}));
+      }
+      else if(/^H[3-6]$/.test(tag)) items.push({k:'h3',t:txt(ch)});
+      else if(tag==='P'){ const t=txt(ch); if(t) para(t,ch.classList.contains('sub'),ind); }
+      else if(ch.querySelector(BLK)) walk(ch,ind);
+      else{ const t=txt(ch); if(t) para(t,false,ind); }
+    }
+  };
+  walk(art,0);
+  return {nr,title,items};
+}
+function regWrap(g,t,font,max){
+  g.font=font; const out=[];
+  String(t??'').split('\n').forEach(line=>{
+    let cur='';
+    line.split(' ').forEach(wd=>{
+      const tr=cur?cur+' '+wd:wd;
+      if(g.measureText(tr).width<=max){cur=tr;return;}
+      if(cur) out.push(cur);
+      while(wd.length>1&&g.measureText(wd).width>max){
+        let i=wd.length; while(i>1&&g.measureText(wd.slice(0,i)).width>max) i--;
+        out.push(wd.slice(0,i)); wd=wd.slice(i);
+      }
+      cur=wd;
+    });
+    out.push(cur);
+  });
+  return out;
+}
+const RG={W:1080,P:56,S:1.5,MAX:2500,F1:"'Titillium Web',system-ui,sans-serif",F2:"Inter,system-ui,sans-serif"};
+/* każdemu klockowi nadaje wysokość, odstęp od poprzedniego i funkcję rysującą */
+function regMeasure(g,items,AC){
+  const {W,P,F1,F2}=RG, CW=W-2*P;
+  const box=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();};
+  items.forEach((it,i)=>{
+    const ind=it.ind||0;
+    if(it.k==='p'){
+      const off=ind+(it.sub?26:0), font=`400 ${it.sub?21:22}px ${F2}`, LH=33;
+      const lines=regWrap(g,it.t,font,CW-off);
+      it.h=lines.length*LH; it.gap=it.n!=null?22:10;
+      it.keep=/:$/.test(it.t)&&!!items[i+1];
+      it.draw=(c,y)=>{
+        if(it.n){ c.font=`700 22px ${F1}`; c.fillStyle=AC; c.fillText(it.n,P,y+24); }
+        c.font=font; c.fillStyle=it.sub?'#BDBDC5':'#E6E6E2';
+        lines.forEach((l,j)=>c.fillText(l,P+off,y+24+j*LH));
+      };
+    }else if(it.k==='h3'){
+      const font=`700 30px ${F1}`, lines=regWrap(g,it.t,font,CW);
+      it.h=lines.length*38; it.gap=34; it.keep=true;
+      it.draw=(c,y)=>{ c.font=font; c.fillStyle='#F5F5F2'; lines.forEach((l,j)=>c.fillText(l,P,y+29+j*38)); };
+    }else if(it.k==='grid'){
+      const n=it.cells.length, per=Math.min(n,10)||1, gp=8, cw=(CW-ind-9*gp)/10, ch=76, rows=Math.ceil(n/per);
+      it.h=rows*ch+(rows-1)*gp; it.gap=12;
+      it.draw=(c,y)=>{
+        c.textAlign='center';
+        it.cells.forEach(([l,v],j)=>{
+          const x=P+ind+(j%per)*(cw+gp), yy=y+Math.floor(j/per)*(ch+gp);
+          box(c,x,yy,cw,ch,4); c.fillStyle='#121216'; c.fill(); c.lineWidth=1; c.strokeStyle='#2A2A31'; c.stroke();
+          c.font=`600 14px ${F2}`; c.fillStyle='#9A9AA3'; c.fillText(l,x+cw/2,yy+27);
+          c.font=`900 30px ${F1}`; c.fillStyle=j?'#F5F5F2':AC; c.fillText(v,x+cw/2,yy+60);
+        });
+        c.textAlign='left';
+      };
+    }else if(it.k==='img'){
+      const im=it.img;
+      if(!im){ it.h=0; it.gap=0; it.draw=()=>{}; return; }
+      const nw=im.naturalWidth||496, nh=im.naturalHeight||188, w=Math.min(CW-ind,nw*1.45), h=w*nh/nw;
+      it.h=h; it.gap=16;
+      it.draw=(c,y)=>{ c.save(); box(c,P+ind,y,w,h,4); c.clip(); c.fillStyle='#FFFFFF'; c.fillRect(P+ind,y,w,h); c.drawImage(im,P+ind,y,w,h); c.restore(); };
+    }else{
+      const head=it.k==='th', LH=head?24:28, padY=head?11:9;
+      const font=j=>head?`700 18px ${F1}`:`${j?600:400} 20px ${F2}`;
+      const cols=it.ws.map((r,j)=>({w:r*CW,lines:regWrap(g,head?String(it.cells[j]??'').toUpperCase():it.cells[j],font(j),r*CW-28)}));
+      it.h=Math.max(...cols.map(x=>x.lines.length))*LH+2*padY;
+      it.gap=head?24:0; it.keep=head;
+      it.draw=(c,y)=>{
+        c.fillStyle=head?'#121216':(it.odd?'#16161B':'#101014'); c.fillRect(P,y,CW,it.h);
+        if(head){ c.save(); c.globalAlpha=.16; c.fillStyle=AC; c.fillRect(P,y,CW,it.h); c.restore(); }
+        c.fillStyle='#2A2A31'; c.fillRect(P,y+it.h-1,CW,1);
+        let x=P;
+        cols.forEach((col,j)=>{
+          c.font=font(j); c.fillStyle=head?AC:(j?'#F5F5F2':'#D2D2D8');
+          col.lines.forEach((l,q)=>c.fillText(l,x+14,y+padY+LH*.75+q*LH));
+          x+=col.w;
+        });
+      };
+    }
+  });
+  return items;
+}
+/* dzieli klocki na części; przy kilku częściach wyrównuje ich wysokość, a nagłówek tabeli powtarza */
+function regPages(L){
+  const run=cap=>{
+    const pages=[[]]; let used=0, th=null;
+    L.forEach((it,i)=>{
+      if(it.k==='th') th=it;
+      let cur=pages[pages.length-1], look=(cur.length?it.gap:0)+it.h;
+      for(let j=i;L[j].keep&&L[j+1];j++) look+=L[j+1].gap+L[j+1].h;
+      const prev=L[i-1];
+      if(cur.length&&!(prev&&prev.keep)&&used+look>cap){
+        cur=[]; pages.push(cur); used=0;
+        if(it.k==='tr'&&th){ cur.push(th); used=th.h; }
+      }
+      used+=(cur.length?it.gap:0)+it.h; cur.push(it);
+    });
+    return pages;
+  };
+  const base=run(RG.MAX); if(base.length<2) return base;
+  const total=L.reduce((a,x)=>a+x.h+x.gap,0);
+  for(let cap=Math.ceil(total/base.length);cap<RG.MAX;cap+=20){ const p=run(cap); if(p.length<=base.length) return p; }
+  return base;
+}
+function regPageBlob(sec,items,pi,pn,img,ver,AC){
+  const {W,P,S,F1}=RG;
+  const c=document.createElement('canvas'); let g=c.getContext('2d');
+  g.font=`900 56px ${F1}`;
+  const nrW=sec.nr?g.measureText(sec.nr).width+22:0;
+  const tl=regWrap(g,sec.title.toUpperCase(),`900 56px ${F1}`,W-2*P-nrW);
+  const HEAD=238+(tl.length-1)*60+26, FOOT=96;
+  const body=items.reduce((a,x,i)=>a+x.h+(i?x.gap:0),0), H=Math.ceil(HEAD+12+body+FOOT);
+  c.width=Math.round(W*S); c.height=Math.round(H*S);
+  g=c.getContext('2d'); g.scale(S,S);
+  const box=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();};
+  g.fillStyle='#0A0A0C'; g.fillRect(0,0,W,H);
+  g.save(); g.globalAlpha=.16;
+  const gr=g.createRadialGradient(W,0,0,W,0,W*.75); gr.addColorStop(0,AC); gr.addColorStop(1,'rgba(10,10,12,0)');
+  g.fillStyle=gr; g.fillRect(0,0,W,H); g.restore();
+  g.fillStyle=AC; g.fillRect(0,0,W,6);
+  g.textBaseline='alphabetic'; g.textAlign='left';
+  /* logo + nazwa + liga, jak na grafice kalendarza */
+  let x=P; const LY=48, LS=60;
+  if(img){ const iw=img.naturalWidth||LS, ih=img.naturalHeight||LS, k=Math.min(160/iw,LS/ih);
+    g.drawImage(img,x,LY+(LS-ih*k)/2,iw*k,ih*k); x+=iw*k+18; }
+  else{ const q=(LS-12)/4;
+    g.save(); box(x,LY,LS,LS,9); g.clip(); g.fillStyle='#F5F5F2'; g.fillRect(x,LY,LS,LS);
+    g.fillStyle='#0A0A0C';
+    for(let i=0;i<4;i++) for(let j=0;j<4;j++) if((i+j)%2) g.fillRect(x+6+i*q,LY+6+j*q,q,q);
+    g.restore(); x+=LS+18; }
+  const lgName=String(LG.nazwa||'');
+  let name=String(D.nazwa||'DAD Racing League');
+  if(lgName&&name.toLowerCase().endsWith(lgName.toLowerCase())) name=name.slice(0,-lgName.length).trim()||name;
+  g.font=`700 18px ${F1}`; const bw=lgName?g.measureText(lgName.toUpperCase()).width+44:0;
+  name=name.toUpperCase();
+  let fs=32; for(;;fs--){ g.font=`900 ${fs}px ${F1}`; if(fs<=18||g.measureText(name).width<=W-P-bw-24-x) break; }
+  name.split(/(RACING)/).forEach(p=>{ if(!p) return; g.fillStyle=p==='RACING'?AC:'#F5F5F2'; g.fillText(p,x,LY+42); x+=g.measureText(p).width; });
+  if(lgName){ g.fillStyle=AC; box(W-P-bw,LY+9,bw,42,21); g.fill();
+    g.fillStyle='#0A0A0C'; g.font=`700 18px ${F1}`; g.textAlign='center'; g.fillText(lgName.toUpperCase(),W-P-bw/2,LY+36); g.textAlign='left'; }
+  /* tytuł paragrafu */
+  g.fillStyle=AC; g.font=`700 21px ${F1}`;
+  g.fillText(`REGULAMIN  ·  SEZON ${D.sezon}${pn>1?`  ·  CZĘŚĆ ${pi+1} Z ${pn}`:''}`,P,166);
+  g.font=`900 56px ${F1}`;
+  if(sec.nr) g.fillText(sec.nr,P,234);
+  g.fillStyle='#F5F5F2'; tl.forEach((l,j)=>g.fillText(l,P+nrW,234+j*60));
+  let y=HEAD+12;
+  items.forEach((it,i)=>{ if(i) y+=it.gap; it.draw(g,y); y+=it.h; });
+  /* stopka */
+  g.fillStyle='#2A2A31'; g.fillRect(P,H-58,W-2*P,1);
+  g.fillStyle='#9A9AA3'; g.font=`400 17px ${RG.F2}`; g.fillText(ver,P,H-24);
+  g.textAlign='right'; g.fillText((sec.nr||sec.title)+(pn>1?`  ·  ${pi+1}/${pn}`:''),W-P,H-24); g.textAlign='left';
+  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('toBlob')),'image/png'));
+}
+/* paczka ZIP bez kompresji (PNG i tak są skompresowane) */
+function zipBlob(files){
+  const T=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0;});
+  const crc=d=>{let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=T[(c^d[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+  const enc=new TextEncoder(), parts=[], cen=[]; let off=0, size=0;
+  const now=new Date(), dt=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate(), tm=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1);
+  for(const f of files){
+    const n=enc.encode(f.name), c=crc(f.data), L=f.data.length;
+    const h=new DataView(new ArrayBuffer(30));
+    [[0,0x04034b50,4],[4,20,2],[6,0x800,2],[10,tm,2],[12,dt,2],[14,c,4],[18,L,4],[22,L,4],[26,n.length,2]].forEach(([o,v,b])=>b===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+    parts.push(h.buffer,n,f.data);
+    const e=new DataView(new ArrayBuffer(46));
+    [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x800,2],[12,tm,2],[14,dt,2],[16,c,4],[20,L,4],[24,L,4],[28,n.length,2],[42,off,4]].forEach(([o,v,b])=>b===4?e.setUint32(o,v,true):e.setUint16(o,v,true));
+    cen.push(e.buffer,n); off+=30+n.length+L; size+=46+n.length;
+  }
+  const z=new DataView(new ArrayBuffer(22));
+  [[0,0x06054b50,4],[8,files.length,2],[10,files.length,2],[12,size,4],[16,off,4]].forEach(([o,v,b])=>b===4?z.setUint32(o,v,true):z.setUint16(o,v,true));
+  return new Blob([...parts,...cen,z.buffer],{type:'application/zip'});
+}
+async function regPng(k){
+  if(!txLogged()||pngBusy) return;
+  const all=Array.from(document.querySelectorAll('[data-page="regulamin"] article.rule'));
+  const arts=k==='all'?all:all.filter(a=>a.id===k);
+  if(!arts.length){toast('Nie znaleziono tego paragrafu');return;}
+  pngBusy=true;
+  if(k==='all') toast('Generuję grafiki, to potrwa kilka sekund');
+  try{
+    if(document.fonts&&document.fonts.load){
+      const t='AZaz09ąćęłńóśźżĄĆĘŁŃÓŚŹŻ§';
+      await Promise.all(["700 20px 'Titillium Web'","900 20px 'Titillium Web'",'400 20px Inter','600 20px Inter'].map(f=>document.fonts.load(f,t))).catch(()=>{});
+    }
+    const load=u=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=u;});
+    const src=logoSrc(D.logo);
+    let img=src?await load(src):null;
+    const AC=getComputedStyle(document.documentElement).getPropertyValue('--ac').trim()||'#FF5B1F';
+    const vEl=document.querySelector('[data-page="regulamin"] .phead p.mu.sm');
+    const ver=vEl?vEl.textContent.replace(/\s+/g,' ').trim():'';
+    const g=document.createElement('canvas').getContext('2d');
+    const files=[];
+    for(const art of arts){
+      const sec=regRead(art);
+      await Promise.all(sec.items.filter(x=>x.k==='img').map(async x=>{x.img=await load(x.src);}));
+      const pages=regPages(regMeasure(g,sec.items,AC));
+      const slug=sec.title.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+      const base=pad(all.indexOf(art)+1)+(slug?'-'+slug:'');
+      for(let i=0;i<pages.length;i++){
+        let b;
+        try{ b=await regPageBlob(sec,pages[i],i,pages.length,img,ver,AC); }
+        catch(e){ if(!img) throw e; img=null; b=await regPageBlob(sec,pages[i],i,pages.length,null,ver,AC); } /* logo z pliku na dysku może blokować eksport: rysujemy domyślne */
+        files.push({base,name:base+(pages.length>1?'-'+(i+1):'')+'.png',blob:b});
+      }
+    }
+    let out,name;
+    if(files.length===1){ out=files[0].blob; name=`regulamin-${LG.id}-${files[0].name}`; }
+    else{
+      out=zipBlob(await Promise.all(files.map(async f=>({name:f.name,data:new Uint8Array(await f.blob.arrayBuffer())}))));
+      name=k==='all'?`regulamin-${LG.id}-sezon-${D.sezon}.zip`:`regulamin-${LG.id}-${files[0].base}.zip`;
+    }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(out); a.download=name;
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+  }catch(e){ console.error(e); toast('Nie udało się wygenerować PNG'); }
+  finally{ pngBusy=false; }
+}
+
 /* ---------- PNG z kalendarzem ---------- */
 let pngBusy=false;
 async function calPng(f){
@@ -3192,6 +3448,10 @@ function admTab(){
     const list=D.kalendarz.map(c=>`<div class="adm-row"><span><b>${pad(c.runda)} · ${esc(c.gp)}</b><br><span class="mu sm">${esc(c.tor)} · ${c.data?dMid(new Date(c.data))+' '+tHM(new Date(c.data)):'bez terminu'}</span></span><span class="row"><button type="button" class="btn2 btn-sm" data-a="editCal" data-k="${c.runda}">Edytuj</button><button type="button" class="btn2 btn-sm" data-a="rmCal" data-k="${c.runda}">Usuń</button></span></div>`).join('');
     return `<div class="card adm-card"><h2 class="tw h3">Grafika kalendarza (PNG)</h2><p class="mu sm">Grafika ligi ${esc(LG.nazwa)} do wrzucenia np. na Discorda. Wybierz, które rundy mają się na niej znaleźć.</p><div class="row" style="margin-top:16px"><button type="button" class="btn btn-sm" data-a="png" data-k="all" style="margin-top:0">${ico('dl')} Cały sezon</button><button type="button" class="btn2 btn-sm" data-a="png" data-k="up">${ico('dl')} Nadchodzące</button><button type="button" class="btn2 btn-sm" data-a="png" data-k="done">${ico('dl')} Zakończone</button></div></div><div class="card adm-card"><h2 class="tw h3">${e.runda?'Edytuj rundę '+e.runda:'Dodaj lub zmień rundę'}</h2><p class="mu sm">Ten sam numer rundy nadpisuje istniejącą. Godzinę podaj w czasie polskim.</p><div class="adm-grid">${fld('a_run','Numer rundy',e.runda??'','number')}${fld('a_kod','Kod (np. AUS)',e.kod||'')}${fld('a_gp','Nazwa GP',e.gp||'')}${fld('a_tor','Tor',e.tor||'')}${fld('a_mia','Miasto',e.miasto||'')}${fld('a_dl','Długość (km)',e.dlugosc??'','number','step="0.001"')}${fld('a_okr','Okrążenia',e.okrazenia??'','number')}${fld('a_zak','Zakręty',e.zakrety??'','number')}${fld('a_dat','Data kwalifikacji',d?ymd(d):'','date')}${fld('a_god','Godzina',d?tHM(d):'20:00','time')}</div><button type="button" class="btn btn-sm" data-a="saveCal">Zapisz rundę</button></div><div class="card adm-card"><h2 class="tw h3">Kalendarz</h2>${list}</div>`;
   }
+  if(t==='reg'){
+    const secs=Array.from(document.querySelectorAll('[data-page="regulamin"] article.rule')).map(a=>{const x=regRead(a);return [a.id,x.nr,x.title];});
+    return `<div class="card adm-card"><h2 class="tw h3">Grafika regulaminu (PNG)</h2><p class="mu sm">Grafiki ligi ${esc(LG.nazwa)} do wrzucenia np. na Discorda, z aktualnym tekstem ze strony. Każdy paragraf to osobny obrazek, a długie dzielą się na części. Kilka obrazków naraz pobiera się w paczce ZIP.</p><div class="row" style="margin-top:16px"><button type="button" class="btn btn-sm" data-a="regpng" data-k="all" style="margin-top:0">${ico('dl')} Cały regulamin (ZIP)</button></div><h3 class="tw" style="margin:28px 0 12px">Pojedynczy paragraf</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:8px">${secs.map(([id,n,l])=>`<button type="button" class="btn2 btn-sm" data-a="regpng" data-k="${esc(id)}" style="margin:0;justify-content:flex-start;text-align:left;white-space:normal;line-height:1.3;min-width:0">${ico('dl')} ${esc(n)} ${esc(l)}</button>`).join('')}</div></div>`;
+  }
   if(t==='res'){
     const rr=ST.R.find(r=>String(r.runda)===String(ADM.round))||ST.R[0]; if(!rr) return '<p class="mu">Brak rund.</p>'; ADM.round=rr.runda;
     const w=rr.w||{}, man=!!(OV.wyniki&&OV.wyniki[rr.runda]), hid=((OV.usun&&OV.usun.wyniki)||[]).map(Number).includes(Number(rr.runda));
@@ -3213,7 +3473,7 @@ function renderAdmin(){
   if(!dbBase()){v.innerHTML=empty('shield','Panel admina nie jest skonfigurowany','Wpisz adres bazy w live.adres w bloku DANE LIGI. Kroki są w pliku INSTRUKCJA.txt (sekcja ADMIN).');return;}
   const err=ADM.err?`<div class="errs" role="status" style="margin-bottom:20px"><span>${esc(ADM.err)}</span></div>`:'';
   if(!ADM.ref&&!ADM.tok){v.innerHTML=`${err}<div class="card adm-card" style="max-width:480px"><h2 class="tw h3">Logowanie</h2><div class="field"><label for="a_login">Login</label><input id="a_login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(ADM.lgn||'')}"></div><div class="field" style="margin-top:12px"><label for="a_pw">Hasło</label><input id="a_pw" type="password" autocomplete="current-password"></div>${akey()?'':`<div class="field" style="margin-top:12px"><label for="a_key">Klucz API Firebase (tylko przy pierwszym logowaniu na tym urządzeniu)</label><input id="a_key" type="text" autocomplete="off" spellcheck="false" value="${esc(ADM.kt||'')}"></div>`}<label style="display:flex;gap:10px;align-items:center;margin:16px 0 0;cursor:pointer"><input type="checkbox" id="a_rem" ${ADM.rem!==false?'checked':''}> Zapamiętaj mnie na tym urządzeniu</label><p class="mu sm" style="margin:6px 0 0">Nie zaznaczaj na wspólnym lub cudzym komputerze.</p><button type="button" class="btn btn-sm" data-a="login">Zaloguj</button></div>`;return;}
-  const T=[['txt','Teksty'],['news','Aktualności'],['vid','Filmy'],['drv','Kierowcy'],['zgl','Zgłoszenia'+(pendAll().length?` (${pendAll().length})`:'')],['team','Zespoły'],['cal','Kalendarz'],['res','Wyniki'],['set','Ustawienia'],['raw','JSON']];
+  const T=[['txt','Teksty'],['news','Aktualności'],['vid','Filmy'],['drv','Kierowcy'],['zgl','Zgłoszenia'+(pendAll().length?` (${pendAll().length})`:'')],['team','Zespoły'],['cal','Kalendarz'],['reg','Regulamin'],['res','Wyniki'],['set','Ustawienia'],['raw','JSON']];
   v.innerHTML=`${err}<div class="row-sb" style="margin-bottom:24px;gap:16px;flex-wrap:wrap"><div class="tabs" role="tablist" aria-label="Panel admina">${T.map(([k,l])=>`<button type="button" role="tab" aria-selected="${ADM.tab===k}" data-a="tab" data-k="${k}">${l}</button>`).join('')}</div><span class="row" style="gap:12px;align-items:center"><span class="chip on" title="Zmiany z panelu zapisują się w tej lidze">Edytujesz: ${esc(LG.nazwa)}</span>${ADM.email?`<span class="mu sm">Zalogowano: <b>${esc(ADM.email)}</b></span>`:''}<button type="button" class="btn2 btn-sm" data-a="logout">Wyloguj</button></span></div>${admTab()}`;
   txUI();
 }
@@ -3225,6 +3485,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(
 async function admClick(a,k){
   if(a==='tab'){ADM.tab=k;ADM.edit=null;LOGOD.v=undefined;applyAccent();renderAdmin();if(k==='zgl') Promise.all([loadPend(true),loadShots()]).then(renderAdmin);return;}
   if(a==='png'){ calPng(k); return; }
+  if(a==='regpng'){ regPng(k); return; }
   if(a==='logout'){admOut();ADM.err='';renderAdmin();return;}
   if(a==='login'){ const kk=document.getElementById('a_key'), typed=kk?kk.value.replace(/["'`\s]/g,''):'';
     ADM.lgn=iv('a_login'); ADM.kt=typed; const rb=document.getElementById('a_rem'); ADM.rem=rb?rb.checked:true;
