@@ -289,6 +289,8 @@ body.menu-open{overflow:hidden}body.menu-open .mnav{display:flex}
 .drv-box{width:min(960px,100%);margin:auto;padding:16px;display:grid;gap:16px}
 .drv-box canvas{display:block;width:100%;height:auto;border-radius:2px;background:var(--bg)}
 .drv-box .adm-grid{margin:0}
+.drv-box canvas[hidden]{display:none}
+.drv-opt label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
 .flag{display:block;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.16)}
 .flag-l{width:72px;height:54px}
 .flag-s{width:48px;height:36px}
@@ -1946,6 +1948,7 @@ async function drvSave(k){
 let drvModal=null;
 function drvClose(){
   const m=drvModal; if(!m) return; drvModal=null;
+  if(m.stop) m.stop();
   document.removeEventListener('keydown',m.key); m.el.remove();
   if(m.back&&m.back.isConnected) m.back.focus();
 }
@@ -2012,14 +2015,17 @@ async function dcPost(url,k,pend){
       {name:'Kraj',value:dcMd(krajNazwa(k.kraj)).slice(0,100)||'—',inline:true},
       {name:'Status',value:drvStatus(k,pend)}],
     image:{url:'attachment://'+fn},footer:{text:`${LG.nazwa} · sezon ${D.sezon}`}};
+  await dcUpload(url,blob,fn,{embeds:[emb]},30);
+}
+async function dcUpload(url,blob,fn,msg,sek){
   for(let proba=0;;proba++){
     const fd=new FormData();
-    fd.append('payload_json',JSON.stringify({allowed_mentions:{parse:[]},embeds:[emb],attachments:[{id:0,filename:fn}]}));
+    fd.append('payload_json',JSON.stringify({allowed_mentions:{parse:[]},...msg,attachments:[{id:0,filename:fn}]}));
     fd.append('files[0]',blob,fn);
-    const ac=new AbortController(), tid=setTimeout(()=>ac.abort(),30000);
+    const ac=new AbortController(), tid=setTimeout(()=>ac.abort(),sek*1000);
     let r;
     try{ r=await fetch(url+'?wait=true',{method:'POST',body:fd,signal:ac.signal,referrerPolicy:'no-referrer'}); }
-    catch(e){ throw Object.assign(new Error(e&&e.name==='AbortError'?'Discord nie odpowiedział w 30 s. Sprawdź kanał, zanim wyślesz jeszcze raz.':'Brak połączenia z Discordem. Sprawdź internet i czy https://discord.com jest w connect-src (także w pliku _headers).'),{stop:true}); }
+    catch(e){ throw Object.assign(new Error(e&&e.name==='AbortError'?`Discord nie odpowiedział w ${sek} s. Sprawdź kanał, zanim wyślesz jeszcze raz.`:'Brak połączenia z Discordem. Sprawdź internet i czy https://discord.com jest w connect-src (także w pliku _headers).'),{stop:true}); }
     finally{ clearTimeout(tid); }
     if(r.ok) return;
     if(r.status===429&&proba<3){ let s=2; try{ s=Number((await r.json()).retry_after)||2; }catch(_){} await dcWait(Math.min(s,60)*1000+300); continue; }
@@ -2050,6 +2056,170 @@ async function dcSend(list){
   }finally{ dcBusy=false; }
   if(!zle.length) toast(n===1?`Wysłano: ${list[0].k.nick}`:`Wysłano wszystkich (${ok})`,4000);
   else toast(n===1?err:`Wysłano ${ok} z ${n}. ${err} Nie wysłano: ${zle.join(', ')}`,12000);
+}
+
+/* ---------- render całej stawki: wszyscy kierowcy w jednym PNG ---------- */
+function drvColor(k){
+  const team=TEAM[k.zespol]||null, carId=hasCar(k.bolid)?k.bolid:(team&&hasCar(team.id)?team.id:'');
+  const AC=getComputedStyle(document.documentElement).getPropertyValue('--ac').trim();
+  return safeColor((TEAM[carId]||team||{}).kolor,safeColor(AC,'#FF5B1F'));
+}
+function allGroups(o){
+  const poz=new Map(D.zespoly.map((z,i)=>[z.id,i]));
+  const sort=(a,b)=>(poz.get(a.k.zespol)??999)-(poz.get(b.k.zespol)??999)||(Number(a.k.nr)||999)-(Number(b.k.nr)||999)||String(a.k.nick).localeCompare(String(b.k.nick),'pl');
+  const get=L=>L.map(d=>drvFind(d.nick)).filter(Boolean).sort(sort);
+  const g=[{t:'',list:get(D.kierowcy)}];
+  if(o.rez) g.push({t:'KIEROWCY REZERWOWI',list:get(D.rezerwowi||[])});
+  if(o.pend) g.push({t:'OCZEKUJĄ NA ZATWIERDZENIE',list:get(pendAll())});
+  return g.filter(x=>x.list.length);
+}
+async function allCanvas(groups,withLogo=true,onStep=null,cancelled=null){
+  if(document.fonts&&document.fonts.load){
+    const t='AZaz09ąćęłńóśźżĄĆĘŁŃÓŚŹŻ';
+    await Promise.all(["700 20px 'Titillium Web'","900 20px 'Titillium Web'",'400 20px Inter','600 20px Inter'].map(f=>document.fonts.load(f,t))).catch(()=>{});
+  }
+  const src=withLogo?logoSrc(D.logo):'';
+  const img=src?await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src;}):null;
+  const tiles=groups.reduce((s,x)=>s+x.list.length,0);
+  /* kafelek to ten sam render co pojedynczy, bez górnego paska z logo (logo jest raz, w nagłówku) */
+  const CUT=105, TW=640, TH=304, G=20, P=48, HEAD=290, SEC=72;
+  const cols=tiles<=1?1:tiles<=8?2:4, rowsOf=x=>Math.ceil(x.list.length/cols);
+  const W=2*P+cols*TW+(cols-1)*G;
+  let H=HEAD+P;
+  groups.forEach((x,i)=>{ H+=(i?G:0)+(x.t?SEC:0)+rowsOf(x)*TH+(rowsOf(x)-1)*G; });
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const g=c.getContext('2d'); g.imageSmoothingQuality='high';
+  const AC=getComputedStyle(document.documentElement).getPropertyValue('--ac').trim()||'#FF5B1F';
+  const F1="'Titillium Web',system-ui,sans-serif";
+  const box=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();};
+  g.fillStyle='#0A0A0C'; g.fillRect(0,0,W,H);
+  g.save(); g.globalAlpha=.16;
+  const gr=g.createRadialGradient(W,0,0,W,0,W*.75); gr.addColorStop(0,AC); gr.addColorStop(1,'rgba(10,10,12,0)');
+  g.fillStyle=gr; g.fillRect(0,0,W,H); g.restore();
+  g.fillStyle=AC; g.fillRect(0,0,W,6);
+  g.textBaseline='alphabetic'; g.textAlign='left';
+  /* logo + nazwa + liga */
+  let x=P; const LY=48, LS=60;
+  if(img){ const iw=img.naturalWidth||LS, ih=img.naturalHeight||LS, s=Math.min(160/iw,LS/ih);
+    g.drawImage(img,x,LY+(LS-ih*s)/2,iw*s,ih*s); x+=iw*s+18; }
+  else{ const q=(LS-12)/4;
+    g.save(); box(x,LY,LS,LS,9); g.clip(); g.fillStyle='#F5F5F2'; g.fillRect(x,LY,LS,LS);
+    g.fillStyle='#0A0A0C';
+    for(let i=0;i<4;i++) for(let j=0;j<4;j++) if((i+j)%2) g.fillRect(x+6+i*q,LY+6+j*q,q,q);
+    g.restore(); x+=LS+18; }
+  const lgName=String(LG.nazwa||'');
+  let name=String(D.nazwa||'DAD Racing League');
+  if(lgName&&name.toLowerCase().endsWith(lgName.toLowerCase())) name=name.slice(0,-lgName.length).trim()||name;
+  g.font=`700 18px ${F1}`; const bw=lgName?g.measureText(lgName.toUpperCase()).width+44:0;
+  name=name.toUpperCase();
+  for(let fs=32;;fs--){ g.font=`900 ${fs}px ${F1}`; if(fs<=17||g.measureText(name).width<=W-P-bw-24-x) break; }
+  name.split(/(RACING)/).forEach(p=>{ if(!p) return; g.fillStyle=p==='RACING'?AC:'#F5F5F2'; g.fillText(p,x,LY+42); x+=g.measureText(p).width; });
+  if(lgName){ g.fillStyle=AC; box(W-P-bw,LY+9,bw,42,21); g.fill();
+    g.fillStyle='#0A0A0C'; g.font=`700 18px ${F1}`; g.textAlign='center'; g.fillText(lgName.toUpperCase(),W-P-bw/2,LY+36); g.textAlign='left'; }
+  /* tytuł */
+  const ile=t=>groups.filter(q=>q.t===t).reduce((s,q)=>s+q.list.length,0), n=ile(''), nr=ile('KIEROWCY REZERWOWI');
+  g.fillStyle=AC; g.font=`700 22px ${F1}`;
+  g.fillText(`SEZON ${D.sezon}`+(n?`  ·  ${n} ${pl(n,'KIEROWCA','KIEROWCÓW','KIEROWCÓW')}`:'')+(nr?`  ·  ${nr} ${pl(nr,'REZERWOWY','REZERWOWYCH','REZERWOWYCH')}`:''),P,164);
+  g.fillStyle='#F5F5F2'; g.font=`900 96px ${F1}`; g.fillText('STAWKA',P-3,246);
+  /* kafelki kierowców; niepełny ostatni rząd jest wyśrodkowany */
+  let y=HEAD, done=0;
+  for(let gi=0;gi<groups.length;gi++){
+    const gp=groups[gi], L=gp.list.length;
+    if(gi) y+=G;
+    if(gp.t){
+      g.font=`700 24px ${F1}`; g.fillStyle=AC; g.fillText(gp.t,P,y+44);
+      const lx=P+g.measureText(gp.t).width+20;
+      if(lx<W-P){ g.fillStyle='#2A2A31'; g.fillRect(lx,y+35,W-P-lx,1); }
+      y+=SEC;
+    }
+    for(let i=0;i<L;i++){
+      if(cancelled&&cancelled()) return null;
+      const {k,pend}=gp.list[i], row=Math.floor(i/cols), inRow=Math.min(cols,L-row*cols);
+      const tx=P+(cols-inRow)*(TW+G)/2+(i%cols)*(TW+G), ty=y+row*(TH+G);
+      const t=await drvCanvas(k,pend,false);
+      g.save(); box(tx,ty,TW,TH,10); g.clip();
+      g.drawImage(t,0,CUT,t.width,t.height-CUT,tx,ty,TW,TH);
+      g.fillStyle=drvColor(k); g.fillRect(tx,ty,TW,4); g.restore();
+      box(tx,ty,TW,TH,10); g.lineWidth=1; g.strokeStyle='#2A2A31'; g.stroke();
+      t.width=t.height=0;
+      if(onStep) onStep(++done,tiles);
+    }
+    y+=rowsOf(gp)*TH+(rowsOf(gp)-1)*G;
+  }
+  return c;
+}
+const cvBlob=(c,t,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('toBlob')),t,q));
+async function allExport(c,groups){
+  try{ return {c,blob:await cvBlob(c,'image/png')}; }
+  catch(_){ const d=await allCanvas(groups,false); return {c:d,blob:await cvBlob(d,'image/png')}; } /* logo z pliku na dysku może blokować eksport */
+}
+const allFile=ext=>`stawka-${LG.id}-sezon-${D.sezon}.${ext}`;
+async function allDownload(c,groups){
+  try{
+    const {blob}=await allExport(c,groups), a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=allFile('png');
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+  }catch(e){ console.error(e); toast('Nie udało się wygenerować PNG'); }
+}
+async function allSend(c,groups){
+  if(!txLogged()) return;
+  if(dcBusy){ toast('Wysyłka już trwa'); return; }
+  const url=hookGet();
+  if(!url){ toast('Najpierw wklej webhook Discorda: Panel admina → Kierowcy',5000); return; }
+  if(!confirm(`Wysłać render stawki w jednym pliku na Discorda (${LG.nazwa})?`)) return;
+  dcBusy=true; toast('Wysyłanie…',120000);
+  try{
+    let {c:cv,blob}=await allExport(c,groups), ext='png';
+    if(blob.size>9.5e6){ blob=await cvBlob(cv,'image/jpeg',.88); ext='jpg'; } /* limit załącznika na Discordzie to 10 MB */
+    await dcUpload(url,blob,allFile(ext),{content:`**${dcMd(LG.nazwa)}** · stawka, sezon ${D.sezon}`},90);
+    toast('Wysłano render stawki',4000);
+  }catch(e){ console.error(e); toast(e.message||'Błąd wysyłki.',9000); }
+  finally{ dcBusy=false; }
+}
+function allOpen(){
+  if(!txLogged()) return;
+  const nR=(D.rezerwowi||[]).length, nP=pendAll().length;
+  if(!D.kierowcy.length&&!nR&&!nP){ toast('Nie ma jeszcze żadnych kierowców'); return; }
+  drvClose();
+  const o={rez:nR>0,pend:!D.kierowcy.length&&!nR}, el=document.createElement('div');
+  el.className='drv-modal'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Render wszystkich kierowców');
+  el.innerHTML=`<div class="drv-box card"><canvas role="img" aria-label="Render wszystkich kierowców" hidden></canvas><p class="mu sm" role="status"></p>
+    ${nR||nP?`<div class="row drv-opt">${nR?`<label><input type="checkbox" data-da="rez" ${o.rez?'checked':''}> Rezerwowi (${nR})</label>`:''}${nP?`<label><input type="checkbox" data-da="pend" ${o.pend?'checked':''}> Oczekujące zgłoszenia (${nP})</label>`:''}</div>`:''}
+    <div class="row"><button type="button" class="btn btn-sm" data-dr="png" disabled>${ico('dl')} Pobierz PNG</button><button type="button" class="btn2 btn-sm" data-dr="send" disabled>Wyślij na Discorda</button><button type="button" class="btn2 btn-sm" data-dr="close">Zamknij</button></div></div>`;
+  const cv=el.querySelector('canvas'), st=el.querySelector('[role="status"]'), acts=$$('[data-dr="png"],[data-dr="send"]',el);
+  let seq=0, cur=null, groups=[], busy=false;
+  const lock=v=>{ acts.forEach(b=>{b.disabled=v||!cur;}); $$('[data-da]',el).forEach(x=>{x.disabled=busy;}); };
+  const draw=async()=>{
+    const n=++seq; cur=null; lock(true);
+    groups=allGroups(o);
+    if(!groups.length){ cv.hidden=true; st.textContent='Zaznacz, kogo pokazać.'; return; }
+    st.textContent='Generuję…';
+    try{
+      const c=await allCanvas(groups,true,(i,N)=>{ if(n===seq) st.textContent=`Generuję… ${i}/${N}`; },()=>n!==seq);
+      if(n!==seq||!c) return;
+      cv.width=c.width; cv.height=c.height; cv.getContext('2d').drawImage(c,0,0); cv.hidden=false;
+      cur=c; st.textContent=''; lock(false);
+    }catch(e){ console.error(e); if(n===seq) st.textContent='Nie udało się wygenerować grafiki.'; }
+  };
+  el.addEventListener('change',e=>{ const k=e.target.dataset&&e.target.dataset.da; if(!k) return; o[k]=e.target.checked; draw(); });
+  el.addEventListener('click',async e=>{
+    if(e.target===el) return drvClose();
+    const b=e.target.closest('[data-dr]'); if(!b||b.disabled) return;
+    const a=b.dataset.dr;
+    if(a==='close') return drvClose();
+    if(!cur||busy) return;
+    busy=true; lock(true);
+    try{
+      if(a==='png') await allDownload(cur,groups);
+      else if(a==='send') await allSend(cur,groups);
+    }finally{ busy=false; lock(false); }
+  });
+  const key=e=>{ if(e.key==='Escape') drvClose(); };
+  document.addEventListener('keydown',key);
+  drvModal={el,key,back:document.activeElement,stop:()=>{seq++;}};
+  document.body.appendChild(el);
+  el.querySelector('[data-dr="close"]').focus();
+  draw();
 }
 
 function renderGrid(){
@@ -3690,7 +3860,7 @@ function admTab(){
     const all=[...D.kierowcy,...(D.rezerwowi||[])], e=ADM.edit&&ADM.edit.t==='drv'?ADM.edit.v:{};
     const list=all.map(k=>`<div class="adm-row"><span class="drv-id">${krajFlag(k.kraj)}<span style="min-width:0"><b>${esc(k.nick)}</b> <span class="mu sm">#${esc(k.nr??'—')} · ${esc(TEAM[k.zespol]?TEAM[k.zespol].nazwa:'Rezerwowy')}${k.kraj?' · '+esc(krajNazwa(k.kraj)):''}</span></span></span><span class="row"><button type="button" class="btn2 btn-sm" data-a="drvRender" data-k="${esc(k.nick)}">Render</button><button type="button" class="btn2 btn-sm" data-a="dcOne" data-k="${esc(k.nick)}">Wyślij ponownie</button><button type="button" class="btn2 btn-sm" data-a="editDrv" data-k="${esc(k.nick)}">Edytuj</button><button type="button" class="btn2 btn-sm" data-a="rmDrv" data-k="${esc(k.nick)}">Usuń</button></span></div>`).join('')||'<p class="mu sm">Brak kierowców.</p>';
     const opts=`<option value="">Rezerwowy (bez zespołu)</option>`+D.zespoly.map(z=>`<option value="${esc(z.id)}" ${e.zespol===z.id?'selected':''}>${esc(z.nazwa)}</option>`).join('');
-    return `<div class="card adm-card"><h2 class="tw h3">${e.nick?'Edytuj kierowcę':'Dodaj kierowcę'}</h2><div class="adm-grid">${fld('a_nick','Nick',e.nick||'')}${fld('a_nr','Numer startowy',e.nr??'','number')}<div class="field"><label for="a_zesp">Zespół</label><select id="a_zesp">${opts}</select></div><div class="field"><label for="a_kraj">Flaga</label><select id="a_kraj">${krajOpts(e.kraj)}</select></div><div class="field"><label for="a_bolid">Bolid na renderze</label><select id="a_bolid">${bolidOpts(e.bolid)}</select></div></div><button type="button" class="btn btn-sm" data-a="addDrv">Zapisz</button></div><div class="card adm-card"><h2 class="tw h3">Kierowcy (${all.length})</h2>${list}</div><div class="card adm-card"><h2 class="tw h3">Ponowna wysyłka na Discorda</h2><p class="mu sm" style="margin-bottom:16px">Każdy kierowca idzie na kanał jako osobna wiadomość z renderem (bolid, flaga, numer, zespół). Adres webhooka skopiujesz w Discordzie: ustawienia kanału → Integracje → Webhooki. Zapisuje się tylko w tej przeglądarce, osobno dla każdej ligi, i znika po wylogowaniu.</p><div class="field"><label for="a_hook">Webhook Discorda (${esc(LG.nazwa)})${hookGet()?' · zapisany':''}</label><input id="a_hook" type="password" autocomplete="new-password" placeholder="${hookGet()?'Wklej nowy, żeby podmienić':'https://discord.com/api/webhooks/…'}"></div><div class="row" style="margin-top:8px"><button type="button" class="btn btn-sm" data-a="dcSave">Zapisz webhook</button>${hookGet()?'<button type="button" class="btn2 btn-sm" data-a="dcClear">Usuń webhook</button>':''}${all.length?`<button type="button" class="btn2 btn-sm" data-a="dcAll">Wyślij wszystkich (${all.length})</button>`:''}</div></div>`;
+    return `<div class="card adm-card"><h2 class="tw h3">${e.nick?'Edytuj kierowcę':'Dodaj kierowcę'}</h2><div class="adm-grid">${fld('a_nick','Nick',e.nick||'')}${fld('a_nr','Numer startowy',e.nr??'','number')}<div class="field"><label for="a_zesp">Zespół</label><select id="a_zesp">${opts}</select></div><div class="field"><label for="a_kraj">Flaga</label><select id="a_kraj">${krajOpts(e.kraj)}</select></div><div class="field"><label for="a_bolid">Bolid na renderze</label><select id="a_bolid">${bolidOpts(e.bolid)}</select></div></div><button type="button" class="btn btn-sm" data-a="addDrv">Zapisz</button></div><div class="card adm-card"><h2 class="tw h3">Kierowcy (${all.length})</h2>${all.length||pendAll().length?`<div class="row" style="margin:8px 0"><button type="button" class="btn btn-sm" data-a="drvAll" style="margin-top:0">Render wszystkich w 1 pliku</button></div>`:''}${list}</div><div class="card adm-card"><h2 class="tw h3">Ponowna wysyłka na Discorda</h2><p class="mu sm" style="margin-bottom:16px">Każdy kierowca idzie na kanał jako osobna wiadomość z renderem (bolid, flaga, numer, zespół). Adres webhooka skopiujesz w Discordzie: ustawienia kanału → Integracje → Webhooki. Zapisuje się tylko w tej przeglądarce, osobno dla każdej ligi, i znika po wylogowaniu.</p><div class="field"><label for="a_hook">Webhook Discorda (${esc(LG.nazwa)})${hookGet()?' · zapisany':''}</label><input id="a_hook" type="password" autocomplete="new-password" placeholder="${hookGet()?'Wklej nowy, żeby podmienić':'https://discord.com/api/webhooks/…'}"></div><div class="row" style="margin-top:8px"><button type="button" class="btn btn-sm" data-a="dcSave">Zapisz webhook</button>${hookGet()?'<button type="button" class="btn2 btn-sm" data-a="dcClear">Usuń webhook</button>':''}${all.length?`<button type="button" class="btn2 btn-sm" data-a="dcAll">Wyślij wszystkich (${all.length})</button>`:''}</div></div>`;
   }
   if(t==='zgl'){
     const Lz=pendAll(), tn=p=>TEAM[p.zespol]?TEAM[p.zespol].nazwa:(p.zespol==='rezerwa'?'Lista rezerwowych':'Bez preferencji');
@@ -3743,6 +3913,7 @@ async function admClick(a,k){
   if(a==='regpng'){ regPng(k); return; }
   if(a==='logout'){LIGI&&Object.values(LIGI).forEach(l=>{try{localStorage.removeItem('drl-adm-hook'+l.ls);}catch(_){}});admOut();ADM.err='';renderAdmin();return;}
   if(a==='drvRender'){ drvOpen(k); return; }
+  if(a==='drvAll'){ allOpen(); return; }
   if(a==='dcOne'){ dcSend([drvFind(k)]); return; }
   if(a==='dcAll'){ dcSend([...D.kierowcy,...(D.rezerwowi||[])].map(d=>drvFind(d.nick))); return; }
   if(a==='dcAllPend'){ dcSend(pendAll().map(p=>drvFind(p.nick))); return; }
