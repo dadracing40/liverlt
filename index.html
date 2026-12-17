@@ -1212,6 +1212,7 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 <div class="field"><label for="fTeam">Preferowany zespół</label><select id="fTeam" name="zespol"></select></div>
 <div class="field" data-f="nr"><label for="fNr">Numer startowy</label><input id="fNr" name="nr" type="number" min="2" max="99" inputmode="numeric" placeholder="2–99"><span class="err" id="nrErr">Wybierz numer od 2 do 99.</span></div>
 </div>
+<div class="field"><label for="fKraj">Kraj (flaga na Twojej grafice kierowcy)</label><select id="fKraj" name="kraj"></select></div>
 <fieldset class="field"><legend>Doświadczenie w ligach</legend><div class="seg"><label><input type="radio" name="doswiadczenie" value="To moja pierwsza liga">Pierwsza liga</label><label><input type="radio" name="doswiadczenie" value="Kilka sezonów">Kilka sezonów</label><label><input type="radio" name="doswiadczenie" value="Weteran lig">Weteran</label></div></fieldset>
 <div class="field"><label for="fMsg">Kilka słów o sobie</label><textarea id="fMsg" name="uwagi" rows="3" maxlength="500"></textarea></div>
 <div class="field" id="shotField" style="display:none"><label for="fShot">Zrzut ekranu</label>
@@ -1827,14 +1828,27 @@ function krajOpts(v){
 }
 const hasCar=id=>!!id&&own(FOTO,id);
 const bolidOpts=v=>'<option value="">Jak zespół kierowcy</option>'+D.zespoly.filter(z=>hasCar(z.id)).map(z=>`<option value="${esc(z.id)}" ${v===z.id?'selected':''}>${esc(z.nazwa)}</option>`).join('');
+/* zespół, numer i flagę zmienione przez admina przy zgłoszeniu pamiętamy w tej przeglądarce */
+const LS_PICK='drl-adm-zgl'+LG.ls;
+let PICK={}; try{ const j=JSON.parse(localStorage.getItem(LS_PICK)||'{}'); if(j&&typeof j==='object') PICK=j; }catch(_){}
+const pickSave=()=>{ try{ localStorage.setItem(LS_PICK,JSON.stringify(PICK)); }catch(_){} };
+const pickOf=p=>own(PICK,p.id)&&PICK[p.id]&&PICK[p.id].czas===p.czas?PICK[p.id]:{};
+function pickSet(p,pole,v){ PICK[p.id]={...pickOf(p),czas:p.czas,[pole]:v}; pickSave(); }
+function pickDel(id){ delete PICK[id]; pickSave(); }
+document.addEventListener('change',e=>{
+  const t=e.target; if(!t||!t.closest||!t.closest('#admView')) return;
+  const m=/^z([tnk])_(.+)$/.exec(t.id||''); if(!m) return;
+  const p=PEND.find(x=>x.id===m[2]); if(p) pickSet(p,{t:'zespol',n:'nr',k:'kraj'}[m[1]],t.value);
+});
 function drvFind(nick){
   const k=[...D.kierowcy,...(D.rezerwowi||[])].find(d=>d.nick===nick);
   if(k) return {k:{...k},pend:false};
   const p=pendAll().find(d=>d.nick===nick);
-  return p?{k:{nick:p.nick,nr:p.nr,zespol:TEAM[p.zespol]?p.zespol:'',zRaw:p.zespol,kraj:''},pend:true}:null;
+  if(!p) return null;
+  const w=pickOf(p), z=w.zespol??p.zespol;
+  return {k:{nick:p.nick,nr:w.nr??p.nr,zespol:TEAM[z]?z:'',zRaw:w.zespol===''?'rezerwa':p.zespol,kraj:w.kraj??p.kraj??''},pend:true};
 }
 const isRez=k=>(D.rezerwowi||[]).some(d=>d.nick===k.nick);
-function drvStatus(k,pend){ return pend?'Oczekuje na zatwierdzenie':isRez(k)?'Kierowca rezerwowy':'W składzie'; }
 function drvTeamName(k,pend){ const t=TEAM[k.zespol]; return t?t.nazwa:!pend?'Rezerwowy':k.zRaw==='rezerwa'?'Lista rezerwowych':'Bez preferencji'; }
 
 async function drvCanvas(k,pend,withLogo=true){
@@ -1926,6 +1940,21 @@ async function drvBlob(k,pend){
   try{ return await to(await drvCanvas(k,pend)); }
   catch(_){ return to(await drvCanvas(k,pend,false)); } /* logo z pliku na dysku może blokować eksport: rysujemy domyślne */
 }
+/* render do wiadomości o nowym zgłoszeniu: ten sam obrazek co przy „Wyślij ponownie”, w JPEG, żeby zmieścił się w żądaniu do Workera.
+   Problem z grafiką nigdy nie blokuje zapisu: zwracamy '' i Worker wysyła starą wiadomość. */
+function drvJpeg(k){
+  const job=(async()=>{
+    for(const logo of [true,false]){
+      try{
+        const c=await drvCanvas(k,true,logo);
+        for(const q of [.92,.85,.75,.6]){ const u=c.toDataURL('image/jpeg',q); if(u.startsWith('data:image/jpeg;base64,/9j/')&&u.length<600000) return u; }
+        return '';
+      }catch(e){ console.error(e); } /* logo z pliku na dysku może blokować eksport: druga próba bez logo */
+    }
+    return '';
+  })();
+  return Promise.race([job,new Promise(ok=>setTimeout(()=>ok(''),8000))]);
+}
 const drvFile=k=>'kierowca-'+pendKey(k.nick).replace(/_/g,'-')+'.png';
 async function drvDownload(k,pend){
   try{
@@ -2006,16 +2035,7 @@ const dcMd=s=>String(s??'').replace(/[\\`*_~|>\[\]()#]/g,'\\$&');
 const dcWait=ms=>new Promise(r=>setTimeout(r,ms));
 async function dcPost(url,k,pend){
   let blob; try{ blob=await drvBlob(k,pend); }catch(_){ throw new Error('Nie udało się wygenerować grafiki.'); }
-  const fn=drvFile(k);
-  let hex=safeColor((TEAM[k.bolid]||TEAM[k.zespol]||{}).kolor,safeColor(D.kolor,'#FF5B1F')).slice(1);
-  if(hex.length<6) hex=[...hex.slice(0,3)].map(x=>x+x).join('');
-  const emb={title:dcMd(k.nick).slice(0,250),color:parseInt(hex.slice(0,6),16),
-    fields:[{name:'Zespół',value:dcMd(drvTeamName(k,pend)).slice(0,200),inline:true},
-      {name:'Numer',value:k.nr!=null&&k.nr!==''?'#'+k.nr:'—',inline:true},
-      {name:'Kraj',value:dcMd(krajNazwa(k.kraj)).slice(0,100)||'—',inline:true},
-      {name:'Status',value:drvStatus(k,pend)}],
-    image:{url:'attachment://'+fn},footer:{text:`${LG.nazwa} · sezon ${D.sezon}`}};
-  await dcUpload(url,blob,fn,{embeds:[emb]},30);
+  await dcUpload(url,blob,drvFile(k),{},30); /* sam render, bez ramki i tekstu: wszystko jest już na obrazku */
 }
 async function dcUpload(url,blob,fn,msg,sek){
   for(let proba=0;;proba++){
@@ -2068,6 +2088,7 @@ function allGroups(o){
   const poz=new Map(D.zespoly.map((z,i)=>[z.id,i]));
   const sort=(a,b)=>(poz.get(a.k.zespol)??999)-(poz.get(b.k.zespol)??999)||(Number(a.k.nr)||999)-(Number(b.k.nr)||999)||String(a.k.nick).localeCompare(String(b.k.nick),'pl');
   const get=L=>L.map(d=>drvFind(d.nick)).filter(Boolean).sort(sort);
+  if(o.zgl){ const z=[{t:'',list:get(pendAll())}].filter(x=>x.list.length); z.zgl=true; return z; }
   const g=[{t:'',list:get(D.kierowcy)}];
   if(o.rez) g.push({t:'KIEROWCY REZERWOWI',list:get(D.rezerwowi||[])});
   if(o.pend) g.push({t:'OCZEKUJĄ NA ZATWIERDZENIE',list:get(pendAll())});
@@ -2119,8 +2140,12 @@ async function allCanvas(groups,withLogo=true,onStep=null,cancelled=null){
   /* tytuł */
   const ile=t=>groups.filter(q=>q.t===t).reduce((s,q)=>s+q.list.length,0), n=ile(''), nr=ile('KIEROWCY REZERWOWI');
   g.fillStyle=AC; g.font=`700 22px ${F1}`;
-  g.fillText(`SEZON ${D.sezon}`+(n?`  ·  ${n} ${pl(n,'KIEROWCA','KIEROWCÓW','KIEROWCÓW')}`:'')+(nr?`  ·  ${nr} ${pl(nr,'REZERWOWY','REZERWOWYCH','REZERWOWYCH')}`:''),P,164);
-  g.fillStyle='#F5F5F2'; g.font=`900 96px ${F1}`; g.fillText('STAWKA',P-3,246);
+  const opis=groups.zgl?`  ·  ${tiles} ${pl(tiles,'ZGŁOSZENIE','ZGŁOSZENIA','ZGŁOSZEŃ')}`
+    :(n?`  ·  ${n} ${pl(n,'KIEROWCA','KIEROWCÓW','KIEROWCÓW')}`:'')+(nr?`  ·  ${nr} ${pl(nr,'REZERWOWY','REZERWOWYCH','REZERWOWYCH')}`:'');
+  g.fillText(`SEZON ${D.sezon}`+opis,P,164);
+  const tytul=groups.zgl?'ZGŁOSZENIA':'STAWKA';
+  for(let fs=96;;fs-=2){ g.font=`900 ${fs}px ${F1}`; if(fs<=48||g.measureText(tytul).width<=W-2*P) break; }
+  g.fillStyle='#F5F5F2'; g.fillText(tytul,P-3,246);
   /* kafelki kierowców; niepełny ostatni rząd jest wyśrodkowany */
   let y=HEAD, done=0;
   for(let gi=0;gi<groups.length;gi++){
@@ -2153,11 +2178,11 @@ async function allExport(c,groups){
   try{ return {c,blob:await cvBlob(c,'image/png')}; }
   catch(_){ const d=await allCanvas(groups,false); return {c:d,blob:await cvBlob(d,'image/png')}; } /* logo z pliku na dysku może blokować eksport */
 }
-const allFile=ext=>`stawka-${LG.id}-sezon-${D.sezon}.${ext}`;
+const allFile=(groups,ext)=>`${groups.zgl?'zgloszenia':'stawka'}-${LG.id}-sezon-${D.sezon}.${ext}`;
 async function allDownload(c,groups){
   try{
     const {blob}=await allExport(c,groups), a=document.createElement('a');
-    a.href=URL.createObjectURL(blob); a.download=allFile('png');
+    a.href=URL.createObjectURL(blob); a.download=allFile(groups,'png');
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
   }catch(e){ console.error(e); toast('Nie udało się wygenerować PNG'); }
 }
@@ -2166,25 +2191,27 @@ async function allSend(c,groups){
   if(dcBusy){ toast('Wysyłka już trwa'); return; }
   const url=hookGet();
   if(!url){ toast('Najpierw wklej webhook Discorda: Panel admina → Kierowcy',5000); return; }
-  if(!confirm(`Wysłać render stawki w jednym pliku na Discorda (${LG.nazwa})?`)) return;
+  const co=groups.zgl?'zgłoszeń':'stawki';
+  if(!confirm(`Wysłać render ${co} w jednym pliku na Discorda (${LG.nazwa})?`)) return;
   dcBusy=true; toast('Wysyłanie…',120000);
   try{
     let {c:cv,blob}=await allExport(c,groups), ext='png';
     if(blob.size>9.5e6){ blob=await cvBlob(cv,'image/jpeg',.88); ext='jpg'; } /* limit załącznika na Discordzie to 10 MB */
-    await dcUpload(url,blob,allFile(ext),{content:`**${dcMd(LG.nazwa)}** · stawka, sezon ${D.sezon}`},90);
-    toast('Wysłano render stawki',4000);
+    await dcUpload(url,blob,allFile(groups,ext),{content:`**${dcMd(LG.nazwa)}** · ${groups.zgl?'zgłoszenia':'stawka'}, sezon ${D.sezon}`},90);
+    toast(`Wysłano render ${co}`,4000);
   }catch(e){ console.error(e); toast(e.message||'Błąd wysyłki.',9000); }
   finally{ dcBusy=false; }
 }
-function allOpen(){
+function allOpen(zgl=false){
   if(!txLogged()) return;
   const nR=(D.rezerwowi||[]).length, nP=pendAll().length;
-  if(!D.kierowcy.length&&!nR&&!nP){ toast('Nie ma jeszcze żadnych kierowców'); return; }
+  if(zgl?!nP:(!D.kierowcy.length&&!nR&&!nP)){ toast(zgl?'Nie ma oczekujących zgłoszeń':'Nie ma jeszcze żadnych kierowców'); return; }
   drvClose();
-  const o={rez:nR>0,pend:!D.kierowcy.length&&!nR}, el=document.createElement('div');
-  el.className='drv-modal'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Render wszystkich kierowców');
-  el.innerHTML=`<div class="drv-box card"><canvas role="img" aria-label="Render wszystkich kierowców" hidden></canvas><p class="mu sm" role="status"></p>
-    ${nR||nP?`<div class="row drv-opt">${nR?`<label><input type="checkbox" data-da="rez" ${o.rez?'checked':''}> Rezerwowi (${nR})</label>`:''}${nP?`<label><input type="checkbox" data-da="pend" ${o.pend?'checked':''}> Oczekujące zgłoszenia (${nP})</label>`:''}</div>`:''}
+  const o=zgl?{zgl:true}:{rez:nR>0,pend:!D.kierowcy.length&&!nR}, el=document.createElement('div');
+  const opisOkna=zgl?'Render wszystkich zgłoszeń':'Render wszystkich kierowców';
+  el.className='drv-modal'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label',opisOkna);
+  el.innerHTML=`<div class="drv-box card"><canvas role="img" aria-label="${opisOkna}" hidden></canvas><p class="mu sm" role="status"></p>
+    ${!zgl&&(nR||nP)?`<div class="row drv-opt">${nR?`<label><input type="checkbox" data-da="rez" ${o.rez?'checked':''}> Rezerwowi (${nR})</label>`:''}${nP?`<label><input type="checkbox" data-da="pend" ${o.pend?'checked':''}> Oczekujące zgłoszenia (${nP})</label>`:''}</div>`:''}
     <div class="row"><button type="button" class="btn btn-sm" data-dr="png" disabled>${ico('dl')} Pobierz PNG</button><button type="button" class="btn2 btn-sm" data-dr="send" disabled>Wyślij na Discorda</button><button type="button" class="btn2 btn-sm" data-dr="close">Zamknij</button></div></div>`;
   const cv=el.querySelector('canvas'), st=el.querySelector('[role="status"]'), acts=$$('[data-dr="png"],[data-dr="send"]',el);
   let seq=0, cur=null, groups=[], busy=false;
@@ -2280,6 +2307,7 @@ async function callWorker(body,ms=15000){
 }
 function initForm(){
   const f=$('#joinForm'), out=$('#joinOut');
+  $('#fKraj').innerHTML=krajOpts('PL');
   f.addEventListener('input',e=>{const fl=e.target.closest('.field');if(fl)fl.classList.remove('bad');});
   f.addEventListener('change',e=>{const fl=e.target.closest('.field');if(fl)fl.classList.remove('bad');});
   f.addEventListener('submit',async e=>{
@@ -2298,7 +2326,7 @@ function initForm(){
     $$('.field[data-f]',f).forEach(x=>x.classList.toggle('bad',bad.includes(x.dataset.f)));
     if(bad.length){const first=$(`.field[data-f="${bad[0]}"] input, .field[data-f="${bad[0]}"] select`,f);if(first)first.focus();return;}
     const team=g('zespol')==='rezerwa'?'Lista rezerwowych':(TEAM[g('zespol')]?TEAM[g('zespol')].nazwa:'Bez preferencji');
-    const txt=`Zgłoszenie — ${D.nazwa}, sezon ${esc(D.sezon)}\nLiga: ${LG.nazwa}\n\nNick w grze: ${g('nick')}\nDiscord: ${g('discord')}\nPlatforma: ${g('platforma')}\nSterowanie: ${g('sterowanie')}\nPreferowany zespół: ${team}\nNumer startowy: ${nr||'dowolny'}\nDoświadczenie: ${g('doswiadczenie')||'—'}\nO mnie: ${g('uwagi')||'—'}\n\nAkceptuję regulamin ligi.`;
+    const txt=`Zgłoszenie — ${D.nazwa}, sezon ${esc(D.sezon)}\nLiga: ${LG.nazwa}\n\nNick w grze: ${g('nick')}\nDiscord: ${g('discord')}\nPlatforma: ${g('platforma')}\nSterowanie: ${g('sterowanie')}\nPreferowany zespół: ${team}\nNumer startowy: ${nr||'dowolny'}\nKraj: ${krajNazwa(g('kraj'))||'—'}\nDoświadczenie: ${g('doswiadczenie')||'—'}\nO mnie: ${g('uwagi')||'—'}\n\nAkceptuję regulamin ligi.`;
     const btn=$('button[type=submit]',f), btnHTML=btn.innerHTML;
     if(btn.disabled) return; /* bez podwójnych wysyłek */
     btn.disabled=true; btn.textContent='Wysyłanie…';
@@ -2307,9 +2335,12 @@ function initForm(){
     if(useW){
       /* zgłoszenie idzie do Workera: on sprawdza Turnstile, zapisuje rezerwację i wysyła na webhook */
       auto=true;
-      const dane={nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),doswiadczenie:g('doswiadczenie'),uwagi:g('uwagi'),zespol:g('zespol'),zespolNazwa:team,kolor:((TEAM[g('zespol')]||{}).kolor||''),nr:nr?Number(nr):'',liga:D.nazwa,ligaId:LG.id,stronaUrl:location.origin+location.pathname,sezon:D.sezon,zgoda:true,token:tk};
-      let r=await callWorker(SF.v?{...dane,zrzut:SF.v}:dane,SF.v?45000:15000);
-      /* Worker w starszej wersji odrzuca duże żądanie (413) jeszcze przed Turnstile: wysyłamy samo zgłoszenie */
+      const dane={nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),doswiadczenie:g('doswiadczenie'),uwagi:g('uwagi'),zespol:g('zespol'),kraj:g('kraj'),zespolNazwa:team,kolor:((TEAM[g('zespol')]||{}).kolor||''),nr:nr?Number(nr):'',liga:D.nazwa,ligaId:LG.id,stronaUrl:location.origin+location.pathname,sezon:D.sezon,zgoda:true,token:tk};
+      const rend=await drvJpeg({nick:g('nick'),nr:nr?Number(nr):'',zespol:TEAM[g('zespol')]?g('zespol'):'',zRaw:g('zespol'),kraj:g('kraj')});
+      const bezR=SF.v?{...dane,zrzut:SF.v}:dane;
+      let r=await callWorker(rend?{...bezR,render:rend}:bezR,rend||SF.v?45000:15000);
+      /* Worker w starszej wersji odrzuca duże żądanie (413) jeszcze przed Turnstile: najpierw bez renderu, potem samo zgłoszenie */
+      if(rend&&r.status===413) r=await callWorker(bezR,SF.v?45000:15000);
       if(SF.v&&r.status===413) r=await callWorker(dane);
       shotDc=!!r.shot;
       tsReset(); /* token Turnstile działa tylko raz */
@@ -2321,7 +2352,7 @@ function initForm(){
         return;
       }
       sent=!!r.ok&&!!r.sent; reserved=!!r.ok&&!!r.reserved;
-      if(reserved) pendAdd({nick:g('nick'),zespol:g('zespol'),nr});
+      if(reserved) pendAdd({nick:g('nick'),zespol:g('zespol'),nr,kraj:g('kraj')});
     }else{
       const jobs=[];
       if(D.formularz) jobs.push(postJSON(D.formularz,{...Object.fromEntries(fd),zespol:team,_subject:`Zgłoszenie: ${g('nick')}`},{'Accept':'application/json'}).then(r=>r==='ok'));
@@ -3688,12 +3719,12 @@ async function loadOV(){
 /* zgłoszenia oczekujące: publiczny odczyt, dopisać może każdy (jednorazowo), usuwa tylko admin */
 const pendHash=s=>{let h=5381;for(const c of String(s))h=((h<<5)+h+c.codePointAt(0))>>>0;return h.toString(36);};
 const pendKey=n=>norm(n).replace(/ /g,'_').slice(0,40)||('n'+pendHash(n)); /* musi być identyczne jak pendKey w worker.js */
-function pendAdd(d){ const id=pendKey(d.nick); PEND=PEND.filter(p=>p.id!==id).concat({id,nick:d.nick,zespol:d.zespol||'',nr:d.nr?Number(d.nr):'',czas:Date.now()}); pendSig=''; refresh(); }
+function pendAdd(d){ const id=pendKey(d.nick); PEND=PEND.filter(p=>p.id!==id).concat({id,nick:d.nick,zespol:d.zespol||'',nr:d.nr?Number(d.nr):'',kraj:d.kraj||'',czas:Date.now()}); pendSig=''; refresh(); }
 async function loadPend(force){
   if(DEMO) return; const b=dbBase(); if(!b) return;
   try{ const r=await fetch(b+'/'+LG.baza.zgloszenia+'.json',{cache:'no-store'}); if(!r.ok) return; const j=(await r.json())||{};
     const arr=Object.keys(j).map(id=>({id,v:j[id]})).filter(x=>x.v&&typeof x.v==='object'&&typeof x.v.nick==='string')
-      .map(({id,v})=>({id,nick:v.nick.slice(0,32),zespol:/^[a-z0-9_-]{1,40}$/.test(String(v.zespol||''))?String(v.zespol):'',nr:Number.isInteger(Number(v.nr))&&Number(v.nr)>=0&&Number(v.nr)<=99?Number(v.nr):'',czas:Number(v.czas)||0})).slice(0,300);
+      .map(({id,v})=>({id,nick:v.nick.slice(0,32),zespol:/^[a-z0-9_-]{1,40}$/.test(String(v.zespol||''))?String(v.zespol):'',nr:Number.isInteger(Number(v.nr))&&Number(v.nr)>=0&&Number(v.nr)<=99?Number(v.nr):'',kraj:krajId(v.kraj).toUpperCase(),czas:Number(v.czas)||0})).slice(0,300);
     const sg=JSON.stringify(arr); if(sg===pendSig&&!force) return; pendSig=sg; PEND=arr; refresh(); }catch(_){}
 }
 async function reserve(d){
@@ -3864,9 +3895,9 @@ function admTab(){
   }
   if(t==='zgl'){
     const Lz=pendAll(), tn=p=>TEAM[p.zespol]?TEAM[p.zespol].nazwa:(p.zespol==='rezerwa'?'Lista rezerwowych':'Bez preferencji');
-    const opts=p=>`<option value="">Rezerwowy (bez zespołu)</option>`+D.zespoly.map(z=>{const n=D.kierowcy.filter(k=>k.zespol===z.id).length;return `<option value="${esc(z.id)}" ${p.zespol===z.id?'selected':''}>${esc(z.nazwa)} (${n}/2)</option>`;}).join('');
-    const list=Lz.map(p=>`<div class="adm-row">${shotThumb(p.id)}<span style="flex:1 1 200px;min-width:0"><b>${esc(p.nick)}</b><br><span class="mu sm">Wybrał: ${esc(tn(p))}${p.czas?' · '+esc(dMid(new Date(p.czas))+' '+tHM(new Date(p.czas))):''}</span></span><span class="row" style="flex:1 1 440px;justify-content:flex-end;align-items:center"><div class="field" style="flex:1 1 200px;max-width:260px;margin:0"><select id="zt_${esc(p.id)}" aria-label="Zespół dla ${esc(p.nick)}">${opts(p)}</select></div><div class="field" style="flex:0 0 92px;margin:0"><input id="zn_${esc(p.id)}" type="number" min="2" max="99" placeholder="Nr" value="${esc(p.nr||'')}" aria-label="Numer startowy dla ${esc(p.nick)}"></div><div class="field" style="flex:1 1 150px;max-width:200px;margin:0"><select id="zk_${esc(p.id)}" aria-label="Flaga dla ${esc(p.nick)}">${krajOpts('')}</select></div><button type="button" class="btn btn-sm" data-a="pendOk" data-k="${esc(p.id)}" style="margin-top:0">Przypisz</button><button type="button" class="btn2 btn-sm" data-a="drvRender" data-k="${esc(p.nick)}">Render</button><button type="button" class="btn2 btn-sm" data-a="dcOne" data-k="${esc(p.nick)}">Wyślij ponownie</button><button type="button" class="btn2 btn-sm" data-a="pendNo" data-k="${esc(p.id)}">Odrzuć</button></span></div>`).join('')||'<p class="mu sm">Brak oczekujących zgłoszeń.</p>';
-    return `<div class="card adm-card"><h2 class="tw h3">Zgłoszenia (${Lz.length})</h2><p class="mu sm">Kto wypełni formularz zapisów, od razu zajmuje miejsce w wybranym zespole jako „oczekuje”. Wybierz zespół i numer (domyślnie to, co wpisał zgłaszający) i kliknij Przypisz, żeby dodać kierowcę do składu. Odrzuć zwalnia miejsce. Dane kontaktowe są w wiadomości z webhooka na Discordzie.</p>${list}<div class="row" style="margin-top:16px"><button type="button" class="btn2 btn-sm" data-a="pendRef">Odśwież listę</button>${Lz.length?`<button type="button" class="btn2 btn-sm" data-a="dcAllPend">Wyślij ponownie wszystkie (${Lz.length})</button>`:''}</div></div>`;
+    const opts=p=>`<option value="">Rezerwowy (bez zespołu)</option>`+D.zespoly.map(z=>{const n=D.kierowcy.filter(k=>k.zespol===z.id).length;return `<option value="${esc(z.id)}" ${(pickOf(p).zespol??p.zespol)===z.id?'selected':''}>${esc(z.nazwa)} (${n}/2)</option>`;}).join('');
+    const list=Lz.map(p=>`<div class="adm-row">${shotThumb(p.id)}<span style="flex:1 1 200px;min-width:0"><b>${esc(p.nick)}</b><br><span class="mu sm">Wybrał: ${esc(tn(p))}${p.czas?' · '+esc(dMid(new Date(p.czas))+' '+tHM(new Date(p.czas))):''}</span></span><span class="row" style="flex:1 1 440px;justify-content:flex-end;align-items:center"><div class="field" style="flex:1 1 200px;max-width:260px;margin:0"><select id="zt_${esc(p.id)}" aria-label="Zespół dla ${esc(p.nick)}">${opts(p)}</select></div><div class="field" style="flex:0 0 92px;margin:0"><input id="zn_${esc(p.id)}" type="number" min="2" max="99" placeholder="Nr" value="${esc(pickOf(p).nr??(p.nr||''))}" aria-label="Numer startowy dla ${esc(p.nick)}"></div><div class="field" style="flex:1 1 150px;max-width:200px;margin:0"><select id="zk_${esc(p.id)}" aria-label="Flaga dla ${esc(p.nick)}">${krajOpts(pickOf(p).kraj??p.kraj??'')}</select></div><button type="button" class="btn btn-sm" data-a="pendOk" data-k="${esc(p.id)}" style="margin-top:0">Przypisz</button><button type="button" class="btn2 btn-sm" data-a="drvRender" data-k="${esc(p.nick)}">Render</button><button type="button" class="btn2 btn-sm" data-a="dcOne" data-k="${esc(p.nick)}">Wyślij ponownie</button><button type="button" class="btn2 btn-sm" data-a="pendNo" data-k="${esc(p.id)}">Odrzuć</button></span></div>`).join('')||'<p class="mu sm">Brak oczekujących zgłoszeń.</p>';
+    return `<div class="card adm-card"><h2 class="tw h3">Zgłoszenia (${Lz.length})</h2><p class="mu sm">Kto wypełni formularz zapisów, od razu zajmuje miejsce w wybranym zespole jako „oczekuje”. Wybierz zespół i numer (domyślnie to, co wpisał zgłaszający) i kliknij Przypisz, żeby dodać kierowcę do składu. Odrzuć zwalnia miejsce. Dane kontaktowe są w wiadomości z webhooka na Discordzie.</p>${Lz.length?'<div class="row" style="margin:8px 0"><button type="button" class="btn btn-sm" data-a="zglAll" style="margin-top:0">Render wszystkich w 1 pliku</button></div>':''}${list}<div class="row" style="margin-top:16px"><button type="button" class="btn2 btn-sm" data-a="pendRef">Odśwież listę</button>${Lz.length?`<button type="button" class="btn2 btn-sm" data-a="dcAllPend">Wyślij ponownie wszystkie (${Lz.length})</button>`:''}</div></div>`;
   }
   if(t==='cal'){
     const e=ADM.edit&&ADM.edit.t==='cal'?ADM.edit.v:{}, d=e.data?new Date(e.data):null;
@@ -3914,6 +3945,7 @@ async function admClick(a,k){
   if(a==='logout'){LIGI&&Object.values(LIGI).forEach(l=>{try{localStorage.removeItem('drl-adm-hook'+l.ls);}catch(_){}});admOut();ADM.err='';renderAdmin();return;}
   if(a==='drvRender'){ drvOpen(k); return; }
   if(a==='drvAll'){ allOpen(); return; }
+  if(a==='zglAll'){ allOpen(true); return; }
   if(a==='dcOne'){ dcSend([drvFind(k)]); return; }
   if(a==='dcAll'){ dcSend([...D.kierowcy,...(D.rezerwowi||[])].map(d=>drvFind(d.nick))); return; }
   if(a==='dcAllPend'){ dcSend(pendAll().map(p=>drvFind(p.nick))); return; }
@@ -3964,7 +3996,7 @@ async function admClick(a,k){
   if(a==='pendRef'){ await Promise.all([loadPend(true),loadShots()]); renderAdmin(); return; }
   if(a==='shotZoom'){ shotZoom(SHOT[k]); return; }
   if(a==='pendNo'){ const p=PEND.find(x=>x.id===k); if(!p) return; if(!confirm('Odrzucić zgłoszenie '+p.nick+'?')) return;
-    try{ await shotDel(p.id); await pendDel(p.id); toast('Odrzucono zgłoszenie'); ADM.err=''; }catch(x){ ADM.err=x.message; } refresh(); renderAdmin(); return; }
+    try{ await shotDel(p.id); await pendDel(p.id); pickDel(p.id); toast('Odrzucono zgłoszenie'); ADM.err=''; }catch(x){ ADM.err=x.message; } refresh(); renderAdmin(); return; }
   if(a==='pendOk'){ const p=PEND.find(x=>x.id===k); if(!p) return;
     const tid=iv('zt_'+k), z=TEAM[tid], nrv=iv('zn_'+k);
     let nr=''; if(nrv!==''){ nr=Number(nrv); if(!Number.isInteger(nr)||nr<2||nr>99){toast('Numer startowy musi być od 2 do 99');return;}
@@ -3972,7 +4004,7 @@ async function admClick(a,k){
     if(z&&D.kierowcy.filter(d=>d.zespol===z.id&&d.nick!==p.nick).length>=2&&!confirm('Zespół '+z.nazwa+' ma już dwóch kierowców. Dodać mimo to?')) return;
     await admDo(n=>{ n.usun.kierowcy=(n.usun.kierowcy||[]).filter(x=>x!==p.nick); const o={nick:p.nick,zespol:z?z.id:'',kraj:iv('zk_'+k)}; if(nr!=='') o.nr=nr;
       n.dodaj.kierowcy=[...(n.dodaj.kierowcy||[]).filter(x=>x.nick!==p.nick),o]; },'Przypisano: '+p.nick+(z?' → '+z.nazwa:' → rezerwowi'));
-    if(!ADM.err){ try{ await shotDel(p.id); await pendDel(p.id); }catch(x){ ADM.err=x.message; } refresh(); renderAdmin(); }
+    if(!ADM.err){ pickDel(p.id); try{ await shotDel(p.id); await pendDel(p.id); }catch(x){ ADM.err=x.message; } refresh(); renderAdmin(); }
     return; }
   if(a==='addDrv'){ const nick=iv('a_nick'); if(!nick){toast('Wpisz nick');return;}
     return admDo(n=>{n.usun.kierowcy=(n.usun.kierowcy||[]).filter(x=>x!==nick); const o={nick,zespol:iv('a_zesp'),kraj:iv('a_kraj').toUpperCase()}; if(iv('a_bolid')) o.bolid=iv('a_bolid'); const nr=iv('a_nr'); if(nr!=='') o.nr=Number(nr);
