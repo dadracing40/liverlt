@@ -1920,11 +1920,6 @@ async function drvCanvas(k,pend,withLogo=true){
     box(P,358,100,75,6); g.lineWidth=1; g.strokeStyle='rgba(255,255,255,.22)'; g.stroke();
   }
   if(kn){ g.fillStyle='#BDBDC4'; t=fit(kn,230,600,25,16,F2); g.fillText(t,flag?P+118:P,404); }
-  if(pend){
-    g.font=`700 17px ${F1}`; const s='OCZEKUJE NA ZATWIERDZENIE', pw=g.measureText(s).width+34;
-    box(P,H-P-38,pw,38,19); g.lineWidth=1.5; g.strokeStyle=TC; g.stroke();
-    g.fillStyle=TC; g.fillText(s,P+17,H-P-13);
-  }
   /* bolid */
   if(car){
     const cw=840, ch=cw*(car.naturalHeight||204)/(car.naturalWidth||640), cx=W-cw-24, cy=H-ch-30;
@@ -2033,7 +2028,7 @@ const hookGet=()=>{try{return hookParse(localStorage.getItem(LS_HOOK));}catch(_)
 function hookSet(u){ try{ if(u) localStorage.setItem(LS_HOOK,u); else localStorage.removeItem(LS_HOOK); return true; }catch(_){ return false; } }
 const dcMd=s=>String(s??'').replace(/[\\`*_~|>\[\]()#]/g,'\\$&');
 const dcWait=ms=>new Promise(r=>setTimeout(r,ms));
-function drvStatus(k,pend){ return pend?'Oczekuje na zatwierdzenie':isRez(k)?'Kierowca rezerwowy':'W składzie'; }
+function drvStatus(k){ return isRez(k)?'Kierowca rezerwowy':'W składzie'; }
 /* ta sama ramka co w wiadomości o nowym zgłoszeniu (renderBody w worker.js): zmieniając jedną, zmień drugą */
 async function dcPost(url,k,pend){
   let blob; try{ blob=await drvBlob(k,pend); }catch(_){ throw new Error('Nie udało się wygenerować grafiki.'); }
@@ -2044,7 +2039,7 @@ async function dcPost(url,k,pend){
     fields:[{name:'Zespół',value:dcMd(drvTeamName(k,pend)).slice(0,200),inline:true},
       {name:'Numer',value:k.nr!=null&&k.nr!==''?'#'+k.nr:'—',inline:true},
       {name:'Kraj',value:dcMd(krajNazwa(k.kraj)).slice(0,100)||'—',inline:true},
-      {name:'Status',value:drvStatus(k,pend)}],
+      ...(pend?[]:[{name:'Status',value:drvStatus(k)}])],
     image:{url:'attachment://'+fn},footer:{text:`${LG.nazwa} · sezon ${D.sezon}`}};
   await dcUpload(url,blob,fn,{embeds:[emb]},30);
 }
