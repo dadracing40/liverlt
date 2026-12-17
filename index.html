@@ -2033,9 +2033,20 @@ const hookGet=()=>{try{return hookParse(localStorage.getItem(LS_HOOK));}catch(_)
 function hookSet(u){ try{ if(u) localStorage.setItem(LS_HOOK,u); else localStorage.removeItem(LS_HOOK); return true; }catch(_){ return false; } }
 const dcMd=s=>String(s??'').replace(/[\\`*_~|>\[\]()#]/g,'\\$&');
 const dcWait=ms=>new Promise(r=>setTimeout(r,ms));
+function drvStatus(k,pend){ return pend?'Oczekuje na zatwierdzenie':isRez(k)?'Kierowca rezerwowy':'W składzie'; }
+/* ta sama ramka co w wiadomości o nowym zgłoszeniu (renderBody w worker.js): zmieniając jedną, zmień drugą */
 async function dcPost(url,k,pend){
   let blob; try{ blob=await drvBlob(k,pend); }catch(_){ throw new Error('Nie udało się wygenerować grafiki.'); }
-  await dcUpload(url,blob,drvFile(k),{},30); /* sam render, bez ramki i tekstu: wszystko jest już na obrazku */
+  const fn=drvFile(k);
+  let hex=safeColor((TEAM[k.bolid]||TEAM[k.zespol]||{}).kolor,safeColor(D.kolor,'#FF5B1F')).slice(1);
+  if(hex.length<6) hex=[...hex.slice(0,3)].map(x=>x+x).join('');
+  const emb={title:dcMd(k.nick).slice(0,250),color:parseInt(hex.slice(0,6),16),
+    fields:[{name:'Zespół',value:dcMd(drvTeamName(k,pend)).slice(0,200),inline:true},
+      {name:'Numer',value:k.nr!=null&&k.nr!==''?'#'+k.nr:'—',inline:true},
+      {name:'Kraj',value:dcMd(krajNazwa(k.kraj)).slice(0,100)||'—',inline:true},
+      {name:'Status',value:drvStatus(k,pend)}],
+    image:{url:'attachment://'+fn},footer:{text:`${LG.nazwa} · sezon ${D.sezon}`}};
+  await dcUpload(url,blob,fn,{embeds:[emb]},30);
 }
 async function dcUpload(url,blob,fn,msg,sek){
   for(let proba=0;;proba++){
@@ -2335,7 +2346,7 @@ function initForm(){
     if(useW){
       /* zgłoszenie idzie do Workera: on sprawdza Turnstile, zapisuje rezerwację i wysyła na webhook */
       auto=true;
-      const dane={nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),doswiadczenie:g('doswiadczenie'),uwagi:g('uwagi'),zespol:g('zespol'),kraj:g('kraj'),zespolNazwa:team,kolor:((TEAM[g('zespol')]||{}).kolor||''),nr:nr?Number(nr):'',liga:D.nazwa,ligaId:LG.id,stronaUrl:location.origin+location.pathname,sezon:D.sezon,zgoda:true,token:tk};
+      const dane={nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),doswiadczenie:g('doswiadczenie'),uwagi:g('uwagi'),zespol:g('zespol'),kraj:g('kraj'),zespolNazwa:team,kolor:safeColor((TEAM[g('zespol')]||{}).kolor,safeColor(D.kolor,'#FF5B1F')),nr:nr?Number(nr):'',liga:D.nazwa,ligaId:LG.id,stronaUrl:location.origin+location.pathname,sezon:D.sezon,zgoda:true,token:tk};
       const rend=await drvJpeg({nick:g('nick'),nr:nr?Number(nr):'',zespol:TEAM[g('zespol')]?g('zespol'):'',zRaw:g('zespol'),kraj:g('kraj')});
       const bezR=SF.v?{...dane,zrzut:SF.v}:dane;
       let r=await callWorker(rend?{...bezR,render:rend}:bezR,rend||SF.v?45000:15000);
