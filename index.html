@@ -406,6 +406,10 @@ body.menu-open{overflow:hidden}body.menu-open .mnav{display:flex}
 .check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--ac);flex:none}
 .out{padding:clamp(24px,4vw,40px);display:flex;flex-direction:column;gap:18px;border-color:var(--ac)}
 .out[hidden]{display:none}
+.lock{padding:clamp(24px,4vw,40px);display:flex;flex-direction:column;gap:18px}
+.lock[hidden],.form[hidden],.lock [hidden]{display:none!important}
+/* blokada zapisów: gdy zapisy są zamknięte, przyciski „Zapisz się” znikają ze strony */
+html[data-zapisy="off"] [data-zap]{display:none!important}
 .out textarea{width:100%;min-height:220px;padding:14px;background:var(--bg);border:1px solid var(--line2);border-radius:2px;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mu2);resize:vertical}
 @media (max-width:960px){.join{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:560px){.f2{grid-template-columns:minmax(0,1fr)}}
@@ -748,7 +752,7 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 </nav>
 <div class="hdr-r">
 <div class="lgsw" role="group" aria-label="Wybór ligi"></div><span class="lg-badge" aria-hidden="true"></span>
-<a class="btn btn-sm cta" href="#/zapisy">Zapisz się</a>
+<a class="btn btn-sm cta" data-zap href="#/zapisy">Zapisz się</a>
 <a class="adm-lnk" href="#/admin" data-nav="admin" data-adm-only hidden aria-label="Panel admina" title="Panel admina"><i data-i="shield"></i></a>
 <button class="menu-btn" type="button" aria-label="Otwórz menu" aria-expanded="false" aria-controls="mnav"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
 </div>
@@ -763,7 +767,7 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 <a href="#/stawka" data-nav="stawka">Stawka</a>
 <a href="#/regulamin" data-nav="regulamin">Regulamin</a>
 <a href="#/live" data-nav="live" class="nav-live" hidden><span class="ldot" aria-hidden="true"></span>Na żywo</a>
-<a class="btn" href="#/zapisy">Zapisz się na sezon</a>
+<a class="btn" data-zap href="#/zapisy">Zapisz się na sezon</a>
 <a class="adm-mn" href="#/admin" data-nav="admin" data-adm-only hidden>Panel admina</a>
 </nav>
 
@@ -779,7 +783,7 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 </div>
 <div class="hero-side">
 <p class="lead">Liga F1 25 dla kierowców, którzy cenią czystą walkę koło w koło, równe szanse i dobrą atmosferę w padoku. <span data-bind="heroCount">Dwadzieścia cztery Grand Prix, jedenaście zespołów, jedna stawka.</span></p>
-<div class="row"><a class="btn" href="#/zapisy">Zapisz się na sezon <i data-i="arrow"></i></a><a class="btn2" href="#/kalendarz">Kalendarz</a></div>
+<div class="row"><a class="btn" data-zap href="#/zapisy">Zapisz się na sezon <i data-i="arrow"></i></a><a class="btn2" href="#/kalendarz">Kalendarz</a></div>
 </div>
 </div>
 <div class="wrap hero-stage">
@@ -908,7 +912,7 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 <div class="grid gridfit" id="vids" data-eda="vid"></div>
 </div></section>
 
-<section class="band"><div class="wrap band-in">
+<section class="band" data-zap><div class="wrap band-in">
 <div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:24px">
 <p class="eyebrow" style="color:var(--ink)">Zapisy otwarte</p>
 <h2 class="disp">Dołącz<br>do stawki</h2>
@@ -1184,7 +1188,7 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 <header class="phead" data-bg="JOIN"><div class="wrap">
 <p class="eyebrow" data-bind="joinEyebrow">Sezon 1 · zapisy otwarte</p>
 <h1 class="disp" tabindex="-1">Zapisy</h1>
-<p class="lead">Wypełnij zgłoszenie, wybierz zespół i numer startowy. Odezwiemy się na Discordzie.</p>
+<p class="lead" data-zap>Wypełnij zgłoszenie, wybierz zespół i numer startowy. Odezwiemy się na Discordzie.</p>
 </div></header>
 <div class="sec" style="padding-top:56px"><div class="wrap join">
 <div class="join-l">
@@ -1221,6 +1225,7 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 <div class="field" data-f="ts" id="tsField" style="display:none"><div id="tsBox"></div><span class="err">Potwierdź, że nie jesteś botem.</span></div>
 <div><button class="btn" type="submit">Wyślij zgłoszenie <i data-i="arrow"></i></button></div>
 </form>
+<div class="card lock" id="joinLock" role="status" hidden><span class="eyebrow">Zapisy zamknięte</span><h2 class="tw h3">Nabór jest zamknięty</h2><p class="mu">Formularz jest wyłączony i nie przyjmujemy teraz nowych zgłoszeń. Informację o kolejnym naborze ogłosimy na Discordzie ligi.</p><div class="row" id="joinLockDc"><a class="btn" data-discord href="#/zapisy">Discord ligi</a></div></div>
 <div class="card out" id="joinOut" hidden></div>
 </div>
 </div></div>
@@ -1573,6 +1578,8 @@ const pendAll=()=>PEND.filter(p=>!inRoster(p.nick)).sort((a,b)=>(a.czas||0)-(b.c
 const pendSeats=tid=>pendAll().filter(p=>p.zespol===tid).slice(0,Math.max(0,2-D.kierowcy.filter(k=>k.zespol===tid).length));
 const seatCnt=tid=>D.kierowcy.filter(k=>k.zespol===tid).length+pendSeats(tid).length;
 const resOn=()=>!DEMO&&!!dbBase();
+/* blokada zapisów: jedno źródło prawdy. Flaga zapisyOtwarte z bloku DANE LIGI albo z panelu admina (Ustawienia → Zapisy otwarte). */
+const zapOn=()=>!!D.zapisyOtwarte;
 maps();
 let ST;
 function compute(){
@@ -1675,7 +1682,7 @@ function renderStart(){
    </div>
    <div class="nr-r">
     ${n.d?`<div><p class="lbl">Start kwalifikacji</p><p class="tw nr-date">${dLong(n.d)}</p><p class="mu">godz. ${tHM(n.d)} czasu polskiego</p></div>${cdHTML(n.d)}`:`<div><p class="lbl">Termin</p><p class="tw nr-date">Ogłosimy wkrótce</p><p class="mu" style="margin-top:8px">Datę i godzinę startu podamy na Discordzie i na tej stronie. Zapisz się, żeby nie przegapić pierwszego wyścigu.</p></div>`}
-    <div class="row"><a class="btn" href="#/gp/${n.runda}">Szczegóły GP ${ico('arrow')}</a>${n.d?`<button type="button" class="btn2" data-ics="${n.runda}">${ico('cal')} Do kalendarza</button>`:`<a class="btn2" href="#/zapisy">Zapisz się</a>`}</div>
+    <div class="row"><a class="btn" href="#/gp/${n.runda}">Szczegóły GP ${ico('arrow')}</a>${n.d?`<button type="button" class="btn2" data-ics="${n.runda}">${ico('cal')} Do kalendarza</button>`:`<a class="btn2" data-zap href="#/zapisy">Zapisz się</a>`}</div>
    </div></article>`;
   });
   safe('start: kalendarz',()=>{
@@ -1685,7 +1692,7 @@ function renderStart(){
     ${r.done?`<p class="win" style="margin-top:10px">${ico('trophy')}${esc(r.w.wyscig[0])}</p>`:r.isNext?`<p style="margin-top:10px">${chip(r)}</p>`:''}</div></a>`).join('');
   });
   safe('start: klasyfikacja',()=>{
-  if(!ST.has){ $('#standPrev').innerHTML=empty('trophy','Sezon jeszcze się nie zaczął',`Klasyfikacje kierowców i konstruktorów pojawią się tutaj po pierwszym wyścigu${ST.R[0]?': '+esc(ST.R[0].gp):''}.`,`<a class="btn" href="#/zapisy">Zapisz się</a><a class="btn2" href="#/stawka">Zobacz stawkę</a>`); }
+  if(!ST.has){ $('#standPrev').innerHTML=empty('trophy','Sezon jeszcze się nie zaczął',`Klasyfikacje kierowców i konstruktorów pojawią się tutaj po pierwszym wyścigu${ST.R[0]?': '+esc(ST.R[0].gp):''}.`,`<a class="btn" data-zap href="#/zapisy">Zapisz się</a><a class="btn2" href="#/stawka">Zobacz stawkę</a>`); }
   else {
     const dt=ST.drivers.slice(0,5).map((x,i)=>`<tr class="${i<3?'top':''}"><td class="pos">${i+1}</td><th scope="row">${drvCell(x.nick)}</th><td class="pts">${x.pts}</td></tr>`).join('');
     const ct=ST.teams.slice(0,5).map((t,i)=>`<tr class="${i<3?'top':''}"><td class="pos">${i+1}</td><th scope="row"><span class="drv">${tm(t.kolor)}<span>${esc(t.nazwa)}</span></span></th><td class="pts">${t.pts}</td></tr>`).join('');
@@ -1695,7 +1702,7 @@ function renderStart(){
   });
   const cnt=id=>seatCnt(id);
   safe('start: zespoły',()=>{
-  $('#teamPrev').innerHTML=D.zespoly.map(t=>{const c=cnt(t.id);return `<a class="card tcard" style="--c:${esc(safeColor(t.kolor))}" href="#/stawka" data-edk="team:${esc(t.id)}"><h3 class="tw">${esc(t.nazwa)}</h3>${carImg(t)}<div class="row-sb"><span class="seats" aria-hidden="true"><i class="${c>0?'f':''}"></i><i class="${c>1?'f':''}"></i></span><span class="mu sm">${c>=2?'Skład pełny':`${2-c} ${2-c===1?'wolne miejsce':'wolne miejsca'}`}</span></div></a>`;}).join('')+`<a class="card cta-card" href="#/zapisy"><b>Twoje miejsce w stawce</b><span>Zapisz się ${ico('arrow')}</span></a><p class="credits" style="grid-column:1/-1;margin:0">Zdjęcia bolidów (wycięte z tła): Liauzh / Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/4.0/deed.pl" target="_blank" rel="noopener">CC BY 4.0</a>. <a href="#/stawka">Źródła</a></p>`;
+  $('#teamPrev').innerHTML=D.zespoly.map(t=>{const c=cnt(t.id);return `<a class="card tcard" style="--c:${esc(safeColor(t.kolor))}" href="#/stawka" data-edk="team:${esc(t.id)}"><h3 class="tw">${esc(t.nazwa)}</h3>${carImg(t)}<div class="row-sb"><span class="seats" aria-hidden="true"><i class="${c>0?'f':''}"></i><i class="${c>1?'f':''}"></i></span><span class="mu sm">${c>=2?'Skład pełny':`${2-c} ${2-c===1?'wolne miejsce':'wolne miejsca'}`}</span></div></a>`;}).join('')+`<a class="card cta-card" data-zap href="#/zapisy"><b>Twoje miejsce w stawce</b><span>Zapisz się ${ico('arrow')}</span></a><p class="credits" style="grid-column:1/-1;margin:0">Zdjęcia bolidów (wycięte z tła): Liauzh / Wikimedia Commons, <a href="https://creativecommons.org/licenses/by/4.0/deed.pl" target="_blank" rel="noopener">CC BY 4.0</a>. <a href="#/stawka">Źródła</a></p>`;
   });
   safe('start: aktualności',()=>{
   $('#news').innerHTML=(D.aktualnosci||[]).map(a=>`<article class="card news" data-edk="news:${esc(a.id)}"><div class="row"><span class="chip">${esc(a.tag)}</span><span class="mu sm">${a.data?fD(new Date(a.data+'T12:00:00'),{day:'numeric',month:'long',year:'numeric'}):''}</span></div><h3 class="tw">${esc(a.tytul)}</h3><p>${esc(a.tekst)}</p></article>`).join('')||`<p class="mu">Brak aktualności.</p>`;
@@ -1777,7 +1784,7 @@ function renderRes(){
 let standT='d';
 function renderStand(){
   $$('#standTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===standT)));
-  if(!ST.has){$('#standView').innerHTML=srcChip()+liveChip()+empty('trophy','Klasyfikacja ruszy po pierwszym wyścigu',`Tabele kierowców i konstruktorów uzupełnią się same po ${ST.R[0]?esc(ST.R[0].gp):'pierwszym wyścigu'}.`,`<a class="btn" href="#/zapisy">Zapisz się</a><a class="btn2" href="#/regulamin">Zasady punktacji</a>`);return;}
+  if(!ST.has){$('#standView').innerHTML=srcChip()+liveChip()+empty('trophy','Klasyfikacja ruszy po pierwszym wyścigu',`Tabele kierowców i konstruktorów uzupełnią się same po ${ST.R[0]?esc(ST.R[0].gp):'pierwszym wyścigu'}.`,`<a class="btn" data-zap href="#/zapisy">Zapisz się</a><a class="btn2" href="#/regulamin">Zasady punktacji</a>`);return;}
   const R=ST.R, dL=ST.drivers[0], cL=ST.teams[0];
   const cards=`<div class="lead-cards"><div class="card"><span class="lbl">Lider kierowców</span>${drvCell(dL.nick)}<span class="big">${dL.pts} <span class="mu" style="font-size:16px">pkt</span></span></div><div class="card"><span class="lbl">Lider konstruktorów</span><span class="drv">${tm(cL.kolor)}<span>${esc(cL.nazwa)}</span></span><span class="big">${cL.pts} <span class="mu" style="font-size:16px">pkt</span></span></div><div class="card"><span class="lbl">Rozegrane rundy</span><span class="big">${ST.played} <span class="mu" style="font-size:16px">/ ${R.length}</span></span><span class="mu sm">${ST.next?`Następna: ${esc(ST.next.gp)}`:'Sezon zakończony'}</span></div></div>`;
   const rh=R.map(r=>`<th scope="col" class="rd" title="${esc(r.gp)}">${esc(r.kod)}</th>`).join('');
@@ -2277,7 +2284,10 @@ function renderJoin(teamId){
   $('#joinKv').innerHTML=`<div><dt>Wolne miejsca</dt><dd>${ST.free} z ${ST.seats}</dd></div><div><dt>Pierwszy wyścig</dt><dd>${ST.R[0]?esc(ST.R[0].gp):'Ogłosimy wkrótce'}</dd></div><div><dt>Termin</dt><dd>${ST.R[0]?.d?dMid(ST.R[0].d):'Ogłosimy wkrótce'}</dd></div><div><dt>Odpowiedź</dt><dd>na Discordzie</dd></div>`;
   const sf=$('#shotField'); if(sf) sf.style.display=resOn()?'':'none';
   const tf=$('#tsField'); if(tf&&!TS.failed) tf.style.display=wkOn()?'':'none';
-  if(wkOn()&&/^#\/?zapisy/.test(location.hash)) tsMount(); /* skrypt Turnstile ładujemy dopiero na stronie zapisów */
+  const on=zapOn(), fm=$('#joinForm'), lk=$('#joinLock');
+  if(fm) fm.hidden=!on;
+  if(lk){ lk.hidden=on; const dc=$('#joinLockDc'); if(dc) dc.hidden=!D.linki.discord; }
+  if(on&&wkOn()&&/^#\/?zapisy/.test(location.hash)) tsMount(); /* skrypt Turnstile ładujemy dopiero na stronie zapisów */
 }
 /* ---------- zgłoszenia przez Workera Cloudflare: Turnstile, a adres webhooka zna tylko Worker ---------- */
 /* zwraca 'ok' | 'http' (odpowiedź z błędem) | 'timeout' | 'net' (sieć lub CORS) */
@@ -2318,6 +2328,7 @@ function initForm(){
   f.addEventListener('change',e=>{const fl=e.target.closest('.field');if(fl)fl.classList.remove('bad');});
   f.addEventListener('submit',async e=>{
     e.preventDefault();
+    if(!zapOn()){ renderJoin(); toast('Zapisy są zamknięte.',4000); return; } /* blokada zapisów */
     const fd=new FormData(f), g=k=>String(fd.get(k)||'').trim();
     const bad=[];
     const nErr=$('.field[data-f="nick"] .err',f); nErr.textContent='Podaj nick, którego używasz w F1 25.';
@@ -3734,6 +3745,7 @@ async function loadPend(force){
     const sg=JSON.stringify(arr); if(sg===pendSig&&!force) return; pendSig=sg; PEND=arr; refresh(); }catch(_){}
 }
 async function reserve(d){
+  if(!zapOn()) return false; /* blokada zapisów */
   const b=dbBase(); if(!b) return false;
   const id=pendKey(d.nick), rec={nick:d.nick,czas:{'.sv':'timestamp'}}; if(d.zespol) rec.zespol=d.zespol; if(d.nr) rec.nr=Number(d.nr);
   const ac=new AbortController(), t=setTimeout(()=>ac.abort(),10000);
@@ -3925,7 +3937,7 @@ function admTab(){
   }
   if(t==='set'){
     const L=D.linki||{};
-    return `<div class="card adm-card"><h2 class="tw h3">Ustawienia ligi</h2><div class="adm-grid">${fld('a_naz','Nazwa ligi',D.nazwa)}${fld('a_sez','Numer sezonu',D.sezon,'number')}</div>${logoBox('a_logo')}${kolorBox('a_kol')}<label style="display:flex;gap:10px;align-items:center;margin:16px 0"><input type="checkbox" id="a_zap" ${D.zapisyOtwarte?'checked':''}> Zapisy otwarte</label><div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>fld('a_l_'+k,cap(k),L[k]||'')).join('')}</div>${D.webhook?'<div class="errs" role="status" style="margin-bottom:16px"><span>W bazie jest zapisany stary webhook zgłoszeń, który był publicznie widoczny. Kliknij Zapisz, żeby go usunąć, a na Discordzie usuń ten webhook i utwórz nowy. Nowy adres wpisz tylko w sekretach Workera Cloudflare.</span></div>':''}<div class="adm-grid">${fld('a_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${fld('a_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>${area('a_ust','Ustawienia lobby (każde w osobnym wierszu, np. Pogoda: Dynamiczna)',(D.ustawienia||[]).map(([k,v])=>k+': '+v).join('\n'),10)}<button type="button" class="btn btn-sm" data-a="saveSet">Zapisz</button></div>`;
+    return `<div class="card adm-card"><h2 class="tw h3">Ustawienia ligi</h2><div class="adm-grid">${fld('a_naz','Nazwa ligi',D.nazwa)}${fld('a_sez','Numer sezonu',D.sezon,'number')}</div>${logoBox('a_logo')}${kolorBox('a_kol')}<label style="display:flex;gap:10px;align-items:center;margin:16px 0"><input type="checkbox" id="a_zap" ${D.zapisyOtwarte?'checked':''}> <span>Zapisy otwarte <span class="mu sm">· odznacz i zapisz, żeby zablokować formularz zapisów</span></span></label><div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>fld('a_l_'+k,cap(k),L[k]||'')).join('')}</div>${D.webhook?'<div class="errs" role="status" style="margin-bottom:16px"><span>W bazie jest zapisany stary webhook zgłoszeń, który był publicznie widoczny. Kliknij Zapisz, żeby go usunąć, a na Discordzie usuń ten webhook i utwórz nowy. Nowy adres wpisz tylko w sekretach Workera Cloudflare.</span></div>':''}<div class="adm-grid">${fld('a_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${fld('a_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>${area('a_ust','Ustawienia lobby (każde w osobnym wierszu, np. Pogoda: Dynamiczna)',(D.ustawienia||[]).map(([k,v])=>k+': '+v).join('\n'),10)}<button type="button" class="btn btn-sm" data-a="saveSet">Zapisz</button></div>`;
   }
   return `<div class="card adm-card"><h2 class="tw h3">Wszystkie ręczne zmiany (JSON)</h2><p class="mu sm">Dla zaawansowanych. Klucz <code>ustaw</code> nadpisuje dowolne pole bloku DANE LIGI (np. <code>ustawienia</code>, <code>zespoly</code>, <code>linki</code>). Pozostałe klucze: <code>dodaj</code>, <code>usun</code>, <code>zmien</code>, <code>kalendarz</code>, <code>wyniki</code>, <code>teksty</code> i <code>napisy</code> (teksty zmienione w trybie edycji).</p>${area('a_json','',JSON.stringify(OV||{},null,2),16)}<div class="row" style="margin-top:20px"><button type="button" class="btn btn-sm" data-a="saveJson" style="margin-top:0">Zapisz JSON</button><button type="button" class="btn2 btn-sm" data-a="clearAll">Usuń wszystkie ręczne zmiany</button></div></div>`;
 }
@@ -4823,7 +4835,7 @@ function edLiga(){
   edShow('Ustawienia ligi',`<div class="adm-grid">${edF('e_naz','Nazwa ligi',D.nazwa)}${edF('e_sez','Numer sezonu',D.sezon,'number','min="1"')}</div>
 ${logoBox('e_logo')}
 ${kolorBox('e_kol')}
-<label class="edchk"><input type="checkbox" id="e_zap" ${D.zapisyOtwarte?'checked':''}> Zapisy otwarte</label>
+<label class="edchk"><input type="checkbox" id="e_zap" ${D.zapisyOtwarte?'checked':''}> <span>Zapisy otwarte <span class="mu sm">· odznacz i zapisz, żeby zablokować formularz zapisów</span></span></label>
 <div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>edF('e_l_'+k,cap(k)+' (link)',L[k]||'','url')).join('')}</div>
 ${D.webhook?'<p class="mu sm">W bazie jest zapisany stary, publiczny webhook zgłoszeń. Zapisz ustawienia, żeby go usunąć, i utwórz na Discordzie nowy.</p>':''}`,
     edB('save','Zapisz','btn')+edB('close','Anuluj'));
@@ -4877,6 +4889,7 @@ function bind(){
     lobbyRule:`Lobby otwiera się ${D.lobbyMin} minut przed startem kwalifikacji.`,briefRule:`Na ${D.odprawaMin} minut przed startem odbywa się krótka odprawa na kanale głosowym.`,year:new Date().getFullYear()};
   ['pill','calEyebrow','resEyebrow','standEyebrow','rulesEyebrow','joinEyebrow'].forEach(k=>{if(typeof B[k]==='string')B[k]=LG.nazwa+' · '+B[k];});
   $$('[data-bind]').forEach(e=>{const v=B[e.dataset.bind];if(v!==undefined)e.textContent=v;});
+  document.documentElement.setAttribute('data-zapisy',zapOn()?'on':'off');
   $$('[data-discord]').forEach(a=>{if(D.linki.discord){a.href=D.linki.discord;a.target='_blank';a.rel='noopener noreferrer';}});
   const S=[['discord','chat','Discord'],['youtube','play','YouTube'],['twitch','play','Twitch'],['instagram','cam','Instagram'],['tiktok','note','TikTok']].filter(([k])=>D.linki[k]);
   $('#soc').innerHTML=S.map(([k,i,l])=>`<a href="${esc(D.linki[k])}" target="_blank" rel="noopener noreferrer" aria-label="${l}" title="${l}">${ico(i)}</a>`).join('');
