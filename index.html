@@ -897,7 +897,7 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 <div class="wrap"><dl class="stats">
 <div><dt class="lbl">Gra</dt><dd>F1 25</dd></div>
 <div><dt class="lbl">Sezon</dt><dd data-bind="sezon">1</dd></div>
-<div><dt class="lbl">Grand Prix</dt><dd data-bind="ngp">24</dd></div>
+<div data-cal><dt class="lbl">Grand Prix</dt><dd data-bind="ngp">24</dd></div>
 <div><dt class="lbl">Zespoły</dt><dd data-bind="nteams">11</dd></div>
 <div><dt class="lbl">Wolne miejsca</dt><dd data-bind="free">22</dd></div>
 </dl></div>
@@ -913,7 +913,7 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 <div class="grid grid3">
 <article class="card feat"><span class="ic"><i data-i="shield"></i></span><h3 class="tw">Czyste ściganie</h3><p>Sędziowie rozpatrują każde zgłoszone zdarzenie. Kary są jasne i takie same dla wszystkich.</p></article>
 <article class="card feat"><span class="ic"><i data-i="gauge"></i></span><h3 class="tw">Równe osiągi</h3><p>Wszystkie bolidy mają te same osiągi. O wyniku decyduje kierowca, nie samochód.</p></article>
-<article class="card feat"><span class="ic"><i data-i="cal"></i></span><h3 class="tw">Pełny sezon</h3><p>Dwadzieścia cztery Grand Prix rozpisane na cały sezon, od Melbourne po finał w Abu Zabi.</p></article>
+<article class="card feat" data-cal><span class="ic"><i data-i="cal"></i></span><h3 class="tw">Pełny sezon</h3><p>Dwadzieścia cztery Grand Prix rozpisane na cały sezon, od Melbourne po finał w Abu Zabi.</p></article>
 <article class="card feat"><span class="ic"><i data-i="chart"></i></span><h3 class="tw">Klasyfikacje na bieżąco</h3><p>Wyniki oraz tabele kierowców i konstruktorów pojawiają się na stronie po każdej rundzie.</p></article>
 <article class="card feat"><span class="ic"><i data-i="chat"></i></span><h3 class="tw">Społeczność</h3><p>Na Discordzie są ogłoszenia, odprawy przed wyścigiem i rozmowy o ustawieniach bolidu.</p></article>
 <article class="card feat"><span class="ic"><i data-i="users"></i></span><h3 class="tw">Dla każdego poziomu</h3><p>Kierownica czy pad, debiutant czy weteran: liczy się czysta i przewidywalna jazda.</p></article>
@@ -1357,7 +1357,7 @@ const LIGA = {
   // Blokady sekcji: false = sekcja ukryta przed odwiedzającymi (zalogowany admin widzi wszystko). Przełączasz je w panelu admina, na górze (Blokady).
   wynikiWidoczne: true, klasyfikacjaWidoczna: true, stawkaWidoczna: true, regulaminWidoczny: true, liveWidoczne: true,
   stronaOtwarta: true,    // blokada całej strony: false = odwiedzający widzą tylko komunikat o przerwie (panel admina i logowanie zostają dostępne)
-  kalendarzWidoczny: false, // blokada kalendarza: false = kalendarz i terminy rund ukryte przed odwiedzającymi (zalogowany admin widzi je zawsze). Odkrywasz w panelu admina (Ustawienia ligi → Kalendarz widoczny).
+  kalendarzWidoczny: false, // blokada kalendarza: false = kalendarz i terminy rund ukryte przed odwiedzającymi (zalogowany admin widzi je zawsze). Rund nie ma w tym pliku: leżą w prywatnym węźle bazy, a Worker oddaje je dopiero po odblokowaniu (przy blokadzie tylko rundy już rozegrane). Odblokowujesz wyłącznie w panelu admina (Blokady → Kalendarz). Zostaw tu false: Worker przy braku flagi w bazie też trzyma kalendarz zamknięty.
   kolor: "#FF5B1F",  // kolor wiodący strony (przyciski, akcenty, paski). Każda liga może mieć własny: w LIGI niżej albo w panelu admina (Ustawienia → Kolor strony).
   logo: "",   // logo ligi. Pusto = domyślna szachownica. Wgrasz je w panelu admina (Ustawienia → Logo ligi) albo wpiszesz nazwę pliku obok strony, np. "logo.png".
   filmy: [],  // filmy na stronie głównej: { url: "https://www.youtube.com/watch?v=...", tytul: "Nazwa filmu" }. Działają linki z YouTube, Vimeo i Twitch. Wygodniej dodasz je w panelu admina (zakładka Filmy) albo w trybie edycji strony.
@@ -1401,32 +1401,7 @@ const LIGA = {
     ["Limity toru", "Ścisłe"],
     ["Asysty", "Dozwolone"]
   ],
-  kalendarz: [
-    { runda: 1, kod: "AUS", gp: "Grand Prix Australii", tor: "Albert Park Circuit", miasto: "Melbourne", dlugosc: 5.278, okrazenia: 58, zakrety: 14, data: null },
-    { runda: 2, kod: "CHN", gp: "Grand Prix Chin", tor: "Shanghai International Circuit", miasto: "Szanghaj", dlugosc: 5.451, okrazenia: 56, zakrety: 16, data: null },
-    { runda: 3, kod: "JPN", gp: "Grand Prix Japonii", tor: "Suzuka International Racing Course", miasto: "Suzuka", dlugosc: 5.807, okrazenia: 53, zakrety: 18, data: null },
-    { runda: 4, kod: "BHR", gp: "Grand Prix Bahrajnu", tor: "Bahrain International Circuit", miasto: "Sakhir", dlugosc: 5.412, okrazenia: 57, zakrety: 15, data: null },
-    { runda: 5, kod: "KSA", gp: "Grand Prix Arabii Saudyjskiej", tor: "Jeddah Corniche Circuit", miasto: "Dżudda", dlugosc: 6.174, okrazenia: 50, zakrety: 27, data: null },
-    { runda: 6, kod: "USA", gp: "Grand Prix Miami", tor: "Miami International Autodrome", miasto: "Miami", dlugosc: 5.412, okrazenia: 57, zakrety: 19, data: null },
-    { runda: 7, kod: "CAN", gp: "Grand Prix Kanady", tor: "Circuit Gilles-Villeneuve", miasto: "Montreal", dlugosc: 4.361, okrazenia: 70, zakrety: 14, data: null },
-    { runda: 8, kod: "MON", gp: "Grand Prix Monako", tor: "Circuit de Monaco", miasto: "Monte Carlo", dlugosc: 3.337, okrazenia: 78, zakrety: 19, data: null },
-    { runda: 9, kod: "CAT", gp: "Grand Prix Barcelony", tor: "Circuit de Barcelona-Catalunya", miasto: "Montmeló", dlugosc: 4.657, okrazenia: 66, zakrety: 14, data: null },
-    { runda: 10, kod: "AUT", gp: "Grand Prix Austrii", tor: "Red Bull Ring", miasto: "Spielberg", dlugosc: 4.318, okrazenia: 71, zakrety: 10, data: null },
-    { runda: 11, kod: "GBR", gp: "Grand Prix Wielkiej Brytanii", tor: "Silverstone Circuit", miasto: "Silverstone", dlugosc: 5.891, okrazenia: 52, zakrety: 18, data: null },
-    { runda: 12, kod: "BEL", gp: "Grand Prix Belgii", tor: "Circuit de Spa-Francorchamps", miasto: "Stavelot", dlugosc: 7.004, okrazenia: 44, zakrety: 19, data: null },
-    { runda: 13, kod: "HUN", gp: "Grand Prix Węgier", tor: "Hungaroring", miasto: "Budapeszt", dlugosc: 4.381, okrazenia: 70, zakrety: 14, data: null },
-    { runda: 14, kod: "NED", gp: "Grand Prix Holandii", tor: "Circuit Zandvoort", miasto: "Zandvoort", dlugosc: 4.259, okrazenia: 72, zakrety: 14, data: null },
-    { runda: 15, kod: "ITA", gp: "Grand Prix Włoch", tor: "Autodromo Nazionale Monza", miasto: "Monza", dlugosc: 5.793, okrazenia: 53, zakrety: 11, data: null },
-    { runda: 16, kod: "ESP", gp: "Grand Prix Hiszpanii", tor: "Madring", miasto: "Madryt", dlugosc: 5.416, okrazenia: 57, zakrety: 22, data: null },
-    { runda: 17, kod: "AZE", gp: "Grand Prix Azerbejdżanu", tor: "Baku City Circuit", miasto: "Baku", dlugosc: 6.003, okrazenia: 51, zakrety: 20, data: null },
-    { runda: 18, kod: "SGP", gp: "Grand Prix Singapuru", tor: "Marina Bay Street Circuit", miasto: "Singapur", dlugosc: 4.94, okrazenia: 62, zakrety: 19, data: null },
-    { runda: 19, kod: "USA", gp: "Grand Prix Stanów Zjednoczonych", tor: "Circuit of the Americas", miasto: "Austin", dlugosc: 5.513, okrazenia: 56, zakrety: 20, data: null },
-    { runda: 20, kod: "MEX", gp: "Grand Prix Meksyku", tor: "Autódromo Hermanos Rodríguez", miasto: "Meksyk", dlugosc: 4.304, okrazenia: 71, zakrety: 17, data: null },
-    { runda: 21, kod: "BRA", gp: "Grand Prix São Paulo", tor: "Autódromo José Carlos Pace", miasto: "São Paulo", dlugosc: 4.309, okrazenia: 71, zakrety: 15, data: null },
-    { runda: 22, kod: "LVG", gp: "Grand Prix Las Vegas", tor: "Las Vegas Strip Circuit", miasto: "Las Vegas", dlugosc: 6.201, okrazenia: 50, zakrety: 17, data: null },
-    { runda: 23, kod: "QAT", gp: "Grand Prix Kataru", tor: "Lusail International Circuit", miasto: "Lusail", dlugosc: 5.419, okrazenia: 57, zakrety: 16, data: null },
-    { runda: 24, kod: "UAE", gp: "Grand Prix Abu Zabi", tor: "Yas Marina Circuit", miasto: "Abu Zabi", dlugosc: 5.281, okrazenia: 58, zakrety: 16, data: null }
-  ],
+  kalendarz: [],  // rund nie ma w pliku: leżą w prywatnym węźle bazy (LIGI → baza.kalendarz) i trafiają do odwiedzających tylko przez Workera, gdy kalendarz jest odblokowany
   zespoly: [
     { id: "mclaren",     nazwa: "McLaren",         kolor: "#FF8000" },
     { id: "mercedes",    nazwa: "Mercedes",        kolor: "#27F4D2" },
@@ -1459,26 +1434,38 @@ const LIGA = {
    - "ov" to pola, którymi liga różni się od bloku DANE LIGI powyżej (nadpisują go).
    Wszystko, co zmieniasz w panelu admina, zapisuje się w węźle właśnie otwartej ligi.
    ===================================================================== */
+/* ogólny kalendarz 24 rund: tylko do podglądu ?demo (nie jest kalendarzem żadnej ligi) */
+const DEMO_KAL = [
+    { runda: 1, kod: "AUS", gp: "Grand Prix Australii", tor: "Albert Park Circuit", miasto: "Melbourne", dlugosc: 5.278, okrazenia: 58, zakrety: 14, data: null },
+    { runda: 2, kod: "CHN", gp: "Grand Prix Chin", tor: "Shanghai International Circuit", miasto: "Szanghaj", dlugosc: 5.451, okrazenia: 56, zakrety: 16, data: null },
+    { runda: 3, kod: "JPN", gp: "Grand Prix Japonii", tor: "Suzuka International Racing Course", miasto: "Suzuka", dlugosc: 5.807, okrazenia: 53, zakrety: 18, data: null },
+    { runda: 4, kod: "BHR", gp: "Grand Prix Bahrajnu", tor: "Bahrain International Circuit", miasto: "Sakhir", dlugosc: 5.412, okrazenia: 57, zakrety: 15, data: null },
+    { runda: 5, kod: "KSA", gp: "Grand Prix Arabii Saudyjskiej", tor: "Jeddah Corniche Circuit", miasto: "Dżudda", dlugosc: 6.174, okrazenia: 50, zakrety: 27, data: null },
+    { runda: 6, kod: "USA", gp: "Grand Prix Miami", tor: "Miami International Autodrome", miasto: "Miami", dlugosc: 5.412, okrazenia: 57, zakrety: 19, data: null },
+    { runda: 7, kod: "CAN", gp: "Grand Prix Kanady", tor: "Circuit Gilles-Villeneuve", miasto: "Montreal", dlugosc: 4.361, okrazenia: 70, zakrety: 14, data: null },
+    { runda: 8, kod: "MON", gp: "Grand Prix Monako", tor: "Circuit de Monaco", miasto: "Monte Carlo", dlugosc: 3.337, okrazenia: 78, zakrety: 19, data: null },
+    { runda: 9, kod: "CAT", gp: "Grand Prix Barcelony", tor: "Circuit de Barcelona-Catalunya", miasto: "Montmeló", dlugosc: 4.657, okrazenia: 66, zakrety: 14, data: null },
+    { runda: 10, kod: "AUT", gp: "Grand Prix Austrii", tor: "Red Bull Ring", miasto: "Spielberg", dlugosc: 4.318, okrazenia: 71, zakrety: 10, data: null },
+    { runda: 11, kod: "GBR", gp: "Grand Prix Wielkiej Brytanii", tor: "Silverstone Circuit", miasto: "Silverstone", dlugosc: 5.891, okrazenia: 52, zakrety: 18, data: null },
+    { runda: 12, kod: "BEL", gp: "Grand Prix Belgii", tor: "Circuit de Spa-Francorchamps", miasto: "Stavelot", dlugosc: 7.004, okrazenia: 44, zakrety: 19, data: null },
+    { runda: 13, kod: "HUN", gp: "Grand Prix Węgier", tor: "Hungaroring", miasto: "Budapeszt", dlugosc: 4.381, okrazenia: 70, zakrety: 14, data: null },
+    { runda: 14, kod: "NED", gp: "Grand Prix Holandii", tor: "Circuit Zandvoort", miasto: "Zandvoort", dlugosc: 4.259, okrazenia: 72, zakrety: 14, data: null },
+    { runda: 15, kod: "ITA", gp: "Grand Prix Włoch", tor: "Autodromo Nazionale Monza", miasto: "Monza", dlugosc: 5.793, okrazenia: 53, zakrety: 11, data: null },
+    { runda: 16, kod: "ESP", gp: "Grand Prix Hiszpanii", tor: "Madring", miasto: "Madryt", dlugosc: 5.416, okrazenia: 57, zakrety: 22, data: null },
+    { runda: 17, kod: "AZE", gp: "Grand Prix Azerbejdżanu", tor: "Baku City Circuit", miasto: "Baku", dlugosc: 6.003, okrazenia: 51, zakrety: 20, data: null },
+    { runda: 18, kod: "SGP", gp: "Grand Prix Singapuru", tor: "Marina Bay Street Circuit", miasto: "Singapur", dlugosc: 4.94, okrazenia: 62, zakrety: 19, data: null },
+    { runda: 19, kod: "USA", gp: "Grand Prix Stanów Zjednoczonych", tor: "Circuit of the Americas", miasto: "Austin", dlugosc: 5.513, okrazenia: 56, zakrety: 20, data: null },
+    { runda: 20, kod: "MEX", gp: "Grand Prix Meksyku", tor: "Autódromo Hermanos Rodríguez", miasto: "Meksyk", dlugosc: 4.304, okrazenia: 71, zakrety: 17, data: null },
+    { runda: 21, kod: "BRA", gp: "Grand Prix São Paulo", tor: "Autódromo José Carlos Pace", miasto: "São Paulo", dlugosc: 4.309, okrazenia: 71, zakrety: 15, data: null },
+    { runda: 22, kod: "LVG", gp: "Grand Prix Las Vegas", tor: "Las Vegas Strip Circuit", miasto: "Las Vegas", dlugosc: 6.201, okrazenia: 50, zakrety: 17, data: null },
+    { runda: 23, kod: "QAT", gp: "Grand Prix Kataru", tor: "Lusail International Circuit", miasto: "Lusail", dlugosc: 5.419, okrazenia: 57, zakrety: 16, data: null },
+    { runda: 24, kod: "UAE", gp: "Grand Prix Abu Zabi", tor: "Yas Marina Circuit", miasto: "Abu Zabi", dlugosc: 5.281, okrazenia: 58, zakrety: 16, data: null }
+];
 const LIGI = {
-  "old-dad": { nazwa: "Old-Dad", ls: "", baza: { strona: "strona", live: "live", zgloszenia: "zgloszenia", zrzuty: "zrzuty" }, ov: { kolor: "#F39602",
-    // kalendarz old-dad: 14 rund z bazy (runda 13 czeka na tor i termin)
-    kalendarz: [
-      { runda: 1, kod: "AUT", gp: "Grand Prix Austrii", tor: "Red Bull Ring", miasto: "Spielberg", dlugosc: 4.318, okrazenia: 71, zakrety: 10, data: "2027-02-03T21:00:00+01:00" },
-      { runda: 2, kod: "GBR", gp: "Grand Prix Wielkiej Brytanii", tor: "Silverstone Circuit", miasto: "Silverstone", dlugosc: 5.891, okrazenia: 52, zakrety: 18, data: "2027-02-10T21:00:00+01:00" },
-      { runda: 3, kod: "CAN", gp: "Grand Prix Kanady", tor: "Circuit Gilles-Villeneuve", miasto: "Montreal", dlugosc: 4.361, okrazenia: 70, zakrety: 14, data: "2027-02-17T21:00:00+01:00" },
-      { runda: 4, kod: "BEL", gp: "Grand Prix Belgii", tor: "Circuit de Spa-Francorchamps", miasto: "Stavelot", dlugosc: 7.004, okrazenia: 44, zakrety: 19, data: "2027-02-24T21:00:00+01:00" },
-      { runda: 5, kod: "BRA", gp: "Grand Prix São Paulo", tor: "Autódromo José Carlos Pace", miasto: "São Paulo", dlugosc: 4.309, okrazenia: 71, zakrety: 15, data: "2027-03-03T21:00:00+01:00" },
-      { runda: 6, kod: "ESP", gp: "Grand Prix Hiszpanii", tor: "Madring", miasto: "Madryt", dlugosc: 5.416, okrazenia: 57, zakrety: 22, data: "2027-03-10T21:00:00+01:00" },
-      { runda: 7, kod: "BHR", gp: "Grand Prix Bahrajnu", tor: "Bahrain International Circuit", miasto: "Bahrajn", dlugosc: 5.412, okrazenia: 57, zakrety: 15, data: "2027-03-17T21:00:00+01:00" },
-      { runda: 8, kod: "SAU", gp: "Grand Prix Grand Arabi Saudyjskiej", tor: "Jeddah Corniche Circuit", miasto: "Arabia Saudyjska", dlugosc: 6.174, okrazenia: 50, zakrety: 27, data: "2027-03-24T21:00:00+01:00" },
-      { runda: 9, kod: "AUS", gp: "Grand Prix Australi", tor: "Albert Park Circuit", miasto: "Australia", dlugosc: 5.278, okrazenia: 58, zakrety: 14, data: "2027-04-07T21:00:00+02:00" },
-      { runda: 10, kod: "CHN", gp: "Grand Prix Chin", tor: "Shanghai International Circuit", miasto: "Chiny", dlugosc: 5.451, okrazenia: 56, zakrety: 16, data: "2027-04-14T21:00:00+02:00" },
-      { runda: 11, kod: "HUN", gp: "Grand Prix Węgier", tor: "Hungaroring", miasto: "Budapeszt", dlugosc: 4.381, okrazenia: 70, zakrety: 14, data: "2027-04-21T21:00:00+02:00" },
-      { runda: 12, kod: "JPN", gp: "Grand Prix Japoni", tor: "Suzuka International Racing Course", miasto: "Japonia", dlugosc: 5.807, okrazenia: 53, zakrety: 18, data: "2027-04-28T21:00:00+02:00" },
-      { runda: 13, kod: "TBA", gp: "Grand Prix do ustalenia", tor: "Tor do ustalenia", miasto: "—", dlugosc: null, okrazenia: null, zakrety: null, data: null },
-      { runda: 14, kod: "ITA", gp: "Grand Prix Włoch", tor: "Autodromo Nazionale Monza", miasto: "Monza", dlugosc: 5.793, okrazenia: 53, zakrety: 11, data: "2027-05-19T21:00:00+02:00" }
-    ] } },
-  "old-pro": { nazwa: "Old-Pro", ls: "-pro", baza: { strona: "strona_pro", live: "live_pro", zgloszenia: "zgloszenia_pro", zrzuty: "zrzuty_pro" },
+  "old-dad": { nazwa: "Old-Dad", ls: "", baza: { strona: "strona", live: "live", zgloszenia: "zgloszenia", zrzuty: "zrzuty", kalendarz: "kalendarz_prywatny" }, ov: { kolor: "#F39602",
+    // kalendarz old-dad: prywatny węzeł „kalendarz_prywatny” w bazie (plik startowy: kalendarz-old-dad.json)
+  } },
+  "old-pro": { nazwa: "Old-Pro", ls: "-pro", baza: { strona: "strona_pro", live: "live_pro", zgloszenia: "zgloszenia_pro", zrzuty: "zrzuty_pro", kalendarz: "kalendarz_prywatny_pro" },
     ov: {
       nazwa: "DAD Racing League Old-Pro",
       kolor: "#FFD700",
@@ -1486,22 +1473,7 @@ const LIGI = {
       // dane RLT dla old-pro: wpisz "dane-pro/sezon.json" i "dane-pro/runda-{n}.json", gdy wgrasz tam pliki
       rlt: { sezon: "", rundy: "", naglowki: {}, godzina: "20:00", odswiezanie: 0 },
       kierowcy: [], rezerwowi: [], wyniki: {}, aktualnosci: [],
-      // kalendarz old-pro: zastępuje domyślne 24 rundy (terminy old-dad minus 2 dni)
-      kalendarz: [
-        { runda: 1, kod: "AUT", gp: "Grand Prix Austrii", tor: "Red Bull Ring", miasto: "Spielberg", dlugosc: 4.318, okrazenia: 71, zakrety: 10, data: "2027-02-01T21:00:00+01:00" },
-        { runda: 2, kod: "GBR", gp: "Grand Prix Wielkiej Brytanii", tor: "Silverstone Circuit", miasto: "Silverstone", dlugosc: 5.891, okrazenia: 52, zakrety: 18, data: "2027-02-08T21:00:00+01:00" },
-        { runda: 3, kod: "CAN", gp: "Grand Prix Kanady", tor: "Circuit Gilles-Villeneuve", miasto: "Montreal", dlugosc: 4.361, okrazenia: 70, zakrety: 14, data: "2027-02-15T21:00:00+01:00" },
-        { runda: 4, kod: "BEL", gp: "Grand Prix Belgii", tor: "Circuit de Spa-Francorchamps", miasto: "Stavelot", dlugosc: 7.004, okrazenia: 44, zakrety: 19, data: "2027-02-22T21:00:00+01:00" },
-        { runda: 5, kod: "BRA", gp: "Grand Prix São Paulo", tor: "Autódromo José Carlos Pace", miasto: "São Paulo", dlugosc: 4.309, okrazenia: 71, zakrety: 15, data: "2027-03-01T21:00:00+01:00" },
-        { runda: 6, kod: "ESP", gp: "Grand Prix Hiszpanii", tor: "Madring", miasto: "Madryt", dlugosc: 5.416, okrazenia: 57, zakrety: 22, data: "2027-03-08T21:00:00+01:00" },
-        { runda: 7, kod: "BHR", gp: "Grand Prix Bahrajnu", tor: "Bahrain International Circuit", miasto: "Bahrajn", dlugosc: 5.412, okrazenia: 57, zakrety: 15, data: "2027-03-15T21:00:00+01:00" },
-        { runda: 8, kod: "SAU", gp: "Grand Prix Grand Arabi Saudyjskiej", tor: "Jeddah Corniche Circuit", miasto: "Arabia Saudyjska", dlugosc: 6.174, okrazenia: 50, zakrety: 27, data: "2027-03-22T21:00:00+01:00" },
-        { runda: 9, kod: "AUS", gp: "Grand Prix Australi", tor: "Albert Park Circuit", miasto: "Australia", dlugosc: 5.278, okrazenia: 58, zakrety: 14, data: "2027-04-05T21:00:00+02:00" },
-        { runda: 10, kod: "CHN", gp: "Grand Prix Chin", tor: "Shanghai International Circuit", miasto: "Chiny", dlugosc: 5.451, okrazenia: 56, zakrety: 16, data: "2027-04-12T21:00:00+02:00" },
-        { runda: 11, kod: "HUN", gp: "Grand Prix Węgier", tor: "Hungaroring", miasto: "Budapeszt", dlugosc: 4.381, okrazenia: 70, zakrety: 14, data: "2027-04-19T21:00:00+02:00" },
-        { runda: 12, kod: "JPN", gp: "Grand Prix Japoni", tor: "Suzuka International Racing Course", miasto: "Japonia", dlugosc: 5.807, okrazenia: 53, zakrety: 18, data: "2027-04-26T21:00:00+02:00" },
-        { runda: 13, kod: "ITA", gp: "Grand Prix Włoch", tor: "Autodromo Nazionale Monza", miasto: "Monza", dlugosc: 5.793, okrazenia: 53, zakrety: 11, data: "2027-05-17T21:00:00+02:00" }
-      ]
+      // kalendarz old-pro: prywatny węzeł „kalendarz_prywatny_pro” w bazie (plik startowy: kalendarz-old-pro.json)
     } }
 };
 const LG = (() => {
@@ -1618,7 +1590,9 @@ const pendSeats=tid=>pendAll().filter(p=>p.zespol===tid).slice(0,Math.max(0,2-D.
 const seatCnt=tid=>D.kierowcy.filter(k=>k.zespol===tid).length+pendSeats(tid).length;
 const resOn=()=>!DEMO&&!!dbBase();
 /* blokada zapisów: jedno źródło prawdy. Flaga zapisyOtwarte z bloku DANE LIGI albo z panelu admina (Ustawienia → Zapisy otwarte). */
-const zapOn=()=>!!D.zapisyOtwarte;
+/* SRV.closed: Worker odpowiedział „closed” (blokada po stronie serwera, np. twardy wyłącznik w Cloudflare), nawet jeśli dane na stronie mówią „otwarte” */
+const SRV={closed:false};
+const zapOn=()=>!!D.zapisyOtwarte&&!SRV.closed;
 /* blokada kalendarza: 'on' = widoczny, 'adm' = ukryty, ale zalogowany admin go widzi, 'off' = ukryty. W trybie ?demo nic nie ukrywamy. */
 const calMode=()=>{ if(DEMO||D.kalendarzWidoczny) return 'on'; let a=false; try{ a=txLogged(); }catch(_){} return a?'adm':'off'; };
 const calOn=()=>calMode()!=='off';
@@ -1808,7 +1782,7 @@ function renderStart(){
     const dt=ST.drivers.slice(0,5).map((x,i)=>`<tr class="${i<3?'top':''}"><td class="pos">${i+1}</td><th scope="row">${drvCell(x.nick)}</th><td class="pts">${x.pts}</td></tr>`).join('');
     const ct=ST.teams.slice(0,5).map((t,i)=>`<tr class="${i<3?'top':''}"><td class="pos">${i+1}</td><th scope="row"><span class="drv">${tm(t.kolor)}<span>${esc(t.nazwa)}</span></span></th><td class="pts">${t.pts}</td></tr>`).join('');
     const tb=(cap,rows,h)=>`<div class="tbl-wrap"><table class="tbl"><caption class="sr">${cap}</caption><thead><tr><th scope="col" style="width:15%">Poz.</th><th scope="col" style="width:65%">${h}</th><th scope="col" class="num" style="width:20%">Pkt</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    $('#standPrev').innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"><div><p class="lbl" style="margin-bottom:12px">Kierowcy · po ${ST.played} z ${ST.R.length} rund</p>${tb('Klasyfikacja kierowców',dt,'Kierowca')}</div><div><p class="lbl" style="margin-bottom:12px">Konstruktorzy</p>${tb('Klasyfikacja konstruktorów',ct,'Zespół')}</div></div>`;
+    $('#standPrev').innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"><div><p class="lbl" style="margin-bottom:12px">Kierowcy · po ${ST.played}${calOn()?' z '+ST.R.length:''} ${calOn()?'rund':pl(ST.played,'rundzie','rundach','rundach')}</p>${tb('Klasyfikacja kierowców',dt,'Kierowca')}</div><div><p class="lbl" style="margin-bottom:12px">Konstruktorzy</p>${tb('Klasyfikacja konstruktorów',ct,'Zespół')}</div></div>`;
   }
   });
   const cnt=id=>seatCnt(id);
@@ -2476,6 +2450,8 @@ function initForm(){
       if(SF.v&&r.status===413) r=await callWorker(dane);
       shotDc=!!r.shot;
       tsReset(); /* token Turnstile działa tylko raz */
+      if(r.error==='closed'){ /* blokada zapisów po stronie Workera: pokazujemy kartę „zapisy zamknięte”, bez podpowiadania wysyłki na Discordzie */
+        SRV.closed=true; btn.disabled=false; btn.innerHTML=btnHTML; refresh(); toast('Zapisy są zamknięte.',4000); return; }
       if(r.error==='duplicate'||r.error==='captcha'||r.status===429){
         btn.disabled=false; btn.innerHTML=btnHTML;
         if(r.error==='duplicate'){ nErr.textContent='Ten nick jest już na liście albo ma oczekujące zgłoszenie.'; $('.field[data-f="nick"]',f).classList.add('bad'); $('#fNick').focus(); }
@@ -3792,7 +3768,7 @@ document.addEventListener('change',async e=>{ const t=e.target; if(!t||t.type!==
   try{ LOGOD.v=await logoRead(f); logoPv(t.id); }catch(x){ t.value=''; logoPv(t.id,x.message||'Nie udało się wczytać pliku.'); } });
 
 /* ---------- panel admina (#/admin): ręczne dodawanie i usuwanie, zapis w Firebase (live-timing nie jest potrzebny) ---------- */
-let OV={}, ovSig=''; const LS_OV='drl-ov'+LG.ls;
+let OV={}, PUBOV={}, ovSig=''; const LS_OV='drl-ov'+LG.ls; /* OV = węzeł publiczny (PUBOV) + kalendarz prywatny (PRIV), składane w ovBuild() */
 /* Firebase oddaje obiekt z małymi liczbowymi kluczami (np. numery rund: kalendarz/1) jako tablicę z pustym miejscem (null) na początku.
    Zamieniamy to z powrotem na zwykły obiekt i wyrzucamy puste wpisy, żeby nic nie czytało pól z null. */
 function normOV(j){
@@ -3844,10 +3820,73 @@ function applyOV(){
   Object.keys(o.wyniki||{}).forEach(r=>{const w=o.wyniki[r]; if(!w||typeof w!=='object') return; D.wyniki[r]={kwalifikacje:w.kwalifikacje||[],wyscig:w.wyscig||[],dnf:w.dnf||[],najszybsze:w.najszybsze||'',reczne:true};});
   maps();
 }
+/* ---------- kalendarz prywatny ----------
+   Rund nie ma w pliku strony ani w publicznym węźle bazy. Odwiedzający dostaje je od Workera (GET <worker>/kalendarz?liga=…): pełne dopiero po odblokowaniu
+   kalendarza, przy blokadzie tylko rundy już rozegrane. Admin po zalogowaniu czyta je prosto z prywatnego węzła bazy i tam je zapisuje.
+   Kalendarz admina nigdy nie trafia do localStorage; w localStorage ląduje wyłącznie to, co oddał Worker (czyli to, co odwiedzający i tak widział). */
+let PRIV=null, privFull=false, privSig='', privDenied=false, calFlag=null, calTry=0, calBusy=false, calRedo=false;
+const LS_CAL='drl-cal'+LG.ls;
+const stab=v=>v&&typeof v==='object'?(Array.isArray(v)?'['+v.map(stab).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stab(v[k])).join(',')+'}'):JSON.stringify(v===undefined?null:v);
+function privNorm(j){ /* {kalendarz:{numer:{…}}, usun:[numery]} z odpowiedzi Workera albo z bazy (Firebase potrafi oddać mapę z kluczami 1..n jako tablicę) */
+  const o=(j&&typeof j==='object'&&!Array.isArray(j))?j:{}, k={}, m=o.kalendarz, u=[];
+  if(m&&typeof m==='object') Object.keys(m).forEach(r=>{ const v=m[r]; if(v&&typeof v==='object'&&!Array.isArray(v)&&Number(r)>0) k[Number(r)]=v; });
+  if(o.usun&&typeof o.usun==='object') Object.values(o.usun).forEach(x=>{ x=Number(x); if(x>0&&!u.includes(x)) u.push(x); });
+  return {kalendarz:k,usun:u.sort((a,b)=>a-b)};
+}
+function ovBuild(){
+  const o=cp(PUBOV||{}); if(o.usun&&typeof o.usun==='object'&&!Array.isArray(o.usun)) delete o.usun.kalendarz; delete o.kalendarz;
+  if(PRIV){
+    if(Object.keys(PRIV.kalendarz).length) o.kalendarz=cp(PRIV.kalendarz);
+    if(PRIV.usun.length){ if(!o.usun||typeof o.usun!=='object'||Array.isArray(o.usun)) o.usun={}; o.usun.kalendarz=PRIV.usun.slice(); }
+  }
+  OV=o;
+}
+function privDrop(){ /* po wylogowaniu zostaje tylko to, co oddał Worker (z pamięci przeglądarki), reszta znika */
+  privFull=false; privSig=''; privDenied=false; PRIV=null; let c=null; try{ c=lsGet(LS_CAL); }catch(_){}
+  if(c&&typeof c==='object') PRIV=privNorm(c);
+  ovBuild();
+}
+function admRedraw(){ try{ if(/^#\/?admin/.test(location.hash)&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')) renderAdmin(); }catch(_){} }
+async function loadCal(force){
+  if(DEMO) return;
+  if(calBusy){ if(force) calRedo=true; return; }
+  calBusy=true; try{ await calFetch(force); }catch(_){}
+  calBusy=false; if(calRedo){ calRedo=false; loadCal(true); }
+}
+async function calFetch(force){
+  let adm=false; try{ adm=txLogged(); }catch(_){}
+  const b=dbBase();
+  if(adm&&b){
+    let t=null; try{ t=await admToken(); }catch(_){}
+    if(t){
+      const r=await fetch(b+'/'+LG.baza.kalendarz+'.json?auth='+encodeURIComponent(t),{cache:'no-store'}).catch(()=>null);
+      if(r&&r.ok){
+        const np=privNorm(await r.json()), sg='A'+stab(np), was=privFull&&!privDenied;
+        privDenied=false;
+        if(force||!was||sg!==privSig){ PRIV=np; privFull=true; privSig=sg; ovBuild(); refresh(); if(!was||force) admRedraw(); }
+        return;
+      }
+      if(r&&(r.status===401||r.status===403)){ const was=privDenied; privDenied=true; privFull=false; if(!was) admRedraw(); }
+    }
+  }
+  if(adm&&privFull) return; /* admin ma już pełny odczyt z bazy; chwilowy brak tokenu nie podmienia go danymi od Workera */
+  const w=String(D.worker||'').trim().replace(/\/+$/,''); if(!/^https:\/\//i.test(w)) return;
+  const r=await fetch(w+'/kalendarz?liga='+encodeURIComponent(LG.id),{cache:'no-store'}); if(!r.ok) return;
+  const j=await r.json(); if(!j||j.ok!==true) return;
+  const np=privNorm(j), sg='W'+stab(np)+(j.otwarte?'1':'0');
+  if(force||sg!==privSig||privFull){
+    privFull=false; PRIV=np; privSig=sg; ovBuild();
+    lsSet(LS_CAL,{otwarte:!!j.otwarte,kalendarz:np.kalendarz,usun:np.usun}); refresh();
+  }
+  /* flaga w bazie już mówi „odblokowany”, a Worker (pamięć podręczna do 15 s) jeszcze oddaje wersję zablokowaną: pytamy jeszcze kilka razy */
+  if(D.kalendarzWidoczny&&!j.otwarte&&calTry<3){ calTry++; setTimeout(()=>loadCal(true),7000); } else calTry=0;
+}
 async function loadOV(){
   if(DEMO) return; const b=dbBase(); if(!b) return;
   try{ const r=await fetch(b+'/'+LG.baza.strona+'.json',{cache:'no-store'}); if(!r.ok) return; const j=await r.json(), sg=JSON.stringify(j||{});
-    if(sg===ovSig) return; ovSig=sg; OV=normOV(j); lsSet(LS_OV,OV); refresh(); }catch(_){}
+    if(sg===ovSig) return; ovSig=sg; PUBOV=normOV(j); ovBuild(); lsSet(LS_OV,PUBOV);
+    const w=!!(PUBOV.ustaw&&PUBOV.ustaw.kalendarzWidoczny), ch=calFlag!==null&&w!==calFlag; calFlag=w;
+    refresh(); if(ch){ calTry=0; loadCal(true); } }catch(_){}
 }
 /* zgłoszenia oczekujące: publiczny odczyt, dopisać może każdy (jednorazowo), usuwa tylko admin */
 const pendHash=s=>{let h=5381;for(const c of String(s))h=((h<<5)+h+c.codePointAt(0))>>>0;return h.toString(36);};
@@ -3946,7 +3985,8 @@ async function admToken(){
   const j=await r.json(); ADM.tok=j.id_token; ADM.ref=j.refresh_token; ADM.exp=Date.now()+Number(j.expires_in)*1000;
   admKeep(); return ADM.tok;
 }
-function admOut(){ADM.email='';ADM.tok=null;ADM.ref=null;ADM.exp=0;[true,false].forEach(r=>{const s=admSt(r);try{if(s){s.removeItem('drl-adm-ref');s.removeItem('drl-adm-who');}}catch(_){}});}
+function admOut(){ADM.email='';ADM.tok=null;ADM.ref=null;ADM.exp=0;[true,false].forEach(r=>{const s=admSt(r);try{if(s){s.removeItem('drl-adm-ref');s.removeItem('drl-adm-who');}}catch(_){}});
+  try{ privDrop(); setTimeout(()=>{ try{ refresh(); }catch(_){} loadCal(true); },0); }catch(_){}}
 /* zapamiętana sesja mogła wygasnąć (np. zmiana hasła): sprawdzamy ją po otwarciu strony; brak internetu nie wylogowuje */
 if(ADM.ref) setTimeout(()=>{ admToken().then(t=>{ if(t) return; ADM.err='Sesja wygasła. Zaloguj się ponownie.'; try{renderAdmin();txUI();}catch(_){} }).catch(()=>{}); },0);
 async function admLogin(login,pw,key,rem){
@@ -3963,21 +4003,38 @@ async function admLogin(login,pw,key,rem){
   ADM.tok=j.idToken; ADM.ref=j.refreshToken; ADM.exp=Date.now()+Number(j.expiresIn)*1000; ADM.email=String(login).trim();
   ADM.rem=!!rem; admKeep();
 }
-async function admSave(next){
-  const t=await admToken(); if(!t) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
-  const r=await fetch(dbBase()+'/'+LG.baza.strona+'.json?auth='+encodeURIComponent(t),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});
-  if(!r.ok){
-    if(r.status!==401&&r.status!==403) throw new Error('Błąd zapisu ('+r.status+').');
-    /* pokazujemy, co naprawdę odpowiedziała baza i jakie konto oraz projekt są w tokenie */
-    let why='', c={}; try{why=String((await r.json()).error||'');}catch(_){}
-    try{c=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));}catch(_){}
-    throw new Error(`Baza odrzuciła zapis${why?' ('+why+')':''}. Konto: ${c.email||'?'}, UID: ${c.user_id||c.sub||'?'}, projekt: ${c.aud||'?'}. Sprawdź reguły w Firebase: ten UID musi być wpisany jako admin, a reguły opublikowane (Publish).`);
-  }
-  OV=normOV(cp(next)); ovSig=JSON.stringify(OV); lsSet(LS_OV,OV);
+async function admPut(node,body,t){
+  const r=await fetch(dbBase()+'/'+node+'.json?auth='+encodeURIComponent(t),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(r.ok) return;
+  if(r.status!==401&&r.status!==403) throw new Error('Błąd zapisu ('+r.status+').');
+  /* pokazujemy, co naprawdę odpowiedziała baza i jakie konto oraz projekt są w tokenie */
+  let why='', c={}; try{why=String((await r.json()).error||'');}catch(_){}
+  try{c=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));}catch(_){}
+  throw new Error(`Baza odrzuciła zapis${why?' ('+why+')':''}. Konto: ${c.email||'?'}, UID: ${c.user_id||c.sub||'?'}, projekt: ${c.aud||'?'}. Sprawdź reguły w Firebase: ten UID musi być wpisany jako admin, a reguły opublikowane (Publish).${node===LG.baza.kalendarz?' Dotyczy węzła „'+node+'”: dodaj dla niego reguły z pliku reguly-blokada.txt.':''}`);
 }
-async function admDo(fn,msg){
+/* next = pełny zestaw zmian (OV). Kalendarz idzie do węzła prywatnego, reszta do publicznego.
+   Stare wpisy kalendarza, które jeszcze leżą w węźle publicznym, zostają tam, dopóki admin ich nie przeniesie (opt.dropLegacy). */
+async function admSave(next,opt){
+  opt=opt||{};
+  const t=await admToken(); if(!t) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
+  const pub=cp(next||{}), np=privNorm({kalendarz:pub.kalendarz,usun:pub.usun&&pub.usun.kalendarz});
+  delete pub.kalendarz; if(pub.usun&&typeof pub.usun==='object') delete pub.usun.kalendarz;
+  if(stab(PRIV||{kalendarz:{},usun:[]})!==stab(np)){
+    if(!privFull) throw new Error('Nie mogę zmienić kalendarza: panel nie wczytał go z prywatnego węzła bazy „'+LG.baza.kalendarz+'”. Dodaj dla niego reguły z pliku reguly-blokada.txt, zaloguj się ponownie i spróbuj jeszcze raz.');
+    await admPut(LG.baza.kalendarz,{kalendarz:np.kalendarz,usun:np.usun},t);
+    PRIV=np; privSig='A'+stab(np); ovBuild();
+  }
+  if(!opt.dropLegacy){
+    const lk=PUBOV&&PUBOV.kalendarz, lu=PUBOV&&PUBOV.usun&&PUBOV.usun.kalendarz;
+    if(lk&&typeof lk==='object'&&Object.keys(lk).length) pub.kalendarz=cp(lk);
+    if(Array.isArray(lu)&&lu.length){ if(!pub.usun||typeof pub.usun!=='object') pub.usun={}; pub.usun.kalendarz=cp(lu); }
+  }
+  await admPut(LG.baza.strona,pub,t);
+  PUBOV=normOV(cp(pub)); ovSig=JSON.stringify(PUBOV); ovBuild(); lsSet(LS_OV,PUBOV);
+}
+async function admDo(fn,msg,opt){
   const n=cp(OV||{}); ['usun','dodaj','kalendarz','wyniki','ustaw','zmien','teksty','napisy'].forEach(k=>{n[k]=n[k]||{};});
-  try{ fn(n); await admSave(n); toast(msg||'Zapisano'); ADM.err=''; }catch(e){ADM.err=e.message||'Błąd';}
+  try{ fn(n); await admSave(n,opt); toast(msg||'Zapisano'); ADM.err=''; }catch(e){ADM.err=e.message||'Błąd';}
   refresh(); renderAdmin();
 }
 const iv=id=>{const e=document.getElementById(id);return e?(e.type==='checkbox'?e.checked:e.value.trim()):'';};
@@ -4036,7 +4093,7 @@ function admTab(){
   if(t==='cal'){
     const e=ADM.edit&&ADM.edit.t==='cal'?ADM.edit.v:{}, d=e.data?new Date(e.data):null;
     const list=D.kalendarz.map(c=>`<div class="adm-row"><span><b>${pad(c.runda)} · ${esc(c.gp)}</b><br><span class="mu sm">${esc(c.tor)} · ${c.data?dMid(new Date(c.data))+' '+tHM(new Date(c.data)):'bez terminu'}</span></span><span class="row"><button type="button" class="btn2 btn-sm" data-a="editCal" data-k="${c.runda}">Edytuj</button><button type="button" class="btn2 btn-sm" data-a="rmCal" data-k="${c.runda}">Usuń</button></span></div>`).join('');
-    return `<div class="card adm-card"><h2 class="tw h3">Grafika kalendarza (PNG)</h2><p class="mu sm">Grafika ligi ${esc(LG.nazwa)} do wrzucenia np. na Discorda. Wybierz, które rundy mają się na niej znaleźć.</p><div class="row" style="margin-top:16px"><button type="button" class="btn btn-sm" data-a="png" data-k="all" style="margin-top:0">${ico('dl')} Cały sezon</button><button type="button" class="btn2 btn-sm" data-a="png" data-k="up">${ico('dl')} Nadchodzące</button><button type="button" class="btn2 btn-sm" data-a="png" data-k="done">${ico('dl')} Zakończone</button></div></div><div class="card adm-card"><h2 class="tw h3">${e.runda?'Edytuj rundę '+e.runda:'Dodaj lub zmień rundę'}</h2><p class="mu sm">Ten sam numer rundy nadpisuje istniejącą. Godzinę podaj w czasie polskim.</p><div class="adm-grid">${fld('a_run','Numer rundy',e.runda??'','number')}${fld('a_kod','Kod (np. AUS)',e.kod||'')}${fld('a_gp','Nazwa GP',e.gp||'')}${fld('a_tor','Tor',e.tor||'')}${fld('a_mia','Miasto',e.miasto||'')}${fld('a_dl','Długość (km)',e.dlugosc??'','number','step="0.001"')}${fld('a_okr','Okrążenia',e.okrazenia??'','number')}${fld('a_zak','Zakręty',e.zakrety??'','number')}${fld('a_dat','Data kwalifikacji',d?ymd(d):'','date')}${fld('a_god','Godzina',d?tHM(d):'20:00','time')}</div><button type="button" class="btn btn-sm" data-a="saveCal">Zapisz rundę</button></div><div class="card adm-card"><h2 class="tw h3">Kalendarz</h2>${list}</div>`;
+    return `${calPrivCard()}<div class="card adm-card"><h2 class="tw h3">Grafika kalendarza (PNG)</h2><p class="mu sm">Grafika ligi ${esc(LG.nazwa)} do wrzucenia np. na Discorda. Wybierz, które rundy mają się na niej znaleźć.</p><div class="row" style="margin-top:16px"><button type="button" class="btn btn-sm" data-a="png" data-k="all" style="margin-top:0">${ico('dl')} Cały sezon</button><button type="button" class="btn2 btn-sm" data-a="png" data-k="up">${ico('dl')} Nadchodzące</button><button type="button" class="btn2 btn-sm" data-a="png" data-k="done">${ico('dl')} Zakończone</button></div></div><div class="card adm-card"><h2 class="tw h3">${e.runda?'Edytuj rundę '+e.runda:'Dodaj lub zmień rundę'}</h2><p class="mu sm">Ten sam numer rundy nadpisuje istniejącą. Godzinę podaj w czasie polskim.</p><div class="adm-grid">${fld('a_run','Numer rundy',e.runda??'','number')}${fld('a_kod','Kod (np. AUS)',e.kod||'')}${fld('a_gp','Nazwa GP',e.gp||'')}${fld('a_tor','Tor',e.tor||'')}${fld('a_mia','Miasto',e.miasto||'')}${fld('a_dl','Długość (km)',e.dlugosc??'','number','step="0.001"')}${fld('a_okr','Okrążenia',e.okrazenia??'','number')}${fld('a_zak','Zakręty',e.zakrety??'','number')}${fld('a_dat','Data kwalifikacji',d?ymd(d):'','date')}${fld('a_god','Godzina',d?tHM(d):'20:00','time')}</div><button type="button" class="btn btn-sm" data-a="saveCal">Zapisz rundę</button></div><div class="card adm-card"><h2 class="tw h3">Kalendarz</h2>${list}</div>`;
   }
   if(t==='reg'){
     const secs=Array.from(document.querySelectorAll('[data-page="regulamin"] article.rule')).map(a=>{const x=regRead(a);return [a.id,x.nr,x.title];});
@@ -4057,6 +4114,29 @@ function admTab(){
   }
   return `<div class="card adm-card"><h2 class="tw h3">Wszystkie ręczne zmiany (JSON)</h2><p class="mu sm">Dla zaawansowanych. Klucz <code>ustaw</code> nadpisuje dowolne pole bloku DANE LIGI (np. <code>ustawienia</code>, <code>zespoly</code>, <code>linki</code>). Pozostałe klucze: <code>dodaj</code>, <code>usun</code>, <code>zmien</code>, <code>kalendarz</code>, <code>wyniki</code>, <code>teksty</code> i <code>napisy</code> (teksty zmienione w trybie edycji).</p>${area('a_json','',JSON.stringify(OV||{},null,2),16)}<div class="row" style="margin-top:20px"><button type="button" class="btn btn-sm" data-a="saveJson" style="margin-top:0">Zapisz JSON</button><button type="button" class="btn2 btn-sm" data-a="clearAll">Usuń wszystkie ręczne zmiany</button></div></div>`;
 }
+function calPrivCard(){
+  const n=Object.keys((PRIV&&PRIV.kalendarz)||{}).length, lg=Object.keys((PUBOV&&PUBOV.kalendarz)||{}).length+((PUBOV&&PUBOV.usun&&PUBOV.usun.kalendarz)||[]).length;
+  const w=/^https:\/\//i.test(String(D.worker||'').trim()), bad=t=>`<div class="errs" role="status" style="margin:14px 0 16px"><span>${t}</span></div>`;
+  return `<div class="card adm-card"><h2 class="tw h3">Kalendarz prywatny</h2>`
+    +(privFull?'':bad(`Panel nie ma dostępu do prywatnego kalendarza (węzeł „${esc(LG.baza.kalendarz)}” w bazie). Dodaj dla niego reguły z pliku reguly-blokada.txt i zaloguj się ponownie. Dopóki to nie działa, nie da się zmienić ani wczytać rund.`))
+    +(w?'':bad('W bloku DANE LIGI nie ma adresu Workera (worker). Bez niego odwiedzający nie dostaną kalendarza, nawet po odblokowaniu.'))
+    +(lg?bad(`W publicznym węźle bazy „${esc(LG.baza.strona)}” leży jeszcze ${lg} ${pl(lg,'wpis','wpisy','wpisów')} kalendarza (widzi je każdy, kto zajrzy do bazy). Przenieś je do prywatnego węzła.`)+`<div class="row" style="margin-bottom:16px"><button type="button" class="btn btn-sm" data-a="calMove" style="margin-top:0" ${privFull?'':'disabled'}>Przenieś do prywatnego</button></div>`:'')
+    +`<p class="mu sm">Rund ligi ${esc(LG.nazwa)} nie ma w pliku strony ani w publicznej bazie: leżą w prywatnym węźle „${esc(LG.baza.kalendarz)}”. Odwiedzający dostają je od Workera tylko wtedy, gdy kalendarz jest odblokowany (Blokady → Kalendarz). Przy blokadzie Worker oddaje wyłącznie rundy, które już się odbyły.${privFull?` W bazie jest teraz ${n} ${pl(n,'runda','rundy','rund')}.`:''}</p>`
+    +`<div class="row" style="margin-top:16px"><button type="button" class="btn btn-sm" data-a="calImport" style="margin-top:0" ${privFull?'':'disabled'}>Wczytaj z pliku JSON</button><button type="button" class="btn2 btn-sm" data-a="calExport">Pobierz kopię (JSON)</button></div><input type="file" id="a_calfile" accept=".json,application/json" hidden></div>`;
+}
+/* plik z rundami: {kalendarz:{"1":{…}}, usun:[…]} albo sama tablica wpisów z polem runda */
+function calParse(j){
+  const k={}, u=[];
+  const put=(r,e)=>{ r=Number(r); if(!(r>0)||!e||typeof e!=='object'||Array.isArray(e)) return; const o={};
+    Object.keys(e).forEach(f=>{ if(f==='runda') return; let v=e[f]; if(v!==null&&!['string','number','boolean'].includes(typeof v)) return;
+      if(f==='data'&&typeof v==='string'&&v&&isNaN(Date.parse(v))) v=''; o[f]=v; });
+    if(Object.keys(o).length) k[r]=o; };
+  if(Array.isArray(j)) j.forEach(e=>put(e&&e.runda,e));
+  else if(j&&typeof j==='object'){ const m=j.kalendarz;
+    if(Array.isArray(m)) m.forEach((e,i)=>put(e&&e.runda!=null?e.runda:i,e)); else if(m&&typeof m==='object') Object.keys(m).forEach(r=>put(r,m[r]));
+    if(j.usun&&typeof j.usun==='object') Object.values(j.usun).forEach(x=>{ x=Number(x); if(x>0&&!u.includes(x)) u.push(x); }); }
+  return Object.keys(k).length?{kalendarz:k,usun:u}:null;
+}
 function renderAdmin(){
   const v=$('#admView'); if(!v) return; txUI();
   if(DEMO){v.innerHTML=empty('shield','Panel jest wyłączony w podglądzie','Usuń ?demo z adresu strony.');return;}
@@ -4071,10 +4151,27 @@ document.addEventListener('keydown',e=>{ if(e.key!=='Enter'||!e.target) return;
   if(e.target.id==='a_login'){e.preventDefault();const p=document.getElementById('a_pw'); if(p) p.focus();}
   else if(e.target.id==='a_pw'){e.preventDefault();admClick('login');} });
 document.addEventListener('change',e=>{ if(e.target&&e.target.id==='a_rsel'){ADM.round=e.target.value;renderAdmin();} });
+document.addEventListener('change',async e=>{
+  if(!e.target||e.target.id!=='a_calfile') return; const f=e.target.files&&e.target.files[0]; if(!f) return;
+  let j; try{ j=JSON.parse(await f.text()); }catch(_){ toast('To nie jest poprawny plik JSON'); return; }
+  const c=calParse(j); if(!c){ toast('W pliku nie znalazłem żadnej rundy'); return; }
+  if(!privFull){ toast('Panel nie ma dostępu do prywatnego kalendarza'); return; }
+  const cur=Object.keys((PRIV&&PRIV.kalendarz)||{}).length, nw=Object.keys(c.kalendarz).length;
+  if(cur&&!confirm(`W bazie jest ${cur} ${pl(cur,'runda','rundy','rund')}. Zastąpić je ${nw} ${pl(nw,'rundą','rundami','rundami')} z pliku?`)) return;
+  admDo(n=>{ n.kalendarz=c.kalendarz; n.usun.kalendarz=c.usun; },'Wczytano '+nw+' '+pl(nw,'rundę','rundy','rund')+' z pliku');
+});
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(b&&b.closest('#admView')) admClick(b.dataset.a,b.dataset.k); });
 async function admClick(a,k){
   if(a==='tab'){ADM.tab=k;ADM.edit=null;LOGOD.v=undefined;applyAccent();renderAdmin();if(k==='zgl') Promise.all([loadPend(true),loadShots()]).then(renderAdmin);return;}
   if(a==='png'){ calPng(k); return; }
+  if(a==='calImport'){ const f=document.getElementById('a_calfile'); if(f){ f.value=''; f.click(); } return; }
+  if(a==='calExport'){ const p=PRIV||{kalendarz:{},usun:[]}, u=URL.createObjectURL(new Blob([JSON.stringify({kalendarz:p.kalendarz,usun:p.usun},null,2)],{type:'application/json'})), el=document.createElement('a');
+    el.href=u; el.download='kalendarz-'+LG.id+'.json'; document.body.appendChild(el); el.click(); el.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); return; }
+  if(a==='calMove'){ const lg=(PUBOV&&PUBOV.kalendarz)||{}, lu=((PUBOV&&PUBOV.usun&&PUBOV.usun.kalendarz)||[]).map(Number).filter(x=>x>0);
+    if(!privFull){ toast('Panel nie ma dostępu do prywatnego kalendarza'); return; }
+    if(!confirm('Przenieść wpisy kalendarza z publicznego węzła bazy do prywatnego? Z węzła publicznego znikną.')) return;
+    return admDo(n=>{ Object.keys(lg).forEach(r=>{ if(lg[r]&&typeof lg[r]==='object') n.kalendarz[r]={...(n.kalendarz[r]||{}),...lg[r]}; });
+      lu.forEach(r=>{ delete n.kalendarz[r]; addTo(n.usun,'kalendarz',r); }); },'Przeniesiono kalendarz do prywatnego węzła',{dropLegacy:true}); }
   if(a==='regpng'){ regPng(k); return; }
   if(a==='logout'){LIGI&&Object.values(LIGI).forEach(l=>{try{localStorage.removeItem('drl-adm-hook'+l.ls);}catch(_){}});admOut();ADM.err='';renderAdmin();return;}
   if(a==='drvRender'){ drvOpen(k); return; }
@@ -4095,7 +4192,7 @@ async function admClick(a,k){
         :'To nie jest klucz Web API. Klucz zaczyna się od „AIza” i ma 39 znaków (Ustawienia projektu → Ogólne).');
       await admLogin(ADM.lgn,document.getElementById('a_pw').value,typed||akey(),ADM.rem);
       if(typed){try{localStorage.setItem('drl-adm-key',typed);}catch(_){}}
-      ADM.err=''; ADM.kt=''; }
+      ADM.err=''; ADM.kt=''; loadCal(true); }
     catch(x){ADM.err=x.message;} renderAdmin(); return; }
   if(a==='editDrv'){const x=[...D.kierowcy,...(D.rezerwowi||[])].find(d=>d.nick===k);ADM.edit={t:'drv',v:x||{}};renderAdmin();return;}
   if(a==='editCal'){ADM.edit={t:'cal',v:D.kalendarz.find(c=>String(c.runda)===String(k))||{}};renderAdmin();return;}
@@ -4163,8 +4260,8 @@ async function admClick(a,k){
     const us=lines('a_ust').map(l=>{const i=l.indexOf(':'); return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:[l,''];}); if(us.length) n.ustaw.ustawienia=us;},'Zapisano ustawienia');
   if(a==='saveJson'){ let j; try{j=JSON.parse(document.getElementById('a_json').value||'{}'); if(!j||typeof j!=='object'||Array.isArray(j)) throw 0;}catch(_){toast('To nie jest poprawny JSON');return;}
     try{await admSave(j);toast('Zapisano');ADM.err='';}catch(x){ADM.err=x.message;} refresh(); renderAdmin(); return; }
-  if(a==='clearAll'){ if(!confirm('Usunąć WSZYSTKIE ręczne zmiany i wrócić do danych z pliku i z RLT?')) return;
-    try{await admSave({});toast('Wyczyszczono');ADM.err='';}catch(x){ADM.err=x.message;} refresh(); renderAdmin(); return; }
+  if(a==='clearAll'){ if(!confirm('Usunąć WSZYSTKIE ręczne zmiany i wrócić do danych z pliku i z RLT? Kalendarz (prywatny) zostaje.')) return;
+    try{await admSave({kalendarz:cp(OV.kalendarz||{}),usun:{kalendarz:cp((OV.usun&&OV.usun.kalendarz)||[])}});toast('Wyczyszczono');ADM.err='';}catch(x){ADM.err=x.message;} refresh(); renderAdmin(); return; }
 }
 
 /* ---------- tryb edycji tekstów na stronie (tylko zalogowany admin) ----------
@@ -4998,11 +5095,12 @@ route.n=0;
 
 /* ---------- start ---------- */
 function bind(){
-  const n=ST.R.length, words={24:'Dwadzieścia cztery',11:'Jedenaście',12:'Dwanaście',10:'Dziesięć',8:'Osiem'};
+  const n=calOn()?ST.R.length:0, words={24:'Dwadzieścia cztery',11:'Jedenaście',12:'Dwanaście',10:'Dziesięć',8:'Osiem'}; /* ukryty kalendarz: bez liczby rund (n=0) */
+  const nt=D.zespoly.length, tw=(words[nt]||nt);
   const B={pill:D.zapisyOtwarte?`Sezon ${esc(D.sezon)} · zapisy otwarte`:`Sezon ${esc(D.sezon)}`,sezon:D.sezon,ngp:n,nteams:D.zespoly.length,free:ST.free,
-    calEyebrow:`Sezon ${esc(D.sezon)} · ${n} ${pl(n,'runda','rundy','rund')}`,teamsEyebrow:`${D.zespoly.length} ${pl(D.zespoly.length,'zespół','zespoły','zespołów')}`,seatsLine:`${ST.seats} ${pl(ST.seats,'miejsce','miejsca','miejsc')} w stawce, ${ST.free} ${pl(ST.free,'wolne','wolne','wolnych')}. Każdy zespół ma dwa fotele.`,
-    resEyebrow:`Sezon ${esc(D.sezon)} · ${ST.played} z ${n} rund`,standEyebrow:`Sezon ${esc(D.sezon)} · po ${ST.played} z ${n} rund`,rulesEyebrow:`Sezon ${esc(D.sezon)}`,joinEyebrow:D.zapisyOtwarte?`Sezon ${esc(D.sezon)} · zapisy otwarte`:`Sezon ${esc(D.sezon)} · zapisy zamknięte`,
-    heroCount:`${words[n]||n} Grand Prix, ${(words[D.zespoly.length]||D.zespoly.length).toLowerCase()} zespołów, jedna stawka.`,
+    calEyebrow:n?`Sezon ${esc(D.sezon)} · ${n} ${pl(n,'runda','rundy','rund')}`:`Sezon ${esc(D.sezon)}`,teamsEyebrow:`${D.zespoly.length} ${pl(D.zespoly.length,'zespół','zespoły','zespołów')}`,seatsLine:`${ST.seats} ${pl(ST.seats,'miejsce','miejsca','miejsc')} w stawce, ${ST.free} ${pl(ST.free,'wolne','wolne','wolnych')}. Każdy zespół ma dwa fotele.`,
+    resEyebrow:n?`Sezon ${esc(D.sezon)} · ${ST.played} z ${n} rund`:`Sezon ${esc(D.sezon)}`,standEyebrow:n?`Sezon ${esc(D.sezon)} · po ${ST.played} z ${n} rund`:`Sezon ${esc(D.sezon)}${ST.played?' · po '+ST.played+' '+pl(ST.played,'rundzie','rundach','rundach'):''}`,rulesEyebrow:`Sezon ${esc(D.sezon)}`,joinEyebrow:D.zapisyOtwarte?`Sezon ${esc(D.sezon)} · zapisy otwarte`:`Sezon ${esc(D.sezon)} · zapisy zamknięte`,
+    heroCount:n?`${words[n]||n} Grand Prix, ${String(tw).toLowerCase()} zespołów, jedna stawka.`:`${tw} ${pl(nt,'zespół','zespoły','zespołów')}, jedna stawka.`,
     lobbyRule:`Lobby otwiera się ${D.lobbyMin} minut przed startem kwalifikacji.`,briefRule:`Na ${D.odprawaMin} minut przed startem odbywa się krótka odprawa na kanale głosowym.`,year:new Date().getFullYear()};
   ['pill','calEyebrow','resEyebrow','standEyebrow','rulesEyebrow','joinEyebrow'].forEach(k=>{if(typeof B[k]==='string')B[k]=LG.nazwa+' · '+B[k];});
   $$('[data-bind]').forEach(e=>{const v=B[e.dataset.bind];if(v!==undefined)e.textContent=v;});
@@ -5066,7 +5164,9 @@ window.addEventListener('hashchange',routeAnim);
 $$('i[data-i]').forEach(e=>{e.outerHTML=ico(e.dataset.i);});
 lgInit();
 txInit();
-{const c=DEMO?null:lsGet(LS_OV); if(c&&typeof c==='object'){OV=normOV(c); ovSig=JSON.stringify(c);}}
+{const c=DEMO?null:lsGet(LS_OV); if(c&&typeof c==='object'){PUBOV=normOV(c); ovSig=JSON.stringify(c); calFlag=!!(PUBOV.ustaw&&PUBOV.ustaw.kalendarzWidoczny);}
+ const k=DEMO?null:lsGet(LS_CAL); if(k&&typeof k==='object') PRIV=privNorm(k);
+ ovBuild();}
 initRLT();
 try{ lkInit(); }catch(e){ console.error(e); }
 computeSafe(); safe('kolor',applyAccent); safe('logo',applyLogo); safe('filmy',renderVids); safe('napisy',bind); safe('strona główna',renderStart); safe('regulamin',renderRules); safe('zapisy',renderJoin); safe('formularz',initForm); safe('zrzut',shotInit); safe('pliki',initDrop); route(); safe('RLT',renderRLT);
@@ -5074,7 +5174,7 @@ safe('teksty',txCheck); safe('teksty',txApply); safe('napisy',bind); safe('edyto
 setInterval(tick,1000);
 loadRLT();
 safe('live',initLive);
-loadOV(); loadPend(); setInterval(()=>{if(!document.hidden){loadOV();loadPend();}},60000);
+loadOV(); loadCal(); loadPend(); setInterval(()=>{if(!document.hidden){loadOV();loadCal();loadPend();}},60000);
 if(RLT.odswiezanie>0&&!DEMO) setInterval(()=>{if(!document.hidden) loadRLT();},RLT.odswiezanie*60000);
 
 /* ---------- tryb podglądu (?demo) ---------- */
@@ -5086,6 +5186,7 @@ function demo(L){
   L.rezerwowi=[{nr:99,nick:'Rezerwa_Rafal',kraj:'PL'},{nr:98,nick:'Pit_Stop_Pawel',kraj:'PL'}];
   const now=new Date(),add=(4-now.getDay()+7)%7||7;
   const base=new Date(now.getFullYear(),now.getMonth(),now.getDate()+add,20,0,0);
+  L.kalendarz=DEMO_KAL.map(r=>({...r}));
   L.kalendarz.forEach((r,i)=>{const d=new Date(base);d.setDate(base.getDate()+(i-4)*7);r.data=d.toISOString();});
   let seed=11;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
   const ord=k=>nicks.map((n,i)=>({n,s:i*.8+rnd()*k})).sort((a,b)=>a.s-b.s).map(x=>x.n);
