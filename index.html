@@ -2078,7 +2078,7 @@ function drvOpen(nick){
   el.className='drv-modal'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Render kierowcy '+nick);
   el.innerHTML=`<div class="drv-box card"><canvas width="1200" height="675" role="img" aria-label="Render kierowcy ${esc(nick)}"></canvas>
     ${adm?`<div class="adm-grid"><div class="field"><label for="dr_bolid">Bolid</label><select id="dr_bolid">${bolidOpts(k.bolid)}</select></div><div class="field"><label for="dr_kraj">Flaga</label><select id="dr_kraj">${krajOpts(k.kraj)}</select></div></div>`:''}
-    <div class="row">${adm?`${f.pend?'':'<button type="button" class="btn btn-sm" data-dr="save">Zapisz</button>'}<button type="button" class="btn2 btn-sm" data-dr="png">${ico('dl')} Pobierz PNG</button><button type="button" class="btn2 btn-sm" data-dr="send">Wyślij na Discorda</button>`:''}<button type="button" class="btn2 btn-sm" data-dr="close">Zamknij</button></div></div>`;
+    <div class="row">${adm?`${f.pend?'':'<button type="button" class="btn btn-sm" data-dr="save">Zapisz</button>'}<button type="button" class="btn2 btn-sm" data-dr="png">${ico('dl')} Pobierz PNG</button><button type="button" class="btn2 btn-sm" data-dr="send"${f.pend?' disabled title="Dostępne po przypisaniu kierowcy"':''}>Wyślij na Discorda</button>`:''}<button type="button" class="btn2 btn-sm" data-dr="close">Zamknij</button></div></div>`;
   let seq=0;
   const draw=async()=>{ const n=++seq, c=await drvCanvas(k,f.pend); if(n!==seq) return; el.querySelector('canvas').getContext('2d').drawImage(c,0,0); };
   el.addEventListener('change',e=>{
@@ -2161,8 +2161,9 @@ async function dcSend(list){
   if(dcBusy){ toast('Wysyłka już trwa'); return; }
   const url=hookGet();
   if(!url){ toast('Najpierw wklej webhook Discorda: Panel admina → Kierowcy',5000); return; }
-  list=list.filter(Boolean);
-  if(!list.length){ toast('Nie ma kogo wysłać'); return; }
+  const oczek=list.filter(x=>x&&x.pend).length;
+  list=list.filter(x=>x&&!x.pend); /* zgłoszenia oczekujące nie idą na Discorda: dopiero po „Przypisz” */
+  if(!list.length){ toast(oczek?'Zgłoszenie trafi na Discorda dopiero po kliknięciu „Przypisz”.':'Nie ma kogo wysłać',oczek?6000:undefined); return; }
   const n=list.length;
   if(!confirm(n===1?`Wysłać ${list[0].k.nick} na Discorda (${LG.nazwa})?`:`Wysłać ${n} ${pl(n,'kierowcę','kierowców','kierowców')} na Discorda (${LG.nazwa})? Każdy pójdzie jako osobna wiadomość.`)) return;
   dcBusy=true;
@@ -2180,12 +2181,37 @@ async function dcSend(list){
   else toast(n===1?err:`Wysłano ${ok} z ${n}. ${err} Nie wysłano: ${zle.join(', ')}`,12000);
 }
 
+/* Wysyłka po zatwierdzeniu: zgłoszenie nie jest widoczne na Discordzie, dopóki admin nie kliknie „Przypisz”.
+   Karta idzie z przeglądarki admina (webhook z zakładki Kierowcy), w tej samej ramce co „Wyślij ponownie”; zrzut ekranu
+   zgłaszającego, jeśli był, jako następna wiadomość (tak jak wcześniej wysyłał go Worker). */
+function dcDataBlob(u){
+  const m=/^data:([^;,]+);base64,([A-Za-z0-9+\/]+={0,2})$/.exec(String(u||'')); if(!m) return null;
+  const b=atob(m[2]), a=new Uint8Array(b.length); for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i);
+  return new Blob([a],{type:m[1]});
+}
+async function dcApproved(nick,shot){
+  const url=hookGet(); if(!url) return; /* o braku webhooka admin został uprzedzony przed przypisaniem */
+  const f=drvFind(nick);
+  if(!f||f.pend){ toast('Kierowca jest przypisany, ale karta nie poszła na Discorda. Wyślij ją w zakładce Kierowcy („Wyślij ponownie”).',10000); return; }
+  if(dcBusy){ toast('Inna wysyłka na Discorda jeszcze trwa. Kartę '+nick+' wyślesz w zakładce Kierowcy („Wyślij ponownie”).',10000); return; }
+  dcBusy=true;
+  try{
+    toast('Wysyłanie na Discorda: '+nick+'…',120000);
+    await dcPost(url,f.k,false);
+    const sb=dcDataBlob(shot); let shotBad=false;
+    if(sb){ try{ await dcWait(1200); await dcUpload(url,sb,'zrzut.jpg',{content:'-# Zrzut ekranu: '+dcMd(nick)},30); }catch(_){ shotBad=true; } }
+    toast(shotBad?'Wysłano kartę '+nick+', ale zrzutu ekranu nie udało się wysłać.':'Wysłano na Discorda: '+nick,5000);
+  }catch(e){ console.error(e); toast((e.message||'Błąd wysyłki.')+' Kierowca jest przypisany, kartę wyślesz w zakładce Kierowcy („Wyślij ponownie”).',12000); }
+  finally{ dcBusy=false; }
+}
+
 /* ---------- render całej stawki: wszyscy kierowcy w jednym PNG ---------- */
 function drvColor(k){
   const team=TEAM[k.zespol]||null, carId=hasCar(k.bolid)?k.bolid:(team&&hasCar(team.id)?team.id:'');
   const AC=getComputedStyle(document.documentElement).getPropertyValue('--ac').trim();
   return safeColor((TEAM[carId]||team||{}).kolor,safeColor(AC,'#FF5B1F'));
 }
+const GRP_PEND='OCZEKUJĄ NA ZATWIERDZENIE';
 function allGroups(o){
   const poz=new Map(D.zespoly.map((z,i)=>[z.id,i]));
   const sort=(a,b)=>(poz.get(a.k.zespol)??999)-(poz.get(b.k.zespol)??999)||(Number(a.k.nr)||999)-(Number(b.k.nr)||999)||String(a.k.nick).localeCompare(String(b.k.nick),'pl');
@@ -2193,7 +2219,7 @@ function allGroups(o){
   if(o.zgl){ const z=[{t:'',list:get(pendAll())}].filter(x=>x.list.length); z.zgl=true; return z; }
   const g=[{t:'',list:get(D.kierowcy)}];
   if(o.rez) g.push({t:'KIEROWCY REZERWOWI',list:get(D.rezerwowi||[])});
-  if(o.pend) g.push({t:'OCZEKUJĄ NA ZATWIERDZENIE',list:get(pendAll())});
+  if(o.pend) g.push({t:GRP_PEND,list:get(pendAll())});
   return g.filter(x=>x.list.length);
 }
 async function allCanvas(groups,withLogo=true,onStep=null,cancelled=null){
@@ -2290,6 +2316,7 @@ async function allDownload(c,groups){
 }
 async function allSend(c,groups){
   if(!txLogged()) return;
+  if(groups.zgl||groups.some(x=>x.t===GRP_PEND)){ toast('Oczekujące zgłoszenia trafią na Discorda dopiero po kliknięciu „Przypisz”.',6000); return; }
   if(dcBusy){ toast('Wysyłka już trwa'); return; }
   const url=hookGet();
   if(!url){ toast('Najpierw wklej webhook Discorda: Panel admina → Kierowcy',5000); return; }
@@ -2317,7 +2344,8 @@ function allOpen(zgl=false){
     <div class="row"><button type="button" class="btn btn-sm" data-dr="png" disabled>${ico('dl')} Pobierz PNG</button><button type="button" class="btn2 btn-sm" data-dr="send" disabled>Wyślij na Discorda</button><button type="button" class="btn2 btn-sm" data-dr="close">Zamknij</button></div></div>`;
   const cv=el.querySelector('canvas'), st=el.querySelector('[role="status"]'), acts=$$('[data-dr="png"],[data-dr="send"]',el);
   let seq=0, cur=null, groups=[], busy=false;
-  const lock=v=>{ acts.forEach(b=>{b.disabled=v||!cur;}); $$('[data-da]',el).forEach(x=>{x.disabled=busy;}); };
+  const noSend=()=>!!groups.zgl||groups.some(x=>x.t===GRP_PEND); /* oczekujące zgłoszenia nie idą na Discorda przed „Przypisz” */
+  const lock=v=>{ acts.forEach(b=>{b.disabled=v||!cur||(b.dataset.dr==='send'&&noSend());}); $$('[data-da]',el).forEach(x=>{x.disabled=busy;}); };
   const draw=async()=>{
     const n=++seq; cur=null; lock(true);
     groups=allGroups(o);
@@ -2327,7 +2355,7 @@ function allOpen(zgl=false){
       const c=await allCanvas(groups,true,(i,N)=>{ if(n===seq) st.textContent=`Generuję… ${i}/${N}`; },()=>n!==seq);
       if(n!==seq||!c) return;
       cv.width=c.width; cv.height=c.height; cv.getContext('2d').drawImage(c,0,0); cv.hidden=false;
-      cur=c; st.textContent=''; lock(false);
+      cur=c; st.textContent=noSend()?'Oczekujące zgłoszenia możesz pobrać jako PNG. Na Discorda trafią dopiero po kliknięciu „Przypisz”.':''; lock(false);
     }catch(e){ console.error(e); if(n===seq) st.textContent='Nie udało się wygenerować grafiki.'; }
   };
   el.addEventListener('change',e=>{ const k=e.target.dataset&&e.target.dataset.da; if(!k) return; o[k]=e.target.checked; draw(); });
@@ -2439,7 +2467,7 @@ function initForm(){
     if(SF.job) await SF.job;
     let sent=false, reserved=false, auto=false, shotDc=false;
     if(useW){
-      /* zgłoszenie idzie do Workera: on sprawdza Turnstile, zapisuje rezerwację i wysyła na webhook */
+      /* zgłoszenie idzie do Workera: on sprawdza Turnstile i zapisuje rezerwację. Na Discorda nic nie leci, dopóki admin nie kliknie „Przypisz” (karta idzie wtedy z panelu) */
       auto=true;
       const dane={nick:g('nick'),discord:g('discord'),platforma:g('platforma'),sterowanie:g('sterowanie'),doswiadczenie:g('doswiadczenie'),uwagi:g('uwagi'),zespol:g('zespol'),kraj:g('kraj'),zespolNazwa:team,kolor:safeColor((TEAM[g('zespol')]||{}).kolor,safeColor(D.kolor,'#FF5B1F')),nr:nr?Number(nr):'',liga:D.nazwa,ligaId:LG.id,stronaUrl:location.origin+location.pathname,sezon:D.sezon,zgoda:true,token:tk};
       const rend=await drvJpeg({nick:g('nick'),nr:nr?Number(nr):'',zespol:TEAM[g('zespol')]?g('zespol'):'',zRaw:g('zespol'),kraj:g('kraj')});
@@ -2459,7 +2487,7 @@ function initForm(){
         else toast('Za dużo prób. Spróbuj ponownie za kilka minut.');
         return;
       }
-      sent=!!r.ok&&!!r.sent; reserved=!!r.ok&&!!r.reserved;
+      reserved=!!r.ok&&!!r.reserved; sent=!!r.ok&&(!!r.sent||(!!r.held&&reserved)); /* held: Worker zapisał zgłoszenie i wstrzymał je do zatwierdzenia, to także sukces */
       if(reserved) pendAdd({nick:g('nick'),zespol:g('zespol'),nr,kraj:g('kraj')});
     }else{
       const jobs=[];
@@ -4082,13 +4110,13 @@ function admTab(){
     const all=[...D.kierowcy,...(D.rezerwowi||[])], e=ADM.edit&&ADM.edit.t==='drv'?ADM.edit.v:{};
     const list=all.map(k=>`<div class="adm-row"><span class="drv-id">${krajFlag(k.kraj)}<span style="min-width:0"><b>${esc(k.nick)}</b> <span class="mu sm">#${esc(k.nr??'—')} · ${esc(TEAM[k.zespol]?TEAM[k.zespol].nazwa:'Rezerwowy')}${k.kraj?' · '+esc(krajNazwa(k.kraj)):''}</span></span></span><span class="row"><button type="button" class="btn2 btn-sm" data-a="drvRender" data-k="${esc(k.nick)}">Render</button><button type="button" class="btn2 btn-sm" data-a="dcOne" data-k="${esc(k.nick)}">Wyślij ponownie</button><button type="button" class="btn2 btn-sm" data-a="editDrv" data-k="${esc(k.nick)}">Edytuj</button><button type="button" class="btn2 btn-sm" data-a="rmDrv" data-k="${esc(k.nick)}">Usuń</button></span></div>`).join('')||'<p class="mu sm">Brak kierowców.</p>';
     const opts=`<option value="">Rezerwowy (bez zespołu)</option>`+D.zespoly.map(z=>`<option value="${esc(z.id)}" ${e.zespol===z.id?'selected':''}>${esc(z.nazwa)}</option>`).join('');
-    return `<div class="card adm-card"><h2 class="tw h3">${e.nick?'Edytuj kierowcę':'Dodaj kierowcę'}</h2><div class="adm-grid">${fld('a_nick','Nick',e.nick||'')}${fld('a_nr','Numer startowy',e.nr??'','number')}<div class="field"><label for="a_zesp">Zespół</label><select id="a_zesp">${opts}</select></div><div class="field"><label for="a_kraj">Flaga</label><select id="a_kraj">${krajOpts(e.kraj)}</select></div><div class="field"><label for="a_bolid">Bolid na renderze</label><select id="a_bolid">${bolidOpts(e.bolid)}</select></div></div><button type="button" class="btn btn-sm" data-a="addDrv">Zapisz</button></div><div class="card adm-card"><h2 class="tw h3">Kierowcy (${all.length})</h2>${all.length||pendAll().length?`<div class="row" style="margin:8px 0"><button type="button" class="btn btn-sm" data-a="drvAll" style="margin-top:0">Render wszystkich w 1 pliku</button></div>`:''}${list}</div><div class="card adm-card"><h2 class="tw h3">Ponowna wysyłka na Discorda</h2><p class="mu sm" style="margin-bottom:16px">Każdy kierowca idzie na kanał jako osobna wiadomość z renderem (bolid, flaga, numer, zespół). Adres webhooka skopiujesz w Discordzie: ustawienia kanału → Integracje → Webhooki. Zapisuje się tylko w tej przeglądarce, osobno dla każdej ligi, i znika po wylogowaniu.</p><div class="field"><label for="a_hook">Webhook Discorda (${esc(LG.nazwa)})${hookGet()?' · zapisany':''}</label><input id="a_hook" type="password" autocomplete="new-password" placeholder="${hookGet()?'Wklej nowy, żeby podmienić':'https://discord.com/api/webhooks/…'}"></div><div class="row" style="margin-top:8px"><button type="button" class="btn btn-sm" data-a="dcSave">Zapisz webhook</button>${hookGet()?'<button type="button" class="btn2 btn-sm" data-a="dcClear">Usuń webhook</button>':''}${all.length?`<button type="button" class="btn2 btn-sm" data-a="dcAll">Wyślij wszystkich (${all.length})</button>`:''}</div></div>`;
+    return `<div class="card adm-card"><h2 class="tw h3">${e.nick?'Edytuj kierowcę':'Dodaj kierowcę'}</h2><div class="adm-grid">${fld('a_nick','Nick',e.nick||'')}${fld('a_nr','Numer startowy',e.nr??'','number')}<div class="field"><label for="a_zesp">Zespół</label><select id="a_zesp">${opts}</select></div><div class="field"><label for="a_kraj">Flaga</label><select id="a_kraj">${krajOpts(e.kraj)}</select></div><div class="field"><label for="a_bolid">Bolid na renderze</label><select id="a_bolid">${bolidOpts(e.bolid)}</select></div></div><button type="button" class="btn btn-sm" data-a="addDrv">Zapisz</button></div><div class="card adm-card"><h2 class="tw h3">Kierowcy (${all.length})</h2>${all.length||pendAll().length?`<div class="row" style="margin:8px 0"><button type="button" class="btn btn-sm" data-a="drvAll" style="margin-top:0">Render wszystkich w 1 pliku</button></div>`:''}${list}</div><div class="card adm-card"><h2 class="tw h3">Webhook Discorda i ponowna wysyłka</h2><p class="mu sm" style="margin-bottom:16px">Ten webhook służy też do automatycznej wysyłki karty po kliknięciu „Przypisz” w zakładce Zgłoszenia: na Discorda nic nie idzie przed zatwierdzeniem. Każdy kierowca idzie na kanał jako osobna wiadomość z renderem (bolid, flaga, numer, zespół). Adres webhooka skopiujesz w Discordzie: ustawienia kanału → Integracje → Webhooki. Zapisuje się tylko w tej przeglądarce, osobno dla każdej ligi, i znika po wylogowaniu.</p><div class="field"><label for="a_hook">Webhook Discorda (${esc(LG.nazwa)})${hookGet()?' · zapisany':''}</label><input id="a_hook" type="password" autocomplete="new-password" placeholder="${hookGet()?'Wklej nowy, żeby podmienić':'https://discord.com/api/webhooks/…'}"></div><div class="row" style="margin-top:8px"><button type="button" class="btn btn-sm" data-a="dcSave">Zapisz webhook</button>${hookGet()?'<button type="button" class="btn2 btn-sm" data-a="dcClear">Usuń webhook</button>':''}${all.length?`<button type="button" class="btn2 btn-sm" data-a="dcAll">Wyślij wszystkich (${all.length})</button>`:''}</div></div>`;
   }
   if(t==='zgl'){
     const Lz=pendAll(), tn=p=>TEAM[p.zespol]?TEAM[p.zespol].nazwa:(p.zespol==='rezerwa'?'Lista rezerwowych':'Bez preferencji');
     const opts=p=>`<option value="">Rezerwowy (bez zespołu)</option>`+D.zespoly.map(z=>{const n=D.kierowcy.filter(k=>k.zespol===z.id).length;return `<option value="${esc(z.id)}" ${(pickOf(p).zespol??p.zespol)===z.id?'selected':''}>${esc(z.nazwa)} (${n}/2)</option>`;}).join('');
-    const list=Lz.map(p=>`<div class="adm-row">${shotThumb(p.id)}<span style="flex:1 1 200px;min-width:0"><b>${esc(p.nick)}</b><br><span class="mu sm">Wybrał: ${esc(tn(p))}${p.czas?' · '+esc(dMid(new Date(p.czas))+' '+tHM(new Date(p.czas))):''}</span></span><span class="row" style="flex:1 1 440px;justify-content:flex-end;align-items:center"><div class="field" style="flex:1 1 200px;max-width:260px;margin:0"><select id="zt_${esc(p.id)}" aria-label="Zespół dla ${esc(p.nick)}">${opts(p)}</select></div><div class="field" style="flex:0 0 92px;margin:0"><input id="zn_${esc(p.id)}" type="number" min="2" max="99" placeholder="Nr" value="${esc(pickOf(p).nr??(p.nr||''))}" aria-label="Numer startowy dla ${esc(p.nick)}"></div><div class="field" style="flex:1 1 150px;max-width:200px;margin:0"><select id="zk_${esc(p.id)}" aria-label="Flaga dla ${esc(p.nick)}">${krajOpts(pickOf(p).kraj??p.kraj??'')}</select></div><button type="button" class="btn btn-sm" data-a="pendOk" data-k="${esc(p.id)}" style="margin-top:0">Przypisz</button><button type="button" class="btn2 btn-sm" data-a="drvRender" data-k="${esc(p.nick)}">Render</button><button type="button" class="btn2 btn-sm" data-a="dcOne" data-k="${esc(p.nick)}">Wyślij ponownie</button><button type="button" class="btn2 btn-sm" data-a="pendNo" data-k="${esc(p.id)}">Odrzuć</button></span></div>`).join('')||'<p class="mu sm">Brak oczekujących zgłoszeń.</p>';
-    return `<div class="card adm-card"><h2 class="tw h3">Zgłoszenia (${Lz.length})</h2><p class="mu sm">Kto wypełni formularz zapisów, od razu zajmuje miejsce w wybranym zespole jako „oczekuje”. Wybierz zespół i numer (domyślnie to, co wpisał zgłaszający) i kliknij Przypisz, żeby dodać kierowcę do składu. Odrzuć zwalnia miejsce. Dane kontaktowe są w wiadomości z webhooka na Discordzie.</p>${Lz.length?'<div class="row" style="margin:8px 0"><button type="button" class="btn btn-sm" data-a="zglAll" style="margin-top:0">Render wszystkich w 1 pliku</button></div>':''}${list}<div class="row" style="margin-top:16px"><button type="button" class="btn2 btn-sm" data-a="pendRef">Odśwież listę</button>${Lz.length?`<button type="button" class="btn2 btn-sm" data-a="dcAllPend">Wyślij ponownie wszystkie (${Lz.length})</button>`:''}</div></div>`;
+    const list=Lz.map(p=>`<div class="adm-row">${shotThumb(p.id)}<span style="flex:1 1 200px;min-width:0"><b>${esc(p.nick)}</b><br><span class="mu sm">Wybrał: ${esc(tn(p))}${p.czas?' · '+esc(dMid(new Date(p.czas))+' '+tHM(new Date(p.czas))):''}</span></span><span class="row" style="flex:1 1 440px;justify-content:flex-end;align-items:center"><div class="field" style="flex:1 1 200px;max-width:260px;margin:0"><select id="zt_${esc(p.id)}" aria-label="Zespół dla ${esc(p.nick)}">${opts(p)}</select></div><div class="field" style="flex:0 0 92px;margin:0"><input id="zn_${esc(p.id)}" type="number" min="2" max="99" placeholder="Nr" value="${esc(pickOf(p).nr??(p.nr||''))}" aria-label="Numer startowy dla ${esc(p.nick)}"></div><div class="field" style="flex:1 1 150px;max-width:200px;margin:0"><select id="zk_${esc(p.id)}" aria-label="Flaga dla ${esc(p.nick)}">${krajOpts(pickOf(p).kraj??p.kraj??'')}</select></div><button type="button" class="btn btn-sm" data-a="pendOk" data-k="${esc(p.id)}" style="margin-top:0">Przypisz</button><button type="button" class="btn2 btn-sm" data-a="drvRender" data-k="${esc(p.nick)}">Render</button><button type="button" class="btn2 btn-sm" data-a="pendNo" data-k="${esc(p.id)}">Odrzuć</button></span></div>`).join('')||'<p class="mu sm">Brak oczekujących zgłoszeń.</p>';
+    return `<div class="card adm-card"><h2 class="tw h3">Zgłoszenia (${Lz.length})</h2><p class="mu sm">Kto wypełni formularz zapisów, od razu zajmuje miejsce w wybranym zespole jako „oczekuje”. Wybierz zespół i numer (domyślnie to, co wpisał zgłaszający) i kliknij Przypisz, żeby dodać kierowcę do składu. Odrzuć zwalnia miejsce. Zgłoszenie nie pojawia się na Discordzie, dopóki go nie przypiszesz: po kliknięciu Przypisz karta kierowcy idzie tam sama (potrzebny webhook zapisany w tej przeglądarce, zakładka Kierowcy). Odrzucone zgłoszenie nie trafia na Discorda wcale.</p>${Lz.length?'<div class="row" style="margin:8px 0"><button type="button" class="btn btn-sm" data-a="zglAll" style="margin-top:0">Render wszystkich w 1 pliku</button></div>':''}${list}<div class="row" style="margin-top:16px"><button type="button" class="btn2 btn-sm" data-a="pendRef">Odśwież listę</button></div></div>`;
   }
   if(t==='cal'){
     const e=ADM.edit&&ADM.edit.t==='cal'?ADM.edit.v:{}, d=e.data?new Date(e.data):null;
@@ -4179,7 +4207,6 @@ async function admClick(a,k){
   if(a==='zglAll'){ allOpen(true); return; }
   if(a==='dcOne'){ dcSend([drvFind(k)]); return; }
   if(a==='dcAll'){ dcSend([...D.kierowcy,...(D.rezerwowi||[])].map(d=>drvFind(d.nick))); return; }
-  if(a==='dcAllPend'){ dcSend(pendAll().map(p=>drvFind(p.nick))); return; }
   if(a==='dcSave'){ const u=hookParse(iv('a_hook')); if(!u){toast('To nie wygląda na adres webhooka Discorda',4500);return;}
     if(!hookSet(u)){toast('Przeglądarka nie pozwala zapisać webhooka (tryb prywatny?)',5000);return;}
     toast('Zapisano webhook'); renderAdmin(); return; }
@@ -4233,9 +4260,10 @@ async function admClick(a,k){
     let nr=''; if(nrv!==''){ nr=Number(nrv); if(!Number.isInteger(nr)||nr<2||nr>99){toast('Numer startowy musi być od 2 do 99');return;}
       const o=[...D.kierowcy,...(D.rezerwowi||[])].find(d=>Number(d.nr)===nr&&d.nick!==p.nick); if(o){toast('Numer '+nr+' ma już '+o.nick);return;} }
     if(z&&D.kierowcy.filter(d=>d.zespol===z.id&&d.nick!==p.nick).length>=2&&!confirm('Zespół '+z.nazwa+' ma już dwóch kierowców. Dodać mimo to?')) return;
+    if(!hookGet()&&!confirm('W tej przeglądarce nie ma webhooka Discorda, więc karta '+p.nick+' NIE pójdzie na Discorda po przypisaniu (wyślesz ją później w zakładce Kierowcy, po wklejeniu webhooka). Przypisać mimo to?')) return;
     await admDo(n=>{ n.usun.kierowcy=(n.usun.kierowcy||[]).filter(x=>x!==p.nick); const o={nick:p.nick,zespol:z?z.id:'',kraj:iv('zk_'+k)}; if(nr!=='') o.nr=nr;
       n.dodaj.kierowcy=[...(n.dodaj.kierowcy||[]).filter(x=>x.nick!==p.nick),o]; },'Przypisano: '+p.nick+(z?' → '+z.nazwa:' → rezerwowi'));
-    if(!ADM.err){ pickDel(p.id); try{ await shotDel(p.id); await pendDel(p.id); }catch(x){ ADM.err=x.message; } refresh(); renderAdmin(); }
+    if(!ADM.err){ const shot=SHOT[p.id]; pickDel(p.id); try{ await shotDel(p.id); await pendDel(p.id); }catch(x){ ADM.err=x.message; } refresh(); renderAdmin(); await dcApproved(p.nick,shot); }
     return; }
   if(a==='addDrv'){ const nick=iv('a_nick'); if(!nick){toast('Wpisz nick');return;}
     return admDo(n=>{n.usun.kierowcy=(n.usun.kierowcy||[]).filter(x=>x!==nick); const o={nick,zespol:iv('a_zesp'),kraj:iv('a_kraj').toUpperCase()}; if(iv('a_bolid')) o.bolid=iv('a_bolid'); const nr=iv('a_nr'); if(nr!=='') o.nr=Number(nr);
