@@ -1603,10 +1603,12 @@ const calGate=()=>document.documentElement.setAttribute('data-kalendarz',calMode
 const LK=[['zapisy','zapisyOtwarte','Zapisy','otwarte','zamknięte'],['kalendarz','kalendarzWidoczny','Kalendarz','widoczny','ukryty'],
   ['wyniki','wynikiWidoczne','Wyniki','widoczne','ukryte'],['klasyfikacja','klasyfikacjaWidoczna','Klasyfikacja','widoczna','ukryta'],
   ['stawka','stawkaWidoczna','Stawka','widoczna','ukryta'],['regulamin','regulaminWidoczny','Regulamin','widoczny','ukryty'],
-  ['live','liveWidoczne','Na żywo','widoczne','ukryte'],['strona','stronaOtwarta','Cała strona','otwarta','zablokowana']];
+  ['live','liveWidoczne','Na żywo','widoczne','ukryte'],['zrzuty','zrzutyOdblokowane','Zrzuty ekranu','odblokowane','zablokowane'],['strona','stronaOtwarta','Cała strona','otwarta','zablokowana']];
 const LKP=['wyniki','klasyfikacja','stawka','regulamin','live'];
-/* zapisy i kalendarz: brak flagi = zablokowane; pozostałe: brak flagi = odblokowane (stara baza nigdy nie zamknie strony przez przypadek) */
-const lkVal=r=>(r[0]==='zapisy'||r[0]==='kalendarz')?!!D[r[1]]:D[r[1]]!==false;
+/* zapisy, kalendarz i zrzuty ekranu: brak flagi = zablokowane; pozostałe: brak flagi = odblokowane (stara baza nigdy nie zamknie strony przez przypadek).
+   Zrzuty ekranu: flaga leży tylko w bazie (ustaw/zrzutyOdblokowane), a skrypt ochrony treści w Workerze (GET /ochrona.js): zablokowane = Worker oddaje
+   skrypt (znak wodny, zasłona po PrintScreen, blokada kopiowania i druku), odblokowane = pustą odpowiedź, czyli ochrona wyłączona u wszystkich. */
+const lkVal=r=>(r[0]==='zapisy'||r[0]==='kalendarz'||r[0]==='zrzuty')?!!D[r[1]]:D[r[1]]!==false;
 const lkMode=k=>{ const r=LK.find(x=>x[0]===k); if(DEMO||lkVal(r)) return 'on'; let a=false; try{ a=txLogged(); }catch(_){} return a?'adm':'off'; };
 const lkOn=k=>lkMode(k)!=='off';
 function lkGate(){
@@ -1647,7 +1649,7 @@ async function lockSet(ch,msg){
 }
 function lkCard(){
   const rows=LK.map(r=>{ const v=lkVal(r); return `<div class="lk-row"><span><b>${esc(r[2])}</b> <span class="chip ${v?'ok':'on'}">${v?r[3]:r[4]}</span></span><button type="button" class="btn2 btn-sm" data-lk-set="${r[0]}" data-to="${v?0:1}">${v?'Zablokuj':'Odblokuj'}</button></div>`; }).join('');
-  return `<div class="card adm-card"><div class="row-sb" style="gap:12px;flex-wrap:wrap;margin-bottom:8px"><h2 class="tw h3">Blokady</h2><span class="row" style="gap:12px"><button type="button" class="btn btn-sm" data-lk-all="1">Odblokuj wszystko</button><button type="button" class="btn2 btn-sm" data-lk-all="0">Zablokuj wszystko</button></span></div><p class="mu sm" style="margin-bottom:8px">Blokada ukrywa sekcję przed odwiedzającymi. Ty, zalogowany jako admin, widzisz wszystko. Zmiana działa od razu, także u osób, które mają stronę już otwartą (odświeżenie do minuty).</p>${rows}</div>`;
+  return `<div class="card adm-card"><div class="row-sb" style="gap:12px;flex-wrap:wrap;margin-bottom:8px"><h2 class="tw h3">Blokady</h2><span class="row" style="gap:12px"><button type="button" class="btn btn-sm" data-lk-all="1">Odblokuj wszystko</button><button type="button" class="btn2 btn-sm" data-lk-all="0">Zablokuj wszystko</button></span></div><p class="mu sm" style="margin-bottom:8px">Blokada ukrywa sekcję przed odwiedzającymi. Ty, zalogowany jako admin, widzisz wszystko. Zmiana działa od razu, także u osób, które mają stronę już otwartą (odświeżenie do minuty).</p><p class="mu sm" style="margin-bottom:8px">Zrzuty ekranu: zablokowane = ochrona treści włączona (znak wodny, zasłona po PrintScreen i Win+Shift+S, blokada kopiowania i drukowania). Odblokowane = ochrona wyłączona u wszystkich odwiedzających. Odblokuj przed zrobieniem zrzutu i zablokuj z powrotem po nim. Zmiana dociera do otwartych kart w ciągu minuty. „Odblokuj wszystko” tego nie rusza.</p>${rows}</div>`;
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('[data-lk-set],[data-lk-all]'); if(!b) return;
@@ -1655,14 +1657,38 @@ document.addEventListener('click',e=>{
   const ch={}; let msg;
   if(b.dataset.lkAll!==undefined){
     const to=b.dataset.lkAll==='1';
-    if(!confirm(to?'Odblokować wszystko? Zapisy zostaną otwarte, a kalendarz i wszystkie sekcje będą widoczne dla odwiedzających.':'Zablokować wszystko? Odwiedzający zobaczą tylko komunikat o przerwie. Ty, jako admin, nadal widzisz stronę.')) return;
-    LK.forEach(r=>{ ch[r[1]]=to; }); msg=to?'Wszystko odblokowane':'Wszystko zablokowane';
+    if(!confirm(to?'Odblokować wszystko? Zapisy zostaną otwarte, a kalendarz i wszystkie sekcje będą widoczne dla odwiedzających. Zrzuty ekranu zostają zablokowane: odblokowujesz je osobno.':'Zablokować wszystko? Odwiedzający zobaczą tylko komunikat o przerwie. Ty, jako admin, nadal widzisz stronę.')) return;
+    LK.forEach(r=>{ if(r[0]==='zrzuty'&&to) return; ch[r[1]]=to; }); msg=to?'Wszystko odblokowane':'Wszystko zablokowane';
   }else{
     const r=LK.find(x=>x[0]===b.dataset.lkSet); if(!r) return; const to=b.dataset.to==='1';
     ch[r[1]]=to; msg=r[2]+': '+(to?r[3]:r[4]);
   }
   b.disabled=true; lockSet(ch,msg).finally(()=>{ b.disabled=false; });
 });
+/* ---------- ochrona treści: skrypt leży w Workerze, nie w tym pliku ----------
+   GET <worker>/ochrona.js?liga=… oddaje kod ochrony (znak wodny, zasłona po PrintScreen, blokada kopiowania i druku), dopóki zrzuty są zablokowane,
+   a pustą odpowiedź, gdy admin je odblokował (panel → Blokady → Zrzuty ekranu). Sprawdzamy przy wejściu i co minutę.
+   Błąd sieci albo serwera niczego nie zmienia: działająca ochrona zostaje, a gdy Worker jest nieosiągalny, strona działa bez niej. */
+const OCH={el:null,code:'',busy:false};
+function ochronaStop(){
+  try{ if(window.__drlOchrona&&window.__drlOchrona.stop) window.__drlOchrona.stop(); }catch(_){}
+  if(OCH.el){ OCH.el.remove(); OCH.el=null; } OCH.code='';
+}
+async function ochronaSync(){
+  const w=String(D.worker||'').trim().replace(/\/+$/,'');
+  if(DEMO||OCH.busy||!/^https:\/\//i.test(w)) return;
+  OCH.busy=true; const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),8000);
+  try{
+    const r=await fetch(w+'/ochrona.js?liga='+encodeURIComponent(LG.id),{cache:'no-store',signal:ac.signal});
+    if(!r.ok||!/javascript/i.test(r.headers.get('content-type')||'')) return;   /* tylko prawdziwy skrypt z Workera, nie np. strona logowania Wi-Fi */
+    const code=await r.text();
+    if(!code.trim()){ ochronaStop(); return; }                      /* pusto = admin odblokował zrzuty */
+    if(OCH.el&&OCH.code===code&&window.__drlOchrona) return;       /* ten sam skrypt już działa */
+    ochronaStop();
+    const s=document.createElement('script'); s.textContent=code; document.head.appendChild(s); OCH.el=s; OCH.code=code;
+  }catch(_){}
+  finally{ clearTimeout(tm); OCH.busy=false; }
+}
 maps();
 let ST;
 function compute(){
@@ -5202,7 +5228,8 @@ safe('teksty',txCheck); safe('teksty',txApply); safe('napisy',bind); safe('edyto
 setInterval(tick,1000);
 loadRLT();
 safe('live',initLive);
-loadOV(); loadCal(); loadPend(); setInterval(()=>{if(!document.hidden){loadOV();loadCal();loadPend();}},60000);
+loadOV(); loadCal(); loadPend(); ochronaSync(); setInterval(()=>{if(!document.hidden){loadOV();loadCal();loadPend();ochronaSync();}},60000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) ochronaSync(); });
 if(RLT.odswiezanie>0&&!DEMO) setInterval(()=>{if(!document.hidden) loadRLT();},RLT.odswiezanie*60000);
 
 /* ---------- tryb podglądu (?demo) ---------- */
@@ -5346,89 +5373,6 @@ if(calm.addEventListener) calm.addEventListener('change',function(){ if(calm.mat
 
 document.addEventListener('drl:route',enter);
 enter();
-})();
-</script>
-<!-- ===================== OCHRONA TREŚCI (kopiowanie i zrzuty ekranu) =====================
-     To tylko utrudnienie: żadna strona nie potrafi naprawdę zablokować zrzutu ekranu ani podglądu kodu.
-     Zalogowany admin nie jest blokowany. Żeby wyłączyć całość, usuń ten blok aż do końca skryptu. -->
-<style>
-html.drl-guard body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html.drl-guard body :is(input,textarea,[contenteditable]:not([contenteditable="false"]),[contenteditable]:not([contenteditable="false"]) *){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
-html.drl-guard img{-webkit-user-drag:none}
-.drl-wm{position:fixed;inset:0;z-index:2147483000;pointer-events:none;background-repeat:repeat;opacity:.05}
-.drl-cover{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;padding:24px;text-align:center;background:#0A0A0C;color:#fff;font:700 18px/1.6 system-ui,sans-serif;cursor:pointer}
-html.drl-hide .drl-cover{display:grid}
-@media print{
-  html.drl-guard body>*{display:none!important}
-  html.drl-guard body::after{content:"Drukowanie tej strony jest wyłączone.";display:block;position:static;padding:40px;color:#000;font:16px system-ui,sans-serif}
-  html.drl-guard,html.drl-guard body{background:#fff!important}
-}
-</style>
-<script>
-(function(){
-"use strict";
-var OPCJE={
-  znakWodny:true,                 // delikatny napis na całej stronie, widoczny na zrzutach
-  tekstZnaku:'DAD Racing League',
-  zaslonaPoUtracieOkna:true,      // zasłona po przejściu do innego okna lub aplikacji
-  bezZaslonyNaLive:true,          // „Na żywo” zostaje widoczne na drugim monitorze podczas jazdy
-  bezZnakuNaLive:true             // na „Na żywo” nie ma znaku wodnego, żeby nie zasłaniał mapy i tabeli
-};
-var root=document.documentElement;
-var POLA='input,textarea,select,[contenteditable]:not([contenteditable="false"])';
-
-function chroni(){ return !document.querySelector('.adm-lnk.in'); }          // strona sama oznacza tak zalogowanego admina
-function wPolu(t){ if(t&&t.nodeType!==1) t=t.parentNode; return !!(t&&t.closest&&t.closest(POLA)); }
-
-var wm=document.createElement('div'); wm.className='drl-wm'; wm.setAttribute('aria-hidden','true');
-var svg='<svg xmlns="http://www.w3.org/2000/svg" width="340" height="220"><text x="170" y="115" text-anchor="middle" transform="rotate(-28 170 110)" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="#fff">'+OPCJE.tekstZnaku.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</text></svg>';
-wm.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
-var cover=document.createElement('div'); cover.className='drl-cover'; cover.textContent='Treść ukryta. Kliknij lub dotknij, aby wrócić.';
-document.body.appendChild(wm); document.body.appendChild(cover);
-
-function zaslon(){ if(chroni()) root.classList.add('drl-hide'); }
-function odslon(){ root.classList.remove('drl-hide'); }
-function sync(){ var g=chroni(); root.classList.toggle('drl-guard',g); wm.hidden=!g||!OPCJE.znakWodny||(OPCJE.bezZnakuNaLive&&/^#\/?live\b/.test(location.hash)); if(!g) odslon(); }
-sync(); setInterval(sync,1000); window.addEventListener('hashchange',sync);
-
-/* kopiowanie, menu pod prawym przyciskiem, przeciąganie: pola formularzy zostają normalne */
-['copy','cut','contextmenu','dragstart'].forEach(function(typ){
-  document.addEventListener(typ,function(e){ if(chroni()&&!wPolu(e.target)) e.preventDefault(); },true);
-});
-
-/* skróty klawiszowe */
-document.addEventListener('keydown',function(e){
-  if(!chroni()) return;
-  var k=(e.key||'').toLowerCase();
-  if(k==='escape'){ odslon(); return; }
-  if(k==='printscreen'||(e.metaKey&&e.shiftKey)){ zaslon(); return; }      // Win+Shift+S, Cmd+Shift+3/4/5
-  if(e.metaKey&&e.altKey&&/^Key[IJCU]$/.test(e.code)){ e.preventDefault(); return; }
-  if(k==='f12'){ e.preventDefault(); return; }
-  /* AltGr to dla przeglądarki Ctrl+Alt: bez tego warunku nie dałoby się wpisać ś, ć, ź, ą */
-  if(!(e.ctrlKey||e.metaKey)||e.altKey) return;
-  if(k==='s'||k==='p'||k==='u'||(e.shiftKey&&(k==='i'||k==='j'||k==='c'))) e.preventDefault();
-  else if((k==='a'||k==='c'||k==='x')&&!wPolu(e.target)) e.preventDefault();
-},true);
-
-/* PrintScreen: przeglądarka widzi go dopiero po fakcie, więc próbujemy nadpisać schowek */
-document.addEventListener('keyup',function(e){
-  if(e.key!=='PrintScreen'||!chroni()) return;
-  zaslon();
-  try{ navigator.clipboard.writeText(' ').catch(function(){}); }catch(_){}
-},true);
-
-/* utrata okna (np. narzędzie Wycinanie) */
-window.addEventListener('blur',function(){
-  if(!OPCJE.zaslonaPoUtracieOkna) return;
-  setTimeout(function(){
-    var a=document.activeElement;
-    if(a&&a.tagName==='IFRAME') return;                                   // kliknięcie w film lub weryfikację
-    if(OPCJE.bezZaslonyNaLive&&/^#\/?live\b/.test(location.hash)) return;
-    if(!document.hasFocus()) zaslon();
-  },0);
-});
-window.addEventListener('focus',odslon);
-cover.addEventListener('click',odslon);
 })();
 </script>
 </body>
