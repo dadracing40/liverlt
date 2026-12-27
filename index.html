@@ -5179,13 +5179,45 @@ document.addEventListener('click',ev=>{
   if(box.hidden) $$('.vid-fw iframe',box).forEach(f=>{f.src='about:blank'; $('#arcView').dataset.sig='';});
   if(box.hidden&&!$('#arcView').dataset.sig) renderArc();
 });
+/* klasyfikacje sezonu: oficjalne z eksportu RLT (D.archiwumTab), a bez niego liczone z rund */
+const arcTabs=()=>Array.isArray(D.archiwumTab)?D.archiwumTab:[];
+function arcCalc(E){
+  const M={}, T={};
+  const add=(O,k,p,i)=>{ const x=O[k]||(O[k]={n:k,pts:0,wins:0,pod:0}); x.pts+=p; if(i===0)x.wins++; if(i>=0&&i<3)x.pod++; return x; };
+  E.forEach(e=>{ const team=Object.fromEntries((e.kier||[]).map(k=>[k[0],k[1]]));
+    let pos=0; (e.wyscig||[]).map(arcLine).forEach(x=>{ const i=x.dnf?-1:pos++;
+      const p=x.pkt!=null?Number(String(x.pkt).replace(',','.'))||0:(i>=0?PKT[i]||0:0);
+      const k=DRV[x.n], t=team[x.n]||(k&&TEAM[k.zespol]?TEAM[k.zespol].nazwa:'');
+      add(M,x.n,p,i).team=t||M[x.n].team||''; if(t) add(T,t,p,i); }); });
+  const rank=O=>Object.values(O).sort((a,b)=>b.pts-a.pts||b.wins-a.wins||b.pod-a.pod);
+  return {d:rank(M).map(x=>[x.n,x.team,x.pts,x.wins,x.pod]),c:rank(T).map(x=>[x.n,x.pts,x.wins,x.pod])};
+}
+function arcTable(head,rows){
+  if(!rows.length) return '<p class="mu">Brak danych.</p>';
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col" style="width:10%">Poz.</th>${head.map((h,i)=>`<th scope="col"${i?'':' style="width:34%"'}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<3?'top':''}"><td class="pos">${i+1}</td>${r.map((c,j)=>j?`<td class="mu">${esc(c??'')}</td>`:`<th scope="row">${esc(c)}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function arcSeason(se,E,V){
+  const off=arcTabs().find(t=>String(t.sezon)===se), C=off||arcCalc(E);
+  const note=off?'':'<p class="mu sm" style="margin-bottom:12px">Policzone z wyników wyścigów w archiwum.</p>';
+  const q=E.filter(e=>e.kwal&&e.kwal.length).map(e=>`<h3 class="tw" style="margin:24px 0 10px">${esc(e.gp)}</h3>`+arcTable(['Kierowca','Czas'],e.kwal.map((l,i)=>{const x=arcLine(l);return [x.n,(e.qc&&e.qc[i])||x.czas||'—'];}))).join('')||'<p class="mu">Brak danych.</p>';
+  const P=[['Wyścigi',E.map(e=>arcCard(e,V)).join('')],['Kwalifikacje',q],
+    ['Klasyfikacja kierowców',note+arcTable(['Kierowca','Zespół','Punkty','Wygrane','Podia'],C.d||[])],
+    ['Klasyfikacja konstruktorów',note+arcTable(['Zespół','Punkty','Wygrane','Podia'],C.c||[])]];
+  return `<section data-ars style="margin-bottom:48px"><h2 class="tw h3" style="margin:32px 0 16px">Sezon ${esc(se)}</h2><div class="tabs" role="tablist" aria-label="Sezon ${esc(se)}" style="flex-wrap:wrap;margin-bottom:16px">${P.map((x,i)=>`<button type="button" role="tab" aria-selected="${!i}" data-art="${i}">${x[0]}</button>`).join('')}</div>${P.map((x,i)=>`<div data-arp="${i}"${i?' hidden':''}>${x[1]}</div>`).join('')}</section>`;
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest&&ev.target.closest('[data-art]'); if(!b) return;
+  const S=b.closest('[data-ars]');
+  $$('[data-art]',S).forEach(x=>x.setAttribute('aria-selected',String(x===b)));
+  $$('[data-arp]',S).forEach(x=>x.hidden=x.dataset.arp!==b.dataset.art);
+});
 function renderArc(){
   const el=$('#arcView'); if(!el) return;
   const L=arcRaw().slice().sort((a,b)=>String(b.sezon).localeCompare(String(a.sezon),'pl',{numeric:true})||String(b.data||'').localeCompare(String(a.data||'')));
-  const sig=JSON.stringify(L); if(el.dataset.sig===sig) return; el.dataset.sig=sig; /* nie przerywamy oglądanej transmisji */
+  const sig=JSON.stringify([L,arcTabs()]); if(el.dataset.sig===sig) return; el.dataset.sig=sig; /* nie przerywamy oglądanej transmisji */
   if(!L.length){ el.innerHTML=empty('flag','Archiwum jest jeszcze puste','Tu pojawią się wyniki i transmisje z poprzednich wyścigów.'); return; }
   const V=arcVids(), S=[...new Set(L.map(e=>String(e.sezon)))];
-  el.innerHTML=S.map(se=>`<h2 class="tw h3" style="margin:32px 0 16px">Sezon ${esc(se)}</h2>`+L.filter(e=>String(e.sezon)===se).map(e=>arcCard(e,V)).join('')).join('');
+  el.innerHTML=S.map(se=>arcSeason(se,L.filter(e=>String(e.sezon)===se),V)).join('');
 }
 function arcAdmin(){
   const e=ADM.edit&&ADM.edit.t==='arc'?ADM.edit.v:null, x=e||{};
@@ -5215,12 +5247,15 @@ function arcFromRLT(j,sezon){
   try{
     D=base(); Object.assign(D,{kalendarz:[],wyniki:{},kierowcy:[],rezerwowi:[]}); maps();
     if(typ==='runda') applyEvent(j); else applySeason(j);
-    return Object.keys(D.wyniki).map(Number).sort((a,b)=>a-b).map(r=>{
+    const out=Object.keys(D.wyniki).map(Number).sort((a,b)=>a-b).map(r=>{
       const w=D.wyniki[r], c=D.kalendarz.find(x=>Number(x.runda)===r)||{}, T=w.czasy||{}, P=w.punkty||{};
       const line=(n,dnf)=>{const t=T[n]||{}, czas=dnf?(w.status&&w.status[n])||'DNF':(t.czas||t.strata||''); return [n,czas,P[n]?P[n]+' pkt':''].filter(Boolean).join(' · ');};
       const kier=[...D.kierowcy,...D.rezerwowi].map(k=>[k.nick,(TEAM[k.zespol]||{}).nazwa||'',k.nr??'']);
       return {sezon,runda:r,kod:c.kod||'',fl:w.najszybsze||'',flt:w.najszybszeCzas||'',qc:(w.kwalifikacje||[]).map(n=>(w.qczasy&&w.qczasy[n])||''),kier,gp:c.gp||('Runda '+r),data:String(c.data||'').slice(0,10),wyscig:[...(w.wyscig||[]).map(n=>line(n)),...(w.dnf||[]).map(n=>line(n,true))],kwal:w.kwalifikacje||[],linki:[]};
     }).filter(e=>e.wyscig.length||e.kwal.length);
+    const tb=typ==='sezon'&&D.tabela;
+    if(tb) out.tab={sezon,d:(tb.kierowcy||[]).map(k=>[k.nick,(TEAM[(DRV[k.nick]||{}).zespol]||{}).nazwa||'',k.pts,k.wins??'',k.pod??'']),c:(tb.zespoly||[]).map(t=>[t.nazwa,t.pts,t.wins??'',''])};
+    return out;
   } finally { D=keep; maps(); }
 }
 document.addEventListener('change',async ev=>{
@@ -5228,8 +5263,8 @@ document.addEventListener('change',async ev=>{
   const inp=ev.target, files=[...inp.files], sezon=iv('a_isez');
   if(!files.length) return;
   if(!sezon){ inp.value=''; toast('Najpierw wpisz, który to sezon',4000); return; }
-  const found=[], bad=[];
-  for(const f of files){ try{ const E=arcFromRLT(JSON.parse(await f.text()),sezon); if(E.length) found.push(...E); else bad.push(f.name); }catch(x){ console.error(x); bad.push(f.name); } }
+  const found=[], bad=[]; let tab=null;
+  for(const f of files){ try{ const E=arcFromRLT(JSON.parse(await f.text()),sezon); if(E.tab) tab=E.tab; if(E.length) found.push(...E); else bad.push(f.name); }catch(x){ console.error(x); bad.push(f.name); } }
   inp.value='';
   const warn=bad.length?'Nie odczytałem wyników z: '+bad.join(', '):'';
   if(!found.length){ toast(warn,6000); return; }
@@ -5237,7 +5272,7 @@ document.addEventListener('change',async ev=>{
   admDo(n=>{ const L=arcRaw().slice(), stamp=Date.now().toString(36);
     found.forEach((f,i)=>{ const at=L.findIndex(z=>String(z.sezon)===sezon&&z.gp===f.gp&&(z.data||'')===f.data);
       if(at>=0) L[at]={...f,id:L[at].id,linki:L[at].linki||[]}; else L.push({...f,id:'r'+stamp+i}); });
-    n.ustaw.archiwum=L; },'Zaimportowano rundy: '+found.length);
+    n.ustaw.archiwum=L; if(tab) n.ustaw.archiwumTab=[...arcTabs().filter(t=>String(t.sezon)!==sezon),tab]; },'Zaimportowano rundy: '+found.length);
 });
 function arcClick(a,k){
   if(a==='editArc'){ const x=arcRaw().find(z=>z.id===k); if(x){ ADM.edit={t:'arc',v:x}; renderAdmin(); $('#admView').scrollIntoView({behavior:'smooth'}); } return; }
