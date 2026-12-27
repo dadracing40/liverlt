@@ -813,6 +813,12 @@ footer{border-top:3px solid var(--ac)}
 :is(#standTabs,#arcView [data-ars]>.tabs) button{border-radius:0;border-bottom:3px solid #3b82c4}
 :is(#standTabs,#arcView [data-ars]>.tabs) button[aria-selected="true"]{background:#26233a;color:#fff;border-bottom-color:#7c5cff}
 </style>
+<style>
+.tbl .ty{display:inline-block;margin:0 4px;font-size:11px;white-space:nowrap;color:#ddd}
+.tbl .ty i{display:inline-block;width:13px;height:13px;margin-right:3px;border:2px solid;border-radius:50%;font:700 7px/9px Inter,sans-serif;text-align:center;vertical-align:-2px}
+.ty-H{color:#fff}.ty-M{color:#ffd12e}.ty-S{color:#ff3b3b}.ty-I{color:#3ecf4a}.ty-W{color:#4d7cff}
+.tbl td:has(.ty){white-space:nowrap;text-align:left}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Przejdź do treści</a>
@@ -1979,12 +1985,63 @@ function renderRes(){
 /* ---------- KLASYFIKACJA ---------- */
 let standT='o';
 /* zakładki: Ogólne, Pozycje, Szczegóły wyścigów */
+/* okrążenia i mieszanki (wpisane ręcznie): kierowca|okrążenia|udział mieszanek w % */
+const OPONY_DANE=Object.fromEntries(`Konias_23|387|H52 M36 I12
+Mat_Lisu|387|H51 M31 I13 S5
+Andrzej91|387|H51 M33 I11 S3 W2
+Rafalsko82|382|M42 H37 I13 S7
+Kondzixgit|368|H46 M37 I9 S4 W4
+GeoThanos|358|H48 M33 I8 W6 S5
+SCooBy|335|H43 M38 I14 S5
+Daniwjt|331|H54 M35 W5 I4 S2
+BlaziB|302|M57 H35 I7 S1
+Gradej|294|H46 M33 S11 I10
+TheNooPs83|289|H53 M28 I17 S3
+Zlotonosy|288|M45 H30 I10 S9 W7
+TiBags|231|M46 H35 S10 I7 W3
+Zieba90pl|215|H47 M40 W9 I4
+Stathis|195|H50 M33 I11 S6
+Darkowen|170|H45 I29 M26
+Wrongszczepan|140|M51 H44 S6
+arekfan76|131|H36 M33 W17 I12 S2
+Darko_prezes|105|M45 H27 W20 I8 S1
+Rozki92|80|M50 H40 S10
+Boofor Dinho|2|M50 H50`.split('\n').map(l=>{const [n,okr,m]=l.split('|');return [n,{okr,m}];}));
+/* dane dotyczą jednego sezonu: rozpoznajemy go po punktach dwóch pierwszych kierowców */
+const oponyPasuja=pts=>Number(pts('Konias_23'))===191&&Number(pts('Kondzixgit'))===188;
+/* średnia pozycja w wyścigu (w nawiasie liczba z listy, ten sam sezon co opony) */
+const SR_POZ=Object.fromEntries('Darkowen:3.4 (5),Konias_23:3.5 (13),Kondzixgit:3.7 (13),TheNooPs83:5.2 (9),SCooBy:5.3 (12),Mat_Lisu:5.7 (13),GeoThanos:6.4 (12),Stathis:6.4 (6),Andrzej91:7.1 (13),Daniwjt:7.1 (13),Zieba90pl:7.1 (9),Darko_prezes:7.7 (6),Gradej:7.7 (11),Zlotonosy:7.9 (11),BlaziB:9.0 (13),TiBags:10.5 (11),Rafalsko82:11.4 (13),Wrongszczepan:11.6 (7),arekfan76:12.7 (8),Rozki92:13.0 (3)'.split(',').map(x=>x.split(':')));
+const SR_KWAL=Object.fromEntries('SCooBy:2.6 (11),Kondzixgit:3.3 (12),TheNooPs83:4.1 (8),GeoThanos:5.5 (11),Konias_23:6.0 (12),Mat_Lisu:7.0 (12),Daniwjt:7.5 (12),Zieba90pl:8.3 (9),Darko_prezes:8.3 (6),TiBags:8.4 (10),Stathis:8.8 (5),Gradej:9.0 (11),BlaziB:9.3 (12),Zlotonosy:9.4 (10),Andrzej91:9.9 (12),Darkowen:11.5 (4),Wrongszczepan:12.9 (7),Rozki92:14.0 (3),Rafalsko82:14.8 (12),arekfan76:14.9 (7)'.split(',').map(x=>x.split(':')));
+const SR_PKT=Object.fromEntries('Konias_23:14.7 (13),Kondzixgit:14.5 (13),Darkowen:14.2 (5),TheNooPs83:11.3 (9),SCooBy:10.8 (12),Mat_Lisu:9.8 (13),GeoThanos:7.4 (12),Andrzej91:6.4 (13),Stathis:6.3 (6),Daniwjt:5.9 (13),Zieba90pl:5.3 (9),Zlotonosy:4.5 (11),Gradej:3.7 (11),BlaziB:3.0 (13),Darko_prezes:2.8 (6),Rafalsko82:0.7 (13),TiBags:0.7 (11),Wrongszczepan:0.7 (7),Rozki92:0.3 (3),arekfan76:0.0 (8),Boofor Dinho:0.0 (1)'.split(',').map(x=>x.split(':')));
+const SR_ZM=Object.fromEntries('Darkowen:+8.8 (5),Rafalsko82:+3.2 (13),arekfan76:+2.3 (8),Andrzej91:+2.3 (13),Konias_23:+1.9 (13),Mat_Lisu:+1.8 (13),Zieba90pl:+1.6 (9),Wrongszczepan:+1.0 (7),Zlotonosy:+0.6 (11),Gradej:+0.3 (11),Darko_prezes:0.0 (6),Rozki92:0.0 (3),Boofor Dinho:0.0 (1),TheNooPs83:-0.2 (9),Stathis:-0.4 (6),BlaziB:-0.7 (13),Kondzixgit:-0.8 (13),Daniwjt:-0.8 (13),GeoThanos:-0.8 (12),TiBags:-1.2 (11),SCooBy:-1.8 (12)'.split(',').map(x=>x.split(':')));
+const WYP=Object.fromEntries('Andrzej91:89,Gradej:78,GeoThanos:68,Daniwjt:66,Mat_Lisu:63,Konias_23:62,BlaziB:58,Zlotonosy:53,SCooBy:49,Zieba90pl:45,Kondzixgit:44,Darkowen:43,Rafalsko82:42,TheNooPs83:39,Stathis:36,TiBags:29,Darko_prezes:17,Wrongszczepan:13,arekfan76:12,Rozki92:12'.split(',').map(x=>x.split(':')));
+const SR_WYP=Object.fromEntries('Gradej:8.7 (11),Darkowen:8.6 (5),Andrzej91:7.4 (13),Zieba90pl:6.4 (9),Daniwjt:6.0 (13),Stathis:6.0 (6),Rozki92:6.0 (3),GeoThanos:5.7 (12),Zlotonosy:5.3 (11),BlaziB:5.3 (13),Konias_23:5.2 (13),Mat_Lisu:4.8 (13),SCooBy:4.5 (12),TheNooPs83:4.3 (9),Rafalsko82:3.8 (13),Kondzixgit:3.7 (13),Darko_prezes:3.4 (6),TiBags:2.9 (11),Wrongszczepan:2.6 (7),arekfan76:2.4 (8)'.split(',').map(x=>x.split(':')));
+const STRAC=Object.fromEntries('Rozki92:12,Darko_prezes:16,Darkowen:17,arekfan76:21,Wrongszczepan:26,Stathis:27,TiBags:35,Kondzixgit:43,Daniwjt:44,TheNooPs83:45,Andrzej91:46,Zieba90pl:48,Rafalsko82:53,Konias_23:57,SCooBy:59,Zlotonosy:61,GeoThanos:65,BlaziB:70,Mat_Lisu:82,Gradej:102'.split(',').map(x=>x.split(':')));
+const NAJ=Object.fromEntries('Kondzixgit:3,Daniwjt:3,SCooBy:2,Konias_23:1,Mat_Lisu:1,Andrzej91:1,Gradej:1,Stathis:1,BlaziB:0,Rafalsko82:0,GeoThanos:0,Zlotonosy:0,TiBags:0,TheNooPs83:0,Zieba90pl:0,arekfan76:0,Wrongszczepan:0,Darko_prezes:0,Darkowen:0,Rozki92:0,Boofor Dinho:0'.split(',').map(x=>x.split(':')));
+const SR_PRZ=Object.fromEntries('Darkowen:14.2 (12),Konias_23:13.3 (29),TheNooPs83:13.1 (22),SCooBy:12.0 (28),Mat_Lisu:11.7 (33),GeoThanos:11.5 (31),Kondzixgit:11.5 (32),Gradej:11.3 (26),Zieba90pl:10.2 (21),Rafalsko82:9.8 (39),Stathis:9.8 (20),Daniwjt:9.7 (34),Andrzej91:9.7 (40),Zlotonosy:9.6 (30),Rozki92:8.9 (9),Wrongszczepan:8.8 (16),BlaziB:7.9 (38),arekfan76:7.3 (18),TiBags:7.0 (33),Darko_prezes:6.6 (16),Boofor Dinho:1.0 (2)'.split(',').map(x=>x.split(':')));
+const KARNE={GeoThanos:16,Daniwjt:12,Stathis:10,Zieba90pl:9,Darkowen:7,SCooBy:6,Konias_23:3,Zlotonosy:3,TheNooPs83:3};
+function oponyKom(h,n,ok){
+  if(h==='Pkt karne') return ok&&OPONY_DANE[n]?(KARNE[n]?`<span style="color:#f5a623;font-weight:700">${KARNE[n]}</span>`:'0'):null;
+  if(h==='Śr. przejazd') return (ok&&SR_PRZ[n])||null;
+  if(h==='NO') return (ok&&NAJ[n])||null;
+  if(h==='Strac.') return (ok&&STRAC[n])||null;
+  if(h==='Śr. wyp.') return (ok&&SR_WYP[n])||null;
+  if(h==='WYP') return (ok&&WYP[n])||null;
+  if(h==='Śr. zmiana'){const v=ok&&SR_ZM[n]; return v?`<span style="color:${v[0]==='+'?'#5cb85c':v[0]==='-'?'#ef4444':'#aaa'}">${v}</span>`:null;}
+  if(h==='Śr. pkt') return (ok&&SR_PKT[n])||null;
+  if(h==='Śr. kwal.') return (ok&&SR_KWAL[n])||null;
+  if(h==='Śr. poz.') return (ok&&SR_POZ[n])||null;
+  const d=ok&&OPONY_DANE[n]; if(!d) return null;
+  if(h==='Okrążenia') return d.okr;
+  if(h!=='Opony') return null;
+  return d.m.split(' ').map(x=>`<span class="ty"><i class="ty-${x[0]}">${x[0]}</i>${x.slice(1)}%</span>`).join('');
+}
 function standExtra(tab){
   const R=ST.R, show=lkOn('wyniki'), dash='<span class="dim">—</span>';
   const W=R.filter(r=>r.done).map(r=>D.wyniki[r.runda]).filter(Boolean);
   if(tab==='p'&&!show) return '<p class="mu">Wyniki są teraz ukryte.</p>';
   const head={o:['Pkt','Starty','Wygrane','Podia','PP','NO','DNF'],p:R.map(r=>esc(r.kod)),
-    s:['Pkt','Okrążenia','Prow.','Dyst.','NO','ŚrNO','KD','MD','NOP','Pit','Śr.','Opony','WYP','Śr.','Najlepszy','Strac.','Śr.','Vmax','ŚrVmax','Poz.','Strata%','Wygrane']}[tab];
+    s:['Pkt','Pkt karne','Śr. pkt','Śr. poz.','Śr. kwal.','Śr. zmiana','Okrążenia','Prow.','Dyst.','NO','ŚrNO','KD','MD','NOP','Pit','Śr.','Opony','Śr. przejazd','WYP','Śr. wyp.','Najlepszy','Strac.','Śr.','Vmax','ŚrVmax','Poz.','Strata%','Wygrane']}[tab];
   const rows=ST.drivers.map((x,i)=>{
     const n=x.nick, t=TEAM[x.zespol];
     const fin=W.map(w=>(w.wyscig||[]).indexOf(n)+1).filter(Boolean);
@@ -1995,7 +2052,7 @@ function standExtra(tab){
     if(tab==='p') cells=R.map(r=>{const w=r.done&&D.wyniki[r.runda];if(!w)return '<td class="rd dim">·</td>';
       const v=(w.wyscig||[]).indexOf(n)+1; return `<td class="rd ${v===1?'w':''}">${v||((w.dnf||[]).includes(n)?'DNF':dash)}</td>`;}).join('');
     else if(tab==='o') cells=`<td class="pts">${x.pts}</td>`+td(fin.length+dnf)+td(wins,'num')+td(fin.filter(v=>v<=3).length)+td(W.filter(w=>(w.kwalifikacje||[])[0]===n).length)+td(fl)+td(dnf);
-    else cells=head.map((h,j)=>j===0?`<td class="pts">${x.pts}</td>`:h==='NO'?td(fl):h==='Wygrane'?td(wins,'num'):`<td class="rd">${dash}</td>`).join('');
+    else cells=head.map((h,j)=>j===0?`<td class="pts">${x.pts}</td>`:h==='NO'?td(oponyKom(h,n,oponyPasuja(k=>(ST.drivers.find(d=>d.nick===k)||{}).pts))??fl):h==='Wygrane'?td(wins,'num'):`<td class="rd">${oponyKom(h,n,oponyPasuja(k=>(ST.drivers.find(d=>d.nick===k)||{}).pts))??dash}</td>`).join('');
     return `<tr><td class="pos">${x.poz??i+1}</td><th scope="row">${drvCell(n)}</th><td class="mu">${esc(t?t.nazwa:'Rezerwowy')}</td>${cells}</tr>`;}).join('');
   return `<div class="tbl-wrap" tabindex="0"><table class="tbl"><thead><tr><th scope="col">P</th><th scope="col">Kierowca</th><th scope="col">Zespół</th>${head.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -5381,13 +5438,13 @@ function arcViews(E,C){
   const td=(v,c)=>`<td class="${c||'rd'}">${v===''||v==null?dash:esc(v)}</td>`;
   const rounds=L.map(e=>`<span title="${esc(e.gp)}">${esc(e.kod||e.runda||e.gp)}</span>`);
   const per=pick=>table(rounds,r=>W.map(M=>{const x=M[r[0]];if(!x)return `<td class="rd">${dash}</td>`;const [v,win]=pick(x);return `<td class="rd${win?' w':''}">${v}</td>`;}).join(''));
-  const H=['Pkt','Okrążenia','Prow.','Dyst.','NO','ŚrNO','KD','MD','NOP','Pit','Śr.','Opony','WYP','Śr.','Najlepszy','Strac.','Śr.','Vmax','ŚrVmax','Poz.','Strata%','Wygrane'];
+  const H=['Pkt','Pkt karne','Śr. pkt','Śr. poz.','Śr. kwal.','Śr. zmiana','Okrążenia','Prow.','Dyst.','NO','ŚrNO','KD','MD','NOP','Pit','Śr.','Opony','Śr. przejazd','WYP','Śr. wyp.','Najlepszy','Strac.','Śr.','Vmax','ŚrVmax','Poz.','Strata%','Wygrane'];
   return [
     table(['Pkt','Starty','Wygrane','Podia','PP','NO','DNF'],r=>{const x=stat(r[0]);return td(r[2],'pts')+td(x.st)+td(r[3],'num')+td(r[4])+td(x.pp)+td(x.fl)+td(x.dnf);}),
     per(x=>[x.pts,x.p===1]),
     per(x=>[x.p||'DNF',x.p===1]),
     arcTable(['Zespół','Punkty','Wygrane','Podia'],C.c||[]),
-    table(H,r=>{const x=stat(r[0]);return H.map(h=>h==='Pkt'?td(r[2],'pts'):h==='NO'?td(x.fl):h==='Wygrane'?td(r[3],'num'):td('')).join('');})
+    table(H,r=>{const x=stat(r[0]);return H.map(h=>h==='Pkt'?td(r[2],'pts'):h==='NO'?td(oponyKom(h,r[0],oponyPasuja(k=>((C.d||[]).find(d=>d[0]===k)||[])[2]))??x.fl):h==='Wygrane'?td(r[3],'num'):`<td class="rd">${oponyKom(h,r[0],oponyPasuja(k=>((C.d||[]).find(d=>d[0]===k)||[])[2]))??dash}</td>`).join('');})
   ];
 }
 function arcSeason(se,E,V){
