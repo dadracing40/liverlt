@@ -3208,7 +3208,7 @@ function applySeason(j){
 /* sesje z kilku plików tej samej rundy; nowsza sesja tego samego rodzaju zastępuje starszą */
 function joinRound(a,b){
   if(!a) return b;
-  const ses=j=>j.sessions||(j.session?[j.session]:[]), key=x=>{const i=x.sessionInfo||{};return i.sessionType+'|'+(i.sessionName||'');};
+  const ses=j=>j.sessions||(j.session?[j.session]:[]), key=x=>{const i=x.sessionInfo||{};return [i.sessionType,i.raceType,i.qualificationType,i.sessionCaption].join('|');};
   const nowe=new Set(ses(b).map(key)), out={...a,...b,sessions:[...ses(a).filter(x=>!nowe.has(key(x))),...ses(b)]};
   delete out.session; return out;
 }
@@ -3227,11 +3227,11 @@ function sesDet(L){
 }
 const tyHtml=s=>String(s||'').split(' ').filter(Boolean).map(x=>`<span class="ty"><i class="ty-${esc(x[0])}">${esc(x[0])}</i>${esc(x.slice(1))}</span>`).join('');
 /* tabela sesji jak w Racing League Tools */
-function detSesja(det,race){
+function detSesja(det,race,tytul){
   const H=['P','Kierowca','Zespół','Strata / czas','Okrąż.','Najszybsze okr.',...(race?['Start','Pkt','Kara (s)']:[]),'Stinty',...(race?['Prow.','WYP']:[]),'Vmax'];
   const td=(v,c)=>`<td class="${c||'rd'}">${v?esc(v):''}</td>`;
   const rows=Object.entries(det).sort((a,b)=>a[1].p-b[1].p).map(([n,d],i)=>`<tr><td class="pos">${i+1}</td><th scope="row">${drvCell(n)}</th><td class="mu">${esc(teamName(n))}</td>${td(!race&&i===0?d.b:(race&&d.st&&!/finish/i.test(d.st)?'DNF':d.gap),'num')}${td(d.o)}${td(d.b)}${race?td(d.g)+td(d.pts,'pts')+td(d.sek,'num'):''}<td class="mu">${tyHtml(d.s)}</td>${race?td(d.l,'num')+td(d.w):''}${td(d.v)}</tr>`).join('');
-  return `<h4 class="tw" style="margin:16px 0 8px">${race?'Wyścig':'Kwalifikacje'}: szczegóły</h4><div class="tbl-wrap" tabindex="0"><table class="tbl"><thead><tr>${H.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<h4 class="tw" style="margin:16px 0 8px">${tytul||(race?'Wyścig':'Kwalifikacje do wyścigu')}</h4><div class="tbl-wrap" tabindex="0"><table class="tbl"><thead><tr>${H.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 /* sumy i średnie do "Szczegółów wyścigów"; R = [{det,qdet,km}] */
 function detStat(n,R){
@@ -3256,9 +3256,13 @@ function applyEvent(j){
   const e=j.event||{}, r=Number(e.round); if(!r) return false;
   mergeRound(r,e.track&&e.track.trackName,null,e.eventDate);
   const ss=j.sessions||(j.session?[j.session]:[]), typ=s=>s.sessionInfo&&s.sessionInfo.sessionType;
-  const races=ss.filter(s=>typ(s)==='Race'), race=races.find(s=>s.raceDetails&&s.raceDetails.isMajorRace)||races[races.length-1];
-  const q=ss.find(s=>/qualif/i.test(typ(s)||''));
-  if(!race&&!q) return false;
+  const races=ss.filter(s=>typ(s)==='Race'), quals=ss.filter(s=>/qualif|shootout/i.test(typ(s)||'')).sort((a,b)=>(a.sessionInfo.sessionPosition||0)-(b.sessionInfo.sessionPosition||0));
+  const spr=x=>{const i=x.sessionInfo||{};return /sprint|shootout/i.test([i.sessionType,i.raceType,i.qualificationType,i.sessionCaption].join(' '))||!!(x.raceDetails&&x.raceDetails.isMajorRace===false);};
+  const main=races.filter(x=>!spr(x)), race=main.find(x=>x.raceDetails&&x.raceDetails.isMajorRace)||main[main.length-1];
+  const sprint=races.filter(spr).pop();
+  let sq=quals.find(spr), q=quals.filter(x=>!spr(x)).pop();
+  if(!sq&&sprint&&quals.length>1){ sq=quals[0]; q=quals[quals.length-1]; }
+  if(!race&&!q&&!sprint&&!sq) return false;
   const W=D.wyniki[r]||(D.wyniki[r]={}), reg=d=>addDriver(d.driverName,d.team&&(d.team.name||d.team.fullName),{...(d.team||{}),...(d.driverInfo||{})});
   if(race){ const L=race.drivers||[]; L.forEach(reg); W.det=sesDet(L);
     const pos=d=>d.classificationPosition??d.position??999, ok=d=>finished(d.status,true);
@@ -3267,6 +3271,9 @@ function applyEvent(j){
     W.punkty=Object.fromEntries(L.map(d=>[d.driverName,num(d.driverPoints)]));
     W.czasy=Object.fromEntries(L.map(d=>[d.driverName,{czas:d.totalTime||'',strata:d.gap||''}]));
     if(race.fastestLap){W.najszybsze=race.fastestLap.driverName;W.najszybszeCzas=race.fastestLap.lapTime||(L.find(d=>d.driverName===race.fastestLap.driverName)||{}).fastestLapTime||'';} }
+  if(sprint){ const L=sprint.drivers||[]; L.forEach(reg); W.sdet=sesDet(L);
+    if(race) L.forEach(d=>{W.punkty[d.driverName]=num(W.punkty[d.driverName])+num(d.driverPoints);}); }
+  if(sq){ const L=sq.drivers||[]; L.forEach(reg); W.sqdet=sesDet(L); }
   if(q){ const L=q.drivers||[]; L.forEach(reg); W.qdet=sesDet(L); const pos=d=>d.position??d.classificationPosition??999;
     W.kwalifikacje=L.slice().sort((a,b)=>pos(a)-pos(b)).map(d=>d.driverName); W.qczasy=Object.fromEntries(L.map(d=>[d.driverName,d.fastestLapTime||''])); }
   return true;
@@ -5420,7 +5427,7 @@ function arcCard(e,V){
     const full=w.wyscig.length?resultsHTML({done:true,w}).replace(srcChip(),''):arcList('Kwalifikacje',K);
     const d=e.data?dMid(new Date(e.data+'T12:00:00')):'';
     return `<div style="margin-bottom:12px"><article class="card res"><div class="res-h"><span class="lbl">${[e.runda?'Runda '+pad(e.runda):'',d].filter(Boolean).join(' · ')}</span><b class="tw">${flagImg(e,'flag-i')}${esc(e.gp)}</b><span class="mu sm">${[K[0]?'Pole: '+esc(K[0]):'',e.fl?'Najszybsze okr.: '+esc(e.fl)+(e.flt?' ('+esc(e.flt)+')':''):'',e.kd?'Kierowca dnia: '+esc(e.kd):''].filter(Boolean).join(' · ')}</span></div><div class="podium">${pod}</div><button type="button" class="btn2 btn-sm" data-arc="${esc(e.id)}" aria-expanded="false">${vids.length?(L.length||K.length?'Wyniki i transmisja':'Transmisja'):'Pełne wyniki'}</button></article>
-<div class="gp-body" data-arcb="${esc(e.id)}" hidden style="display:none;padding:16px 0 32px">${L.length||K.length?full:''}${e.det?detSesja(e.det,true):''}${e.qdet?detSesja(e.qdet,false):''}<div class="grid gridfit" style="margin-top:16px">${vids.map(x=>`<article class="card vid"><button type="button" class="vid-p" data-vid="${esc(x.id)}" aria-label="Odtwórz: ${esc(x.tytul)}"><span class="vid-pv">${VPN[x.v.p]}</span><span class="vid-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></button><div class="vid-b"><a class="vid-l" href="${esc(vidCanon(x.v))}" target="_blank" rel="noopener noreferrer">Otwórz w ${VPN[x.v.p]}</a></div></article>`).join('')}</div></div></div>`;
+<div class="gp-body" data-arcb="${esc(e.id)}" hidden style="display:none;padding:16px 0 32px">${L.length||K.length?full:''}${e.sqdet?detSesja(e.sqdet,false,'Kwalifikacje do sprintu'):''}${e.sdet?detSesja(e.sdet,true,'Sprint'):''}${e.qdet?detSesja(e.qdet,false):''}${e.det?detSesja(e.det,true):''}<div class="grid gridfit" style="margin-top:16px">${vids.map(x=>`<article class="card vid"><button type="button" class="vid-p" data-vid="${esc(x.id)}" aria-label="Odtwórz: ${esc(x.tytul)}"><span class="vid-pv">${VPN[x.v.p]}</span><span class="vid-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></button><div class="vid-b"><a class="vid-l" href="${esc(vidCanon(x.v))}" target="_blank" rel="noopener noreferrer">Otwórz w ${VPN[x.v.p]}</a></div></article>`).join('')}</div></div></div>`;
   });
 }
 document.addEventListener('click',ev=>{
@@ -5438,7 +5445,8 @@ function arcCalc(E){
     let pos=0; (e.wyscig||[]).map(arcLine).forEach(x=>{ const i=x.dnf?-1:pos++;
       const p=x.pkt!=null?Number(String(x.pkt).replace(',','.'))||0:(i>=0?PKT[i]||0:0);
       const k=DRV[x.n], t=team[x.n]||(k&&TEAM[k.zespol]?TEAM[k.zespol].nazwa:'');
-      add(M,x.n,p,i).team=t||M[x.n].team||''; if(t) add(T,t,p,i); }); });
+      add(M,x.n,p,i).team=t||M[x.n].team||''; if(t) add(T,t,p,i); });
+    Object.entries(e.sdet||{}).forEach(([n,d])=>{const t=team[n]||(M[n]&&M[n].team)||''; const x=add(M,n,d.pts,-1); x.team=t||x.team||''; if(t) add(T,t,d.pts,-1); }); });
   const rank=O=>Object.values(O).sort((a,b)=>b.pts-a.pts||b.wins-a.wins||b.pod-a.pod);
   return {d:rank(M).map(x=>[x.n,x.team,x.pts,x.wins,x.pod]),c:rank(T).map(x=>[x.n,x.pts,x.wins,x.pod])};
 }
@@ -5450,7 +5458,7 @@ function arcTable(head,rows){
 function arcQuali(e){
   const K=e.kwal.map(arcLine), qc=K.map((x,i)=>(e.qc&&e.qc[i])||x.czas), T=qc.some(Boolean);
   const W=T?[10,50,25,15]:[10,60,30], H=['Poz.','Kierowca','Zespół','Czas'];
-  if(e.qdet) return arcWith(e,()=>`<h3 class="tw" style="margin:24px 0 10px">${flagImg(e,'flag-i')}${esc(e.gp)}</h3>${detSesja(e.qdet,false)}`);
+  if(e.qdet||e.sqdet) return arcWith(e,()=>`<h3 class="tw" style="margin:24px 0 10px">${flagImg(e,'flag-i')}${esc(e.gp)}</h3>${e.sqdet?detSesja(e.sqdet,false,'Kwalifikacje do sprintu'):''}${e.qdet?detSesja(e.qdet,false):''}`);
   return arcWith(e,()=>`<h3 class="tw" style="margin:24px 0 10px">${flagImg(e,'flag-i')}${esc(e.gp)}</h3><div class="tbl-wrap"><table class="tbl"><caption class="sr">Wyniki kwalifikacji</caption><thead><tr>${W.map((w,i)=>`<th scope="col"${i===3?' class="num"':''} style="width:${w}%">${H[i]}</th>`).join('')}</tr></thead><tbody>${K.map((x,i)=>`<tr class="${i<3?'top':''}"><td class="pos">${i+1}</td><th scope="row">${drvCell(x.n)}${i===0?' <span class="chip on" style="margin-left:8px">Pole position</span>':''}</th><td class="mu">${esc(teamName(x.n))}</td>${T?`<td class="num mu">${esc(qc[i]||'—')}</td>`:''}</tr>`).join('')}</tbody></table></div>`);
 }
 /* loga zespołów wgrywa admin: D.archiwumLoga = [{t:nazwa, img:data:image/png}] */
@@ -5478,7 +5486,7 @@ document.addEventListener('change',async ev=>{
 /* archiwum: te same zakładki co w klasyfikacji */
 function arcViews(E,C){
   const L=E.filter(e=>e.wyscig&&e.wyscig.length).slice().sort((a,b)=>(a.runda||0)-(b.runda||0)||String(a.data||'').localeCompare(String(b.data||'')));
-  const W=L.map(e=>{let pos=0;const M={};e.wyscig.map(arcLine).forEach(x=>{const i=x.dnf?-1:pos++;M[x.n]={p:i+1,pts:x.pkt!=null?Number(String(x.pkt).replace(',','.'))||0:(i>=0?PKT[i]||0:0)};});return M;});
+  const W=L.map(e=>{let pos=0;const M={};e.wyscig.map(arcLine).forEach(x=>{const i=x.dnf?-1:pos++;M[x.n]={p:i+1,pts:x.pkt!=null?Number(String(x.pkt).replace(',','.'))||0:(i>=0?PKT[i]||0:0)};});Object.entries(e.sdet||{}).forEach(([n,d])=>{if(M[n]) M[n].pts+=d.pts;});return M;});
   const dash='<span class="dim">—</span>';
   const table=(head,cells)=>(C.d||[]).length?`<div class="tbl-wrap" tabindex="0"><table class="tbl"><thead><tr><th scope="col">P</th><th scope="col">Kierowca</th><th scope="col">Zespół</th>${head.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${C.d.map((r,i)=>`<tr><td class="pos">${i+1}</td><th scope="row">${esc(r[0])}</th><td class="mu">${esc(r[1]||'')}</td>${cells(r)}</tr>`).join('')}</tbody></table></div>`:'<p class="mu">Brak danych.</p>';
   const stat=n=>{const v=W.map(M=>M[n]).filter(Boolean);return {st:v.length,dnf:v.filter(x=>!x.p).length,pp:L.filter(e=>e.kwal&&e.kwal.length&&arcLine(e.kwal[0]).n===n).length,fl:L.filter(e=>e.fl===n).length};};
@@ -5498,7 +5506,7 @@ function arcSeason(se,E,V){
   const off=arcTabs().find(t=>String(t.sezon)===se), R=arcCalc(E), pod=new Map(R.c.map(x=>[x[0],x[3]]));
   const C=off?{d:off.d||[],c:(off.c||[]).map(x=>[x[0],x[1],x[2],pod.get(x[0])??0])}:R;
   const note=off?'':'<p class="mu sm" style="margin-bottom:12px">Policzone z wyników wyścigów w archiwum.</p>';
-  const q=E.filter(e=>e.kwal&&e.kwal.length).map(arcQuali).join('')||'<p class="mu">Brak danych.</p>';
+  const q=E.filter(e=>(e.kwal&&e.kwal.length)||e.sqdet).map(arcQuali).join('')||'<p class="mu">Brak danych.</p>';
   const X=arcViews(E,C);
   const P=[['Ogólne',note+X[0]],['Przebieg sezonu',X[1]],['Pozycje',X[2]],['Mistrzostwa',note+X[3]],['Szczegóły wyścigów',X[4]],
     ['Wyścigi',E.map(e=>arcCard(e,V)).join('')],['Kwalifikacje',q]];
@@ -5554,8 +5562,8 @@ function arcFromRLT(j,sezon){
       const w=D.wyniki[r], c=D.kalendarz.find(x=>Number(x.runda)===r)||{}, T=w.czasy||{}, P=w.punkty||{};
       const line=(n,dnf)=>{const t=T[n]||{}, czas=dnf?(w.status&&w.status[n])||'DNF':(t.czas||t.strata||''); return [n,czas,P[n]?P[n]+' pkt':''].filter(Boolean).join(' · ');};
       const kier=[...D.kierowcy,...D.rezerwowi].map(k=>[k.nick,(TEAM[k.zespol]||{}).nazwa||'',k.nr??'']);
-      return {sezon,runda:r,kod:c.kod||'',fl:w.najszybsze||'',flt:w.najszybszeCzas||'',qc:(w.kwalifikacje||[]).map(n=>(w.qczasy&&w.qczasy[n])||''),kier,gp:c.gp||('Runda '+r),data:String(c.data||'').slice(0,10),wyscig:[...(w.wyscig||[]).map(n=>line(n)),...(w.dnf||[]).map(n=>line(n,true))],kwal:w.kwalifikacje||[],linki:[],...(w.det?{det:w.det}:{}),...(w.qdet?{qdet:w.qdet}:{})};
-    }).filter(e=>e.wyscig.length||e.kwal.length);
+      return {sezon,runda:r,kod:c.kod||'',fl:w.najszybsze||'',flt:w.najszybszeCzas||'',qc:(w.kwalifikacje||[]).map(n=>(w.qczasy&&w.qczasy[n])||''),kier,gp:c.gp||('Runda '+r),data:String(c.data||'').slice(0,10),wyscig:[...(w.wyscig||[]).map(n=>line(n)),...(w.dnf||[]).map(n=>line(n,true))],kwal:w.kwalifikacje||[],linki:[],...(w.det?{det:w.det}:{}),...(w.qdet?{qdet:w.qdet}:{}),...(w.sdet?{sdet:w.sdet}:{}),...(w.sqdet?{sqdet:w.sqdet}:{})};
+    }).filter(e=>e.wyscig.length||e.kwal.length||e.sdet||e.sqdet);
     const tb=typ==='sezon'&&D.tabela;
     if(tb) out.tab={sezon,d:(tb.kierowcy||[]).map(k=>[k.nick,(TEAM[(DRV[k.nick]||{}).zespol]||{}).nazwa||'',k.pts,k.wins??'',k.pod??'']),c:(tb.zespoly||[]).map(t=>[t.nazwa,t.pts,t.wins??'',''])};
     return out;
