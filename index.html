@@ -779,6 +779,7 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 <a href="#/kalendarz" data-nav="kalendarz" data-cal>Kalendarz</a>
 <a href="#/wyniki" data-nav="wyniki">Wyniki</a>
 <a href="#/klasyfikacja" data-nav="klasyfikacja">Klasyfikacja</a>
+<a href="#/archiwum" data-nav="archiwum">Archiwum</a>
 <a href="#/stawka" data-nav="stawka">Stawka</a>
 <a href="#/regulamin" data-nav="regulamin">Regulamin</a>
 <a href="#/live" data-nav="live" class="nav-live" hidden><span class="ldot" aria-hidden="true"></span>Na żywo</a>
@@ -797,6 +798,7 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 <a href="#/kalendarz" data-nav="kalendarz" data-cal>Kalendarz</a>
 <a href="#/wyniki" data-nav="wyniki">Wyniki</a>
 <a href="#/klasyfikacja" data-nav="klasyfikacja">Klasyfikacja</a>
+<a href="#/archiwum" data-nav="archiwum">Archiwum</a>
 <a href="#/stawka" data-nav="stawka">Stawka</a>
 <a href="#/regulamin" data-nav="regulamin">Regulamin</a>
 <a href="#/live" data-nav="live" class="nav-live" hidden><span class="ldot" aria-hidden="true"></span>Na żywo</a>
@@ -992,6 +994,14 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 </section>
 
 <!-- ===================== KLASYFIKACJA ===================== -->
+<section class="page" data-page="archiwum" data-title="Archiwum — DAD Racing League">
+<header class="phead" data-bg="P1"><div class="wrap">
+<h1 class="disp" tabindex="-1">Archiwum</h1>
+<p class="lead">Wyniki i transmisje z poprzednich wyścigów.</p>
+</div></header>
+<div class="sec" style="padding-top:40px"><div class="wrap" id="arcView"></div></div>
+</section>
+
 <section class="page" data-page="klasyfikacja" data-title="Klasyfikacja — DAD Racing League">
 <header class="phead" data-bg="PTS"><div class="wrap">
 <p class="eyebrow" data-bind="standEyebrow">Sezon 1</p>
@@ -1328,7 +1338,7 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 <div class="soc" id="soc"></div>
 </div>
 <div class="ftr-cols">
-<nav aria-label="Sezon"><p class="lbl">Sezon</p><a data-cal href="#/kalendarz">Kalendarz</a><a href="#/wyniki">Wyniki</a><a href="#/klasyfikacja">Klasyfikacja</a><a href="#/live">Na żywo</a><a href="#/rlt" data-adm-only hidden>Dane z RLT</a></nav>
+<nav aria-label="Sezon"><p class="lbl">Sezon</p><a data-cal href="#/kalendarz">Kalendarz</a><a href="#/wyniki">Wyniki</a><a href="#/klasyfikacja">Klasyfikacja</a><a href="#/archiwum">Archiwum</a><a href="#/live">Na żywo</a><a href="#/rlt" data-adm-only hidden>Dane z RLT</a></nav>
 <nav aria-label="Liga"><p class="lbl">Liga</p><a href="#/stawka">Stawka</a><a href="#/regulamin">Regulamin</a><a href="#/zapisy">Zapisy</a></nav>
 <nav aria-label="Społeczność"><p class="lbl">Społeczność</p><a data-discord href="#/zapisy">Discord</a><a href="#/zapisy">FAQ</a></nav>
 </div>
@@ -3717,7 +3727,7 @@ function renderVids(){
     ||'<p class="mu">Brak filmów. Kliknij „+ Dodaj film”.</p>';
 }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.vid-p[data-vid]'); if(!b) return;
-  const x=vidList().find(z=>z.id===b.dataset.vid); if(!x) return;
+  const x=vidList().concat(arcVids()).find(z=>z.id===b.dataset.vid); if(!x) return;
   const f=document.createElement('iframe'); f.setAttribute('src',vidEmbed(x.v)); f.title=x.tytul||'Film'; f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write; web-share'; f.allowFullscreen=true; f.referrerPolicy='strict-origin-when-cross-origin';
   const w=document.createElement('div'); w.className='vid-fw'; w.appendChild(f); b.replaceWith(w); });
 /* miniatura może nie istnieć (film prywatny lub usunięty): zostaje sam przycisk odtwarzania */
@@ -4116,6 +4126,7 @@ function admTab(){
     return `<div class="card adm-card"><h2 class="tw h3">Edycja tekstów na stronie</h2><p class="mu sm" style="margin-bottom:8px">Włącz tryb edycji, przejdź na dowolną podstronę albo rundę Grand Prix, kliknij dowolny tekst i zmień go, nawet jedną literę. Działa to wszędzie: nagłówki, akapity, przyciski, zakładki, kalendarz, wyniki, klasyfikacje, stawka, liczniki, opcje list, podpowiedzi w polach, dymki, napis na bolidzie i duży napis w tle nagłówka (kliknij puste miejsce w nagłówku). Enter zapisuje, Esc anuluje, w stałych tekstach Shift+Enter robi nową linię. Zmiany widzą od razu wszyscy.</p><p class="mu sm" style="margin-bottom:8px">Gdy ten sam tekst powtarza się kilka razy (np. „Nadchodzący” przy każdej rundzie), na dole wybierzesz, czy zmienić tylko to miejsce, wszystkie w sekcji, czy wszystkie na stronie.</p><p class="mu sm">Tekst złożony z danych (z datą, nickiem albo wynikiem) zostaje zmieniony, dopóki dane w tym miejscu są takie same. Same dane najlepiej poprawiać w pozostałych zakładkach: Aktualności, Kierowcy, Zespoły, Kalendarz, Wyniki i Ustawienia.</p><button type="button" class="btn btn-sm" data-a="txOn">Włącz tryb edycji</button></div>
 <div class="card adm-card"><h2 class="tw h3">Zmienione teksty (${all})</h2>${(list+nlist)||'<p class="mu sm">Nic jeszcze nie zmieniono.</p>'}${all?`<div class="row" style="margin-top:16px"><button type="button" class="btn2 btn-sm" data-a="txBackAll" style="margin-top:0">Przywróć wszystkie oryginały</button></div>`:''}</div>`;
   }
+  if(t==='arc') return arcAdmin();
   if(t==='vid'){
     const e=ADM.edit&&ADM.edit.t==='vid'?ADM.edit.v:null;
     const rows=vidRaw().map(f=>{ const v=vidParse(f.url); return `<div class="adm-row"><span style="flex:1 1 300px;min-width:0"><b>${esc(f.tytul||'(bez tytułu)')}</b><br><span class="mu sm">${v?VPN[v.p]:'Nierozpoznany link'} · ${esc(f.url)}</span></span><span class="row"><button type="button" class="btn2 btn-sm" data-a="editVid" data-k="${esc(f.id)}">Edytuj</button><button type="button" class="btn2 btn-sm" data-a="rmVid" data-k="${esc(f.id)}">Usuń</button></span></div>`; }).join('')||'<p class="mu sm">Brak filmów.</p>';
@@ -4197,7 +4208,7 @@ function renderAdmin(){
   if(!dbBase()){v.innerHTML=empty('shield','Panel admina nie jest skonfigurowany','Wpisz adres bazy w live.adres w bloku DANE LIGI. Kroki są w pliku INSTRUKCJA.txt (sekcja ADMIN).');return;}
   const err=ADM.err?`<div class="errs" role="status" style="margin-bottom:20px"><span>${esc(ADM.err)}</span></div>`:'';
   if(!ADM.ref&&!ADM.tok){v.innerHTML=`${err}<div class="card adm-card" style="max-width:480px"><h2 class="tw h3">Logowanie</h2><div class="field"><label for="a_login">Login</label><input id="a_login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(ADM.lgn||'')}"></div><div class="field" style="margin-top:12px"><label for="a_pw">Hasło</label><input id="a_pw" type="password" autocomplete="current-password"></div>${akey()?'':`<div class="field" style="margin-top:12px"><label for="a_key">Klucz API Firebase (tylko przy pierwszym logowaniu na tym urządzeniu)</label><input id="a_key" type="text" autocomplete="off" spellcheck="false" value="${esc(ADM.kt||'')}"></div>`}<label style="display:flex;gap:10px;align-items:center;margin:16px 0 0;cursor:pointer"><input type="checkbox" id="a_rem" ${ADM.rem!==false?'checked':''}> Zapamiętaj mnie na tym urządzeniu</label><p class="mu sm" style="margin:6px 0 0">Nie zaznaczaj na wspólnym lub cudzym komputerze.</p><button type="button" class="btn btn-sm" data-a="login">Zaloguj</button></div>`;return;}
-  const T=[['txt','Teksty'],['news','Aktualności'],['vid','Filmy'],['drv','Kierowcy'],['zgl','Zgłoszenia'+(pendAll().length?` (${pendAll().length})`:'')],['team','Zespoły'],['cal','Kalendarz'],['reg','Regulamin'],['res','Wyniki'],['set','Ustawienia'],['raw','JSON']];
+  const T=[['txt','Teksty'],['news','Aktualności'],['vid','Filmy'],['arc','Archiwum'],['drv','Kierowcy'],['zgl','Zgłoszenia'+(pendAll().length?` (${pendAll().length})`:'')],['team','Zespoły'],['cal','Kalendarz'],['reg','Regulamin'],['res','Wyniki'],['set','Ustawienia'],['raw','JSON']];
   v.innerHTML=`${err}${lkCard()}<div class="row-sb" style="margin-bottom:24px;gap:16px;flex-wrap:wrap"><div class="tabs" role="tablist" aria-label="Panel admina">${T.map(([k,l])=>`<button type="button" role="tab" aria-selected="${ADM.tab===k}" data-a="tab" data-k="${k}">${l}</button>`).join('')}</div><span class="row" style="gap:12px;align-items:center"><span class="chip on" title="Zmiany z panelu zapisują się w tej lidze">Edytujesz: ${esc(LG.nazwa)}</span>${ADM.email?`<span class="mu sm">Zalogowano: <b>${esc(ADM.email)}</b></span>`:''}<button type="button" class="btn2 btn-sm" data-a="logout">Wyloguj</button></span></div>${admTab()}`;
   txUI();
 }
@@ -4253,6 +4264,7 @@ async function admClick(a,k){
   if(a==='txBack') return admDo(n=>{delete n.teksty[k];},'Przywrócono oryginał');
   if(a==='nxBack') return admDo(n=>{delete n.napisy[k];},'Przywrócono oryginał');
   if(a==='txBackAll'){ if(!confirm('Przywrócić oryginalne wersje WSZYSTKICH zmienionych tekstów?')) return; return admDo(n=>{n.teksty={}; n.napisy={};},'Przywrócono wszystkie teksty'); }
+  if(a==='editArc'||a==='rmArc'||a==='saveArc') return arcClick(a,k);
   if(a==='cancelEdit'){ADM.edit=null;renderAdmin();return;}
   if(a==='editNews'){const x=(D.aktualnosci||[]).find(z=>String(z.id)===String(k)); if(!x) return; ADM.edit={t:'news',v:{...x}}; renderAdmin(); $('#admView').scrollIntoView({behavior:'smooth'}); return;}
   if(a==='editVid'){ const x=vidRaw().find(z=>z.id===String(k)); if(!x) return; ADM.edit={t:'vid',v:{...x}}; renderAdmin(); $('#admView').scrollIntoView({behavior:'smooth'}); return; }
@@ -5129,7 +5141,52 @@ function edKeyFor(pe){
 window.addEventListener('hashchange',()=>{ if(ED.cur) edClose(); });
 
 /* ---------- router ---------- */
-const VIEWS={kalendarz:renderCal,gp:renderGP,wyniki:renderRes,klasyfikacja:renderStand,stawka:renderGrid,zapisy:renderJoin,start:renderStart,rlt:renderRLT,live:renderLive,admin:renderAdmin};
+/* ---------- archiwum: D.archiwum = [{id,sezon,gp,data,wyscig:[],kwal:[],linki:[]}] ---------- */
+const arcRaw=()=>(Array.isArray(D.archiwum)?D.archiwum:[]).filter(e=>e&&e.id&&e.gp);
+const arcVids=()=>arcRaw().flatMap(e=>(e.linki||[]).map((u,i)=>({id:'a:'+e.id+':'+i,tytul:e.gp+((e.linki.length>1)?' ('+(i+1)+')':''),v:vidParse(u)})).filter(x=>x.v));
+const arcList=(t,L)=>L&&L.length?`<div style="flex:1 1 260px;min-width:0"><h3 class="tw" style="margin-bottom:8px">${t}</h3><ol style="margin:0;padding-left:28px;list-style:decimal">${L.map(x=>`<li style="padding:4px 0">${esc(x)}</li>`).join('')}</ol></div>`:'';
+function renderArc(){
+  const el=$('#arcView'); if(!el) return;
+  const L=arcRaw().slice().sort((a,b)=>String(b.sezon).localeCompare(String(a.sezon),'pl',{numeric:true})||String(b.data||'').localeCompare(String(a.data||'')));
+  const sig=JSON.stringify(L); if(el.dataset.sig===sig) return; el.dataset.sig=sig; /* nie przerywamy oglądanej transmisji */
+  if(!L.length){ el.innerHTML=empty('flag','Archiwum jest jeszcze puste','Tu pojawią się wyniki i transmisje z poprzednich wyścigów.'); return; }
+  const V=arcVids(), S=[...new Set(L.map(e=>String(e.sezon)))];
+  el.innerHTML=S.map(se=>`<h2 class="tw h3" style="margin:32px 0 16px">Sezon ${esc(se)}</h2>`+L.filter(e=>String(e.sezon)===se).map(e=>`<details class="card" style="padding:18px 20px;margin-bottom:12px"><summary style="cursor:pointer"><b class="tw">${esc(e.gp)}</b> <span class="mu sm">${esc(String(e.data||'').split('-').reverse().join('.'))}${e.linki&&e.linki.length?' · transmisja':''}</span></summary>
+<div style="display:flex;flex-wrap:wrap;gap:24px;margin-top:16px">${arcList('Wyścig',e.wyscig)}${arcList('Kwalifikacje',e.kwal)}</div>
+<div class="grid gridfit" style="margin-top:16px">${V.filter(x=>x.id.startsWith('a:'+e.id+':')).map(x=>`<article class="card vid"><button type="button" class="vid-p" data-vid="${esc(x.id)}" aria-label="Odtwórz: ${esc(x.tytul)}"><span class="vid-pv">${VPN[x.v.p]}</span><span class="vid-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></button><div class="vid-b"><a class="vid-l" href="${esc(vidCanon(x.v))}" target="_blank" rel="noopener noreferrer">Otwórz w ${VPN[x.v.p]}</a></div></article>`).join('')}</div></details>`).join('')).join('');
+}
+function arcAdmin(){
+  const e=ADM.edit&&ADM.edit.t==='arc'?ADM.edit.v:null, x=e||{};
+  const R=((ST&&ST.R)||[]).filter(r=>r.done);
+  const rows=arcRaw().map(a=>`<div class="adm-row"><span style="flex:1 1 280px;min-width:0"><b>${esc(a.gp)}</b><br><span class="mu sm">Sezon ${esc(a.sezon)}${a.data?' · '+esc(a.data):''}</span></span><span class="row"><button type="button" class="btn2 btn-sm" data-a="editArc" data-k="${esc(a.id)}">Edytuj</button><button type="button" class="btn2 btn-sm" data-a="rmArc" data-k="${esc(a.id)}">Usuń</button></span></div>`).join('')||'<p class="mu sm">Archiwum jest puste.</p>';
+  return `<div class="card adm-card"><h2 class="tw h3">${e?'Edytuj wpis':'Dodaj do archiwum'}</h2>
+${!e&&R.length?`<div class="field" style="margin-bottom:16px"><label for="a_arnd">Skopiuj z rundy bieżącego sezonu (opcjonalnie)</label><select id="a_arnd"><option value="">Wpisz ręcznie</option>${R.map(r=>`<option value="${r.runda}">${esc(r.gp)}</option>`).join('')}</select></div>`:''}
+<div class="adm-grid">${fld('a_asez','Sezon',e?x.sezon:D.sezon)}${fld('a_agp','Nazwa wyścigu',x.gp)}${fld('a_adat','Data',x.data,'date')}</div>
+${area('a_awys','Wyniki wyścigu (jeden kierowca w linii, od P1; po nicku możesz dopisać czas)',(x.wyscig||[]).join('\n'),8)}
+${area('a_akw','Kwalifikacje (opcjonalnie)',(x.kwal||[]).join('\n'),5)}
+${area('a_alink','Linki do transmisji (YouTube, Vimeo lub Twitch, po jednym w linii)',(x.linki||[]).join('\n'),3)}
+<div class="row"><button type="button" class="btn btn-sm" data-a="saveArc">${e?'Zapisz zmiany':'Dodaj do archiwum'}</button>${e?'<button type="button" class="btn2 btn-sm" data-a="cancelEdit" style="margin-top:8px">Anuluj</button>':''}</div></div><div class="card adm-card"><h2 class="tw h3">Wpisy w archiwum</h2>${rows}</div>`;
+}
+document.addEventListener('change',ev=>{
+  if(!ev.target||ev.target.id!=='a_arnd') return;
+  const r=ST.R.find(z=>String(z.runda)===ev.target.value); if(!r||!r.w) return;
+  const w=r.w, T=w.czasy||{}, put=(id,v)=>{const f=document.getElementById(id); if(f) f.value=v;};
+  put('a_asez',D.sezon); put('a_agp',r.gp); put('a_adat',r.d?ymd(r.d):'');
+  put('a_awys',[...(w.wyscig||[]).map(n=>{const t=T[n]||{}; return (n+' '+(t.czas||(t.strata?'+'+t.strata:''))).trim();}),...(w.dnf||[]).map(n=>n+' DNF')].join('\n'));
+  put('a_akw',(w.kwalifikacje||[]).join('\n'));
+});
+function arcClick(a,k){
+  if(a==='editArc'){ const x=arcRaw().find(z=>z.id===k); if(x){ ADM.edit={t:'arc',v:x}; renderAdmin(); $('#admView').scrollIntoView({behavior:'smooth'}); } return; }
+  const id=ADM.edit&&ADM.edit.t==='arc'?ADM.edit.v.id:null;
+  const put=(n,L)=>{ if(L.length) n.ustaw.archiwum=L; else delete n.ustaw.archiwum; };
+  if(a==='rmArc'){ if(!confirm('Usunąć ten wpis z archiwum?')) return; ADM.edit=null; return admDo(n=>put(n,arcRaw().filter(z=>z.id!==k)),'Usunięto wpis'); }
+  const f={id:id||'r'+Date.now().toString(36),sezon:iv('a_asez'),gp:iv('a_agp'),data:iv('a_adat'),wyscig:lines('a_awys'),kwal:lines('a_akw'),linki:lines('a_alink')};
+  if(!f.sezon||!f.gp){ toast('Podaj sezon i nazwę wyścigu'); return; }
+  if(!f.wyscig.length&&!f.kwal.length&&!f.linki.length){ toast('Dodaj wyniki albo link do transmisji'); return; }
+  const bad=f.linki.find(u=>!vidParse(u)); if(bad){ toast('Nie rozpoznaję linku: '+bad,5000); return; }
+  return admDo(n=>{ const L=arcRaw().filter(z=>z.id!==f.id); L.push(f); put(n,L); ADM.edit=null; },'Zapisano w archiwum');
+}
+const VIEWS={archiwum:renderArc,kalendarz:renderCal,gp:renderGP,wyniki:renderRes,klasyfikacja:renderStand,stawka:renderGrid,zapisy:renderJoin,start:renderStart,rlt:renderRLT,live:renderLive,admin:renderAdmin};
 function route(){
   const h=decodeURIComponent(location.hash.replace(/^#\/?/,''));
   let [p,a]=h.split('/'); if(!p||!$(`.page[data-page="${p}"]`)) p='start';
