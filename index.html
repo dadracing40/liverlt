@@ -5159,7 +5159,8 @@ function arcAdmin(){
   const e=ADM.edit&&ADM.edit.t==='arc'?ADM.edit.v:null, x=e||{};
   const R=((ST&&ST.R)||[]).filter(r=>r.done);
   const rows=arcRaw().map(a=>`<div class="adm-row"><span style="flex:1 1 280px;min-width:0"><b>${esc(a.gp)}</b><br><span class="mu sm">Sezon ${esc(a.sezon)}${a.data?' · '+esc(a.data):''}</span></span><span class="row"><button type="button" class="btn2 btn-sm" data-a="editArc" data-k="${esc(a.id)}">Edytuj</button><button type="button" class="btn2 btn-sm" data-a="rmArc" data-k="${esc(a.id)}">Usuń</button></span></div>`).join('')||'<p class="mu sm">Archiwum jest puste.</p>';
-  return `<div class="card adm-card"><h2 class="tw h3">${e?'Edytuj wpis':'Dodaj do archiwum'}</h2>
+  const imp=e?'':`<div class="card adm-card"><h2 class="tw h3">Import z Racing League Tools</h2><p class="mu sm" style="margin-bottom:16px">Wybierz pliki JSON z eksportu „Season Statistics” (cały sezon) albo „Event” / „Session” (pojedyncze rundy). Można zaznaczyć kilka naraz. Bieżące wyniki i klasyfikacje się nie zmienią.</p><div class="adm-grid">${fld('a_isez','Numer lub nazwa sezonu z tych plików','')}<div class="field"><label for="a_arlt">Pliki JSON</label><input id="a_arlt" type="file" accept=".json,application/json" multiple></div></div></div>`;
+  return imp+`<div class="card adm-card"><h2 class="tw h3">${e?'Edytuj wpis':'Dodaj do archiwum'}</h2>
 ${!e&&R.length?`<div class="field" style="margin-bottom:16px"><label for="a_arnd">Skopiuj z rundy bieżącego sezonu (opcjonalnie)</label><select id="a_arnd"><option value="">Wpisz ręcznie</option>${R.map(r=>`<option value="${r.runda}">${esc(r.gp)}</option>`).join('')}</select></div>`:''}
 <div class="adm-grid">${fld('a_asez','Sezon',e?x.sezon:D.sezon)}${fld('a_agp','Nazwa wyścigu',x.gp)}${fld('a_adat','Data',x.data,'date')}</div>
 ${area('a_awys','Wyniki wyścigu (jeden kierowca w linii, od P1; po nicku możesz dopisać czas)',(x.wyscig||[]).join('\n'),8)}
@@ -5174,6 +5175,36 @@ document.addEventListener('change',ev=>{
   put('a_asez',D.sezon); put('a_agp',r.gp); put('a_adat',r.d?ymd(r.d):'');
   put('a_awys',[...(w.wyscig||[]).map(n=>{const t=T[n]||{}; return (n+' '+(t.czas||(t.strata?'+'+t.strata:''))).trim();}),...(w.dnf||[]).map(n=>n+' DNF')].join('\n'));
   put('a_akw',(w.kwalifikacje||[]).join('\n'));
+});
+/* zamienia eksport RLT na wpisy archiwum; dane bieżącego sezonu odkładamy na bok i przywracamy */
+function arcFromRLT(j,sezon){
+  const typ=detect(j), keep=D;
+  if(!(typ==='runda'||(typ==='sezon'&&j.seasonStatistics))) return [];
+  try{
+    D=base(); Object.assign(D,{kalendarz:[],wyniki:{},kierowcy:[],rezerwowi:[]}); maps();
+    if(typ==='runda') applyEvent(j); else applySeason(j);
+    return Object.keys(D.wyniki).map(Number).sort((a,b)=>a-b).map(r=>{
+      const w=D.wyniki[r], c=D.kalendarz.find(x=>Number(x.runda)===r)||{}, T=w.czasy||{}, P=w.punkty||{};
+      const line=(n,dnf)=>{const t=T[n]||{}, czas=dnf?(w.status&&w.status[n])||'DNF':(t.czas||t.strata||''); return [n,czas,P[n]?P[n]+' pkt':''].filter(Boolean).join(' · ');};
+      return {sezon,gp:c.gp||('Runda '+r),data:String(c.data||'').slice(0,10),wyscig:[...(w.wyscig||[]).map(n=>line(n)),...(w.dnf||[]).map(n=>line(n,true))],kwal:w.kwalifikacje||[],linki:[]};
+    }).filter(e=>e.wyscig.length||e.kwal.length);
+  } finally { D=keep; maps(); }
+}
+document.addEventListener('change',async ev=>{
+  if(!ev.target||ev.target.id!=='a_arlt') return;
+  const inp=ev.target, files=[...inp.files], sezon=iv('a_isez');
+  if(!files.length) return;
+  if(!sezon){ inp.value=''; toast('Najpierw wpisz, który to sezon',4000); return; }
+  const found=[], bad=[];
+  for(const f of files){ try{ const E=arcFromRLT(JSON.parse(await f.text()),sezon); if(E.length) found.push(...E); else bad.push(f.name); }catch(x){ console.error(x); bad.push(f.name); } }
+  inp.value='';
+  const warn=bad.length?'Nie odczytałem wyników z: '+bad.join(', '):'';
+  if(!found.length){ toast(warn,6000); return; }
+  if(!confirm(`Znaleziono rund: ${found.length} (sezon ${sezon}). Dodać do archiwum? Wpisy o tej samej nazwie i dacie zostaną zaktualizowane.${warn?'\n\n'+warn:''}`)) return;
+  admDo(n=>{ const L=arcRaw().slice(), stamp=Date.now().toString(36);
+    found.forEach((f,i)=>{ const at=L.findIndex(z=>String(z.sezon)===sezon&&z.gp===f.gp&&(z.data||'')===f.data);
+      if(at>=0) L[at]={...f,id:L[at].id,linki:L[at].linki||[]}; else L.push({...f,id:'r'+stamp+i}); });
+    n.ustaw.archiwum=L; },'Zaimportowano rundy: '+found.length);
 });
 function arcClick(a,k){
   if(a==='editArc'){ const x=arcRaw().find(z=>z.id===k); if(x){ ADM.edit={t:'arc',v:x}; renderAdmin(); $('#admView').scrollIntoView({behavior:'smooth'}); } return; }
