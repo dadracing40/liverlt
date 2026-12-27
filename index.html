@@ -5196,10 +5196,16 @@ function arcTable(head,rows){
   if(!rows.length) return '<p class="mu">Brak danych.</p>';
   return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col" style="width:10%">Poz.</th>${head.map((h,i)=>`<th scope="col"${i?'':' style="width:34%"'}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<3?'top':''}"><td class="pos">${i+1}</td>${r.map((c,j)=>j?`<td class="mu">${esc(c??'')}</td>`:`<th scope="row">${esc(c)}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
+/* tabela kwalifikacji w tym samym układzie co na stronie Grand Prix */
+function arcQuali(e){
+  const K=e.kwal.map(arcLine), qc=K.map((x,i)=>(e.qc&&e.qc[i])||x.czas), T=qc.some(Boolean);
+  const W=T?[10,50,25,15]:[10,60,30], H=['Poz.','Kierowca','Zespół','Czas'];
+  return arcWith(e,()=>`<h3 class="tw" style="margin:24px 0 10px">${flagImg(e,'flag-i')}${esc(e.gp)}</h3><div class="tbl-wrap"><table class="tbl"><caption class="sr">Wyniki kwalifikacji</caption><thead><tr>${W.map((w,i)=>`<th scope="col"${i===3?' class="num"':''} style="width:${w}%">${H[i]}</th>`).join('')}</tr></thead><tbody>${K.map((x,i)=>`<tr class="${i<3?'top':''}"><td class="pos">${i+1}</td><th scope="row">${drvCell(x.n)}${i===0?' <span class="chip on" style="margin-left:8px">Pole position</span>':''}</th><td class="mu">${esc(teamName(x.n))}</td>${T?`<td class="num mu">${esc(qc[i]||'—')}</td>`:''}</tr>`).join('')}</tbody></table></div>`);
+}
 function arcSeason(se,E,V){
   const off=arcTabs().find(t=>String(t.sezon)===se), C=off||arcCalc(E);
   const note=off?'':'<p class="mu sm" style="margin-bottom:12px">Policzone z wyników wyścigów w archiwum.</p>';
-  const q=E.filter(e=>e.kwal&&e.kwal.length).map(e=>`<h3 class="tw" style="margin:24px 0 10px">${esc(e.gp)}</h3>`+arcTable(['Kierowca','Czas'],e.kwal.map((l,i)=>{const x=arcLine(l);return [x.n,(e.qc&&e.qc[i])||x.czas||'—'];}))).join('')||'<p class="mu">Brak danych.</p>';
+  const q=E.filter(e=>e.kwal&&e.kwal.length).map(arcQuali).join('')||'<p class="mu">Brak danych.</p>';
   const P=[['Wyścigi',E.map(e=>arcCard(e,V)).join('')],['Kwalifikacje',q],
     ['Klasyfikacja kierowców',note+arcTable(['Kierowca','Zespół','Punkty','Wygrane','Podia'],C.d||[])],
     ['Klasyfikacja konstruktorów',note+arcTable(['Zespół','Punkty','Wygrane','Podia'],C.c||[])]];
