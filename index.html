@@ -5276,7 +5276,7 @@ function arcCard(e,V){
     const pod=w.wyscig.slice(0,3).map((n,i)=>`<div class="p${i+1}"><span class="p">P${i+1}</span>${drvCell(n)}<span class="mu sm">${esc(teamName(n))}</span></div>`).join('');
     const full=w.wyscig.length?resultsHTML({done:true,w}).replace(srcChip(),''):arcList('Kwalifikacje',K);
     const d=e.data?dMid(new Date(e.data+'T12:00:00')):'';
-    return `<div style="margin-bottom:12px"><article class="card res"><div class="res-h"><span class="lbl">${[e.runda?'Runda '+pad(e.runda):'',d].filter(Boolean).join(' · ')}</span><b class="tw">${flagImg(e,'flag-i')}${esc(e.gp)}</b><span class="mu sm">${[K[0]?'Pole: '+esc(K[0]):'',e.fl?'Najszybsze okr.: '+esc(e.fl):'',e.kd?'Kierowca dnia: '+esc(e.kd):''].filter(Boolean).join(' · ')}</span></div><div class="podium">${pod}</div><button type="button" class="btn2 btn-sm" data-arc="${esc(e.id)}" aria-expanded="false">${vids.length?(L.length||K.length?'Wyniki i transmisja':'Transmisja'):'Pełne wyniki'}</button></article>
+    return `<div style="margin-bottom:12px"><article class="card res"><div class="res-h"><span class="lbl">${[e.runda?'Runda '+pad(e.runda):'',d].filter(Boolean).join(' · ')}</span><b class="tw">${flagImg(e,'flag-i')}${esc(e.gp)}</b><span class="mu sm">${[K[0]?'Pole: '+esc(K[0]):'',e.fl?'Najszybsze okr.: '+esc(e.fl)+(e.flt?' ('+esc(e.flt)+')':''):'',e.kd?'Kierowca dnia: '+esc(e.kd):''].filter(Boolean).join(' · ')}</span></div><div class="podium">${pod}</div><button type="button" class="btn2 btn-sm" data-arc="${esc(e.id)}" aria-expanded="false">${vids.length?(L.length||K.length?'Wyniki i transmisja':'Transmisja'):'Pełne wyniki'}</button></article>
 <div class="gp-body" data-arcb="${esc(e.id)}" hidden style="display:none;padding:16px 0 32px">${L.length||K.length?full:''}<div class="grid gridfit" style="margin-top:16px">${vids.map(x=>`<article class="card vid"><button type="button" class="vid-p" data-vid="${esc(x.id)}" aria-label="Odtwórz: ${esc(x.tytul)}"><span class="vid-pv">${VPN[x.v.p]}</span><span class="vid-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></button><div class="vid-b"><a class="vid-l" href="${esc(vidCanon(x.v))}" target="_blank" rel="noopener noreferrer">Otwórz w ${VPN[x.v.p]}</a></div></article>`).join('')}</div></div></div>`;
   });
 }
@@ -5365,6 +5365,8 @@ ${!e&&R.length?`<div class="field" style="margin-bottom:16px"><label for="a_arnd
 <div class="adm-grid">${fld('a_asez','Sezon',e?x.sezon:D.sezon)}${fld('a_agp','Nazwa wyścigu',x.gp)}${fld('a_adat','Data',x.data,'date')}</div>
 ${area('a_awys','Wyniki wyścigu (jeden kierowca w linii, od P1; po nicku możesz dopisać czas)',(x.wyscig||[]).join('\n'),8)}
 ${area('a_akw','Kwalifikacje (opcjonalnie)',(x.kwal||[]).join('\n'),5)}
+<div class="adm-grid">${fld('a_afl','Najszybsze okrążenie (nick)',x.fl)}${fld('a_aflt','Czas najszybszego okrążenia',x.flt)}${fld('a_akd','Kierowca dnia (nick)',x.kd)}</div>
+${area('a_aop','Opony (jeden kierowca w linii, np. Nick: S M H)',x.opony,6)}
 ${area('a_alink','Linki do transmisji (YouTube, Vimeo lub Twitch, po jednym w linii)',(x.linki||[]).join('\n'),3)}
 <div class="row"><button type="button" class="btn btn-sm" data-a="saveArc">${e?'Zapisz zmiany':'Dodaj do archiwum'}</button>${e?'<button type="button" class="btn2 btn-sm" data-a="cancelEdit" style="margin-top:8px">Anuluj</button>':''}</div></div><div class="card adm-card"><h2 class="tw h3">Wpisy w archiwum</h2>${rows}${arcRaw().length||arcTabs().length?'<div class="row" style="margin-top:16px"><button type="button" class="btn2 btn-sm" data-a="rmArcAll">Usuń całe archiwum</button></div>':''}</div>`;
 }
@@ -5375,6 +5377,8 @@ document.addEventListener('change',ev=>{
   put('a_asez',D.sezon); put('a_agp',r.gp); put('a_adat',r.d?ymd(r.d):'');
   put('a_awys',[...(w.wyscig||[]).map(n=>{const t=T[n]||{}; return (n+' '+(t.czas||(t.strata?'+'+t.strata:''))).trim();}),...(w.dnf||[]).map(n=>n+' DNF')].join('\n'));
   put('a_akw',(w.kwalifikacje||[]).join('\n'));
+  put('a_afl',w.najszybsze||''); put('a_aflt',w.najszybszeCzas||''); put('a_akd',w.kd||'');
+  put('a_aop',w.oponyMeta?'':Object.entries(w.opony||{}).map(([k,a])=>k+': '+a.join(' ')).join('\n'));
 });
 /* zamienia eksport RLT na wpisy archiwum; dane bieżącego sezonu odkładamy na bok i przywracamy */
 function arcFromRLT(j,sezon){
@@ -5407,7 +5411,7 @@ document.addEventListener('change',async ev=>{
   if(!confirm(`Znaleziono rund: ${found.length} (sezon ${sezon}). Dodać do archiwum? Wpisy o tej samej nazwie i dacie zostaną zaktualizowane.${warn?'\n\n'+warn:''}`)) return;
   admDo(n=>{ const L=arcRaw().slice(), stamp=Date.now().toString(36);
     found.forEach((f,i)=>{ const at=L.findIndex(z=>String(z.sezon)===sezon&&z.gp===f.gp&&(z.data||'')===f.data);
-      if(at>=0) L[at]={...f,id:L[at].id,linki:L[at].linki||[]}; else L.push({...f,id:'r'+stamp+i}); });
+      if(at>=0) L[at]={...L[at],...f,fl:f.fl||L[at].fl||'',flt:f.flt||L[at].flt||'',id:L[at].id,linki:L[at].linki||[]}; else L.push({...f,id:'r'+stamp+i}); });
     n.ustaw.archiwum=L; if(tab) n.ustaw.archiwumTab=[...arcTabs().filter(t=>String(t.sezon)!==sezon),tab]; },'Zaimportowano rundy: '+found.length);
 });
 function arcClick(a,k){
@@ -5417,13 +5421,13 @@ function arcClick(a,k){
   if(a==='rmArcLogo') return admDo(n=>arcPutLogos(n,arcLogos().filter(x=>x.t!==k)),'Usunięto logo');
   if(a==='rmArcAll'){ if(!confirm(`Usunąć CAŁE archiwum ligi ${LG.nazwa} (wpisy: ${arcRaw().length}), razem z klasyfikacjami i linkami do transmisji? Tej operacji nie można cofnąć.`)) return; ADM.edit=null; return admDo(n=>{ delete n.ustaw.archiwum; delete n.ustaw.archiwumTab; },'Usunięto całe archiwum'); }
   if(a==='rmArc'){ if(!confirm('Usunąć ten wpis z archiwum?')) return; ADM.edit=null; return admDo(n=>put(n,arcRaw().filter(z=>z.id!==k)),'Usunięto wpis'); }
-  const f={id:id||'r'+Date.now().toString(36),sezon:iv('a_asez'),gp:iv('a_agp'),data:iv('a_adat'),wyscig:lines('a_awys'),kwal:lines('a_akw'),linki:lines('a_alink')};
+  const f={id:id||'r'+Date.now().toString(36),sezon:iv('a_asez'),gp:iv('a_agp'),data:iv('a_adat'),wyscig:lines('a_awys'),kwal:lines('a_akw'),linki:lines('a_alink'),fl:iv('a_afl').trim(),flt:iv('a_aflt').trim(),kd:iv('a_akd').trim(),opony:lines('a_aop').join('\n')};
   if(!f.sezon||!f.gp){ toast('Podaj sezon i nazwę wyścigu'); return; }
   if(!f.wyscig.length&&!f.kwal.length&&!f.linki.length){ toast('Dodaj wyniki albo link do transmisji'); return; }
+  const zle=oponyParse(f.opony).zle;
+  if(zle.length){ toast('Nie rozumiem linii z oponami: „'+zle[0]+'”. Format: Nick: S M H',6000); return; }
   const bad=f.linki.find(u=>!vidParse(u)); if(bad){ toast('Nie rozpoznaję linku: '+bad,5000); return; }
   return admDo(n=>{ const old=arcRaw().find(z=>z.id===f.id), L=arcRaw().filter(z=>z.id!==f.id); if(old&&old.kwal&&old.kwal.join()!==f.kwal.join()) delete old.qc;
-    const rr=ST.R.find(z=>String(z.runda)===iv('a_arnd')), rw=rr&&rr.w;
-    if(rw) Object.assign(f,{fl:rw.najszybsze||'',flt:rw.najszybszeCzas||'',kd:rw.kd||'',opony:rw.oponyMeta?'':Object.entries(rw.opony||{}).map(([k,a])=>k+': '+a.join(' ')).join('\n')});
     L.push({...old,...f}); put(n,L); ADM.edit=null; },'Zapisano w archiwum');
 }
 const VIEWS={archiwum:renderArc,kalendarz:renderCal,gp:renderGP,wyniki:renderRes,klasyfikacja:renderStand,stawka:renderGrid,zapisy:renderJoin,start:renderStart,rlt:renderRLT,live:renderLive,admin:renderAdmin};
