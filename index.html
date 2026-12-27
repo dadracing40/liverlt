@@ -3257,7 +3257,7 @@ function applyEvent(j){
   mergeRound(r,e.track&&e.track.trackName,null,e.eventDate);
   const ss=j.sessions||(j.session?[j.session]:[]), typ=s=>s.sessionInfo&&s.sessionInfo.sessionType;
   const races=ss.filter(s=>typ(s)==='Race'), quals=ss.filter(s=>/qualif|shootout/i.test(typ(s)||'')).sort((a,b)=>(a.sessionInfo.sessionPosition||0)-(b.sessionInfo.sessionPosition||0));
-  const spr=x=>{const i=x.sessionInfo||{};return /sprint|shootout/i.test([i.sessionType,i.raceType,i.qualificationType,i.sessionCaption].join(' '))||!!(x.raceDetails&&x.raceDetails.isMajorRace===false);};
+  const spr=x=>{const i=x.sessionInfo||{};return /sprint|shootout/i.test([i.sessionType,i.raceType,i.qualificationType,i.sessionCaption].join(' '))||/\s1$/.test(String(i.sessionCaption||'').trim())||!!(x.raceDetails&&x.raceDetails.isMajorRace===false);};
   const main=races.filter(x=>!spr(x)), race=main.find(x=>x.raceDetails&&x.raceDetails.isMajorRace)||main[main.length-1];
   const sprint=races.filter(spr).pop();
   let sq=quals.find(spr), q=quals.filter(x=>!spr(x)).pop();
