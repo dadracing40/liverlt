@@ -1428,7 +1428,7 @@ const LIGA = {
   kolor: "#FF5B1F",  // kolor wiodący strony (przyciski, akcenty, paski). Każda liga może mieć własny: w LIGI niżej albo w panelu admina (Ustawienia → Kolor strony).
   logo: "",   // logo ligi. Pusto = domyślna szachownica. Wgrasz je w panelu admina (Ustawienia → Logo ligi) albo wpiszesz nazwę pliku obok strony, np. "logo.png".
   filmy: [],  // filmy na stronie głównej: { url: "https://www.youtube.com/watch?v=...", tytul: "Nazwa filmu" }. Działają linki z YouTube, Vimeo i Twitch. Wygodniej dodasz je w panelu admina (zakładka Filmy) albo w trybie edycji strony.
-  linki: { discord: "", youtube: "", twitch: "", instagram: "", tiktok: "" },
+  linki: { discord: "", youtube: "", twitch: "", instagram: "", facebook: "", tiktok: "" },
   formularz: "", // opcjonalnie adres usługi formularzy (np. Formspree). Pusto = zgłoszenie do skopiowania na Discord.
   worker: "https://dad-zgloszenia.dadracing40.workers.dev",    // adres Workera Cloudflare, który przyjmuje zgłoszenia (instrukcja: INSTRUKCJA-cloudflare.md). Adres webhooka Discorda trzymasz WYŁĄCZNIE w sekretach Workera.
   turnstile: "0x4AAAAAAGra8x6MaMpVNkpf", // publiczny klucz witryny (site key) widżetu Cloudflare Turnstile
@@ -4429,7 +4429,7 @@ function admTab(){
   }
   if(t==='set'){
     const L=D.linki||{};
-    return `<div class="card adm-card"><h2 class="tw h3">Ustawienia ligi</h2><div class="adm-grid">${fld('a_naz','Nazwa ligi',D.nazwa)}${fld('a_sez','Numer sezonu',D.sezon,'number')}</div>${logoBox('a_logo')}${kolorBox('a_kol')}<label style="display:flex;gap:10px;align-items:center;margin:16px 0"><input type="checkbox" id="a_zap" ${D.zapisyOtwarte?'checked':''}> <span>Zapisy otwarte <span class="mu sm">· odznacz i zapisz, żeby zablokować formularz zapisów</span></span></label><label style="display:flex;gap:10px;align-items:center;margin:0 0 16px"><input type="checkbox" id="a_kal" ${D.kalendarzWidoczny?'checked':''}> <span>Kalendarz widoczny <span class="mu sm">· odznacz i zapisz, żeby ukryć kalendarz przed odwiedzającymi (admin widzi go zawsze)</span></span></label><div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>fld('a_l_'+k,cap(k),L[k]||'')).join('')}</div>${D.webhook?'<div class="errs" role="status" style="margin-bottom:16px"><span>W bazie jest zapisany stary webhook zgłoszeń, który był publicznie widoczny. Kliknij Zapisz, żeby go usunąć, a na Discordzie usuń ten webhook i utwórz nowy. Nowy adres wpisz tylko w sekretach Workera Cloudflare.</span></div>':''}<div class="adm-grid">${fld('a_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${fld('a_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>${area('a_ust','Ustawienia lobby (każde w osobnym wierszu, np. Pogoda: Dynamiczna)',(D.ustawienia||[]).map(([k,v])=>k+': '+v).join('\n'),10)}<button type="button" class="btn btn-sm" data-a="saveSet">Zapisz</button></div>`;
+    return `<div class="card adm-card"><h2 class="tw h3">Ustawienia ligi</h2><div class="adm-grid">${fld('a_naz','Nazwa ligi',D.nazwa)}${fld('a_sez','Numer sezonu',D.sezon,'number')}</div>${logoBox('a_logo')}${kolorBox('a_kol')}<label style="display:flex;gap:10px;align-items:center;margin:16px 0"><input type="checkbox" id="a_zap" ${D.zapisyOtwarte?'checked':''}> <span>Zapisy otwarte <span class="mu sm">· odznacz i zapisz, żeby zablokować formularz zapisów</span></span></label><label style="display:flex;gap:10px;align-items:center;margin:0 0 16px"><input type="checkbox" id="a_kal" ${D.kalendarzWidoczny?'checked':''}> <span>Kalendarz widoczny <span class="mu sm">· odznacz i zapisz, żeby ukryć kalendarz przed odwiedzającymi (admin widzi go zawsze)</span></span></label><div class="adm-grid">${['discord','youtube','twitch','instagram','facebook','tiktok'].map(k=>fld('a_l_'+k,cap(k),L[k]||'')).join('')}</div>${D.webhook?'<div class="errs" role="status" style="margin-bottom:16px"><span>W bazie jest zapisany stary webhook zgłoszeń, który był publicznie widoczny. Kliknij Zapisz, żeby go usunąć, a na Discordzie usuń ten webhook i utwórz nowy. Nowy adres wpisz tylko w sekretach Workera Cloudflare.</span></div>':''}<div class="adm-grid">${fld('a_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${fld('a_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>${area('a_ust','Ustawienia lobby (każde w osobnym wierszu, np. Pogoda: Dynamiczna)',(D.ustawienia||[]).map(([k,v])=>k+': '+v).join('\n'),10)}<button type="button" class="btn btn-sm" data-a="saveSet">Zapisz</button></div>`;
   }
   return `<div class="card adm-card"><h2 class="tw h3">Wszystkie ręczne zmiany (JSON)</h2><p class="mu sm">Dla zaawansowanych. Klucz <code>ustaw</code> nadpisuje dowolne pole bloku DANE LIGI (np. <code>ustawienia</code>, <code>zespoly</code>, <code>linki</code>). Pozostałe klucze: <code>dodaj</code>, <code>usun</code>, <code>zmien</code>, <code>kalendarz</code>, <code>wyniki</code>, <code>teksty</code> i <code>napisy</code> (teksty zmienione w trybie edycji).</p>${area('a_json','',JSON.stringify(OV||{},null,2),16)}<div class="row" style="margin-top:20px"><button type="button" class="btn btn-sm" data-a="saveJson" style="margin-top:0">Zapisz JSON</button><button type="button" class="btn2 btn-sm" data-a="clearAll">Usuń wszystkie ręczne zmiany</button></div></div>`;
 }
@@ -4574,7 +4574,7 @@ async function admClick(a,k){
   if(a==='resetRes') return admDo(n=>{dodatkiPut(n,ADM.round); delete n.wyniki[ADM.round]; n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==Number(ADM.round));},'Przywrócono');
   if(a==='logoRm'){ logoRm('a_logo'); return; }
   if(a==='kolorRst'){ kolorRst('a_kol'); return; }
-  if(a==='saveSet') return admDo(n=>{logoPut(n); kolorPut(n,'a_kol'); const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=linkIn(x,iv('a_l_'+x));});
+  if(a==='saveSet') return admDo(n=>{logoPut(n); kolorPut(n,'a_kol'); const L={}; ['discord','youtube','twitch','instagram','facebook','tiktok'].forEach(x=>{L[x]=linkIn(x,iv('a_l_'+x));});
     n.ustaw.nazwa=iv('a_naz')||D.nazwa; n.ustaw.sezon=Number(iv('a_sez'))||D.sezon; n.ustaw.zapisyOtwarte=!!iv('a_zap'); n.ustaw.kalendarzWidoczny=!!iv('a_kal'); n.ustaw.linki=L;
     delete n.ustaw.webhook; /* adres webhooka trzymamy w sekretach Workera, nie w publicznej bazie */
     const lb=iv('a_lob'), od=iv('a_odp'); if(lb!=='') n.ustaw.lobbyMin=Math.max(0,Number(lb)||0); if(od!=='') n.ustaw.odprawaMin=Math.max(0,Number(od)||0);
@@ -5373,7 +5373,7 @@ ${logoBox('e_logo')}
 ${kolorBox('e_kol')}
 <label class="edchk"><input type="checkbox" id="e_zap" ${D.zapisyOtwarte?'checked':''}> <span>Zapisy otwarte <span class="mu sm">· odznacz i zapisz, żeby zablokować formularz zapisów</span></span></label>
 <label class="edchk"><input type="checkbox" id="e_kal" ${D.kalendarzWidoczny?'checked':''}> <span>Kalendarz widoczny <span class="mu sm">· odznacz i zapisz, żeby ukryć kalendarz przed odwiedzającymi (admin widzi go zawsze)</span></span></label>
-<div class="adm-grid">${['discord','youtube','twitch','instagram','tiktok'].map(k=>edF('e_l_'+k,cap(k)+' (link)',L[k]||'','url')).join('')}</div>
+<div class="adm-grid">${['discord','youtube','twitch','instagram','facebook','tiktok'].map(k=>edF('e_l_'+k,cap(k)+' (link)',L[k]||'','url')).join('')}</div>
 ${D.webhook?'<p class="mu sm">W bazie jest zapisany stary, publiczny webhook zgłoszeń. Zapisz ustawienia, żeby go usunąć, i utwórz na Discordzie nowy.</p>':''}`,
     edB('save','Zapisz','btn')+edB('close','Anuluj'));
 }
@@ -5381,7 +5381,7 @@ const linkIn=(x,v)=>{const t=String(v||'').trim(); if(!t) return ''; const u=saf
 function edLigaAct(a){
   if(a==='logoRm'){ logoRm('e_logo'); return; }
   if(a==='kolorRst'){ kolorRst('e_kol'); return; }
-  if(a==='save') return edDo(n=>{ logoPut(n); kolorPut(n,'e_kol'); const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=linkIn(x,edV('e_l_'+x));});
+  if(a==='save') return edDo(n=>{ logoPut(n); kolorPut(n,'e_kol'); const L={}; ['discord','youtube','twitch','instagram','facebook','tiktok'].forEach(x=>{L[x]=linkIn(x,edV('e_l_'+x));});
     n.ustaw.nazwa=edV('e_naz')||D.nazwa; n.ustaw.sezon=Number(edV('e_sez'))||D.sezon; n.ustaw.zapisyOtwarte=!!edV('e_zap'); n.ustaw.kalendarzWidoczny=!!edV('e_kal'); n.ustaw.linki=L;
     delete n.ustaw.webhook; },'Zapisano ustawienia ligi');
 }
@@ -5635,7 +5635,7 @@ function bind(){
   $$('[data-bind]').forEach(e=>{const v=B[e.dataset.bind];if(v!==undefined)e.textContent=v;});
   document.documentElement.setAttribute('data-zapisy',zapOn()?'on':'off'); calGate(); lkGate();
   $$('[data-discord]').forEach(a=>{if(D.linki.discord){a.href=D.linki.discord;a.target='_blank';a.rel='noopener noreferrer';}});
-  const S=[['discord','chat','Discord'],['youtube','play','YouTube'],['twitch','play','Twitch'],['instagram','cam','Instagram'],['tiktok','note','TikTok']].filter(([k])=>D.linki[k]);
+  const S=[['discord','chat','Discord'],['youtube','play','YouTube'],['twitch','play','Twitch'],['instagram','cam','Instagram'],['facebook','chat','Facebook'],['tiktok','note','TikTok']].filter(([k])=>D.linki[k]);
   $('#soc').innerHTML=S.map(([k,i,l])=>`<a href="${esc(D.linki[k])}" target="_blank" rel="noopener noreferrer" aria-label="${l}" title="${l}">${ico(i)}</a>`).join('');
   if(DEMO) $('#demoBar').hidden=false;
 }
