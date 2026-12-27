@@ -311,6 +311,8 @@ body.menu-open{overflow:hidden}body.menu-open .mnav{display:flex}
 .kv div:last-child{border-bottom:1px solid var(--line)}
 .kv dt{color:var(--mu)}.kv dd{font-weight:600;text-align:right}
 .sumrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.sumrow:has(>:nth-child(4)){grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.tbl .opc{white-space:nowrap;padding-left:8px;padding-right:8px}.tbl .opc .tyre{margin-right:3px}
 .sumrow>div{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
 .gp-nav{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:40px}
 .gp-nav a{display:flex;flex-direction:column;gap:4px;padding:18px 22px;min-width:240px}
@@ -763,6 +765,36 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 .soc a:hover{translate:0 -3px}
 }
 }
+
+/* ---------- kolory zespołów, lider, karty kierowców, telefon ---------- */
+.lead-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:center;padding:28px;border-left:6px solid var(--c);background:linear-gradient(110deg,color-mix(in srgb,var(--c) 28%,var(--s1)),var(--s1) 65%)}
+.lead-card .car{width:100%;height:auto}.lead-n{font-size:clamp(32px,5vw,60px);margin:8px 0;overflow-wrap:anywhere}.lead-card .btn2{margin-top:16px}
+.tbl .drv,.podium .drv{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 20%,transparent),transparent 80%);padding:4px 8px 4px 0}
+.team,.tcard{background-image:linear-gradient(170deg,color-mix(in srgb,var(--c) 18%,transparent),transparent 55%)}
+.team .seat .n{font-family:var(--disp);font-weight:900;font-size:32px;min-width:54px;color:color-mix(in srgb,var(--c) 75%,#fff)}
+.nr{background-image:linear-gradient(120deg,rgba(var(--acrgb),.14),transparent 55%)}
+@media (max-width:760px){.lead-card{grid-template-columns:minmax(0,1fr);padding:20px}}
+@media (max-width:600px){.gp-body .tbl th:nth-child(3),.gp-body .tbl td:nth-child(3){display:none}.podium .drv{font-size:17px}}
+
+/* ---------- wykończenie: pasek sezonu, nagłówki, tabele, karty ---------- */
+.season-bar{border-block:1px solid var(--line);background:var(--s1);padding:24px 0}
+.sb-track{display:flex;gap:3px}
+.sb-track a{flex:1;height:22px;position:relative;min-width:0}
+.sb-track a::after{content:"";position:absolute;inset:8px 0;background:var(--line2);transform:skewX(-24deg);transition:inset .15s}
+.sb-track a.done::after{background:var(--ac)}.sb-track a.next::after{background:#fff}
+.sb-track a:hover::after,.sb-track a:focus-visible::after{inset:3px 0}
+.hdr{box-shadow:0 2px 0 rgba(var(--acrgb),.55),0 12px 32px rgba(0,0,0,.35)}
+.sec-head .h2{position:relative;padding-left:20px}
+.sec-head .h2::before{content:"";position:absolute;left:0;top:.08em;bottom:.08em;width:7px;background:var(--ac);transform:skewX(-12deg)}
+.phead{background-image:linear-gradient(115deg,rgba(var(--acrgb),.13),transparent 45%)}
+.tbl thead th{border-bottom:2px solid var(--ac);font-size:13px}
+.tbl tbody tr:nth-child(even){background:rgba(255,255,255,.025)}
+.tbl tbody tr:hover{background:rgba(var(--acrgb),.09)}
+.tbl .pos,.tbl .pts,.tbl .num{font-variant-numeric:tabular-nums}
+a.card,article.card.res,article.card.vid{transition:border-color .2s,box-shadow .2s}
+a.card:hover,article.card.res:hover,article.card.vid:hover{border-color:rgba(var(--acrgb),.6);box-shadow:0 14px 36px rgba(0,0,0,.4)}
+footer{border-top:3px solid var(--ac)}
+@media (max-width:600px){.sb-track{gap:2px}}
 </style>
 </head>
 <body>
@@ -905,6 +937,8 @@ body.menu-open .mnav>:nth-child(2){animation-delay:.03s}body.menu-open .mnav>:nt
 </dl></div>
 </div>
 
+<div id="seasonBar" class="season-bar" data-cal hidden></div>
+<div class="sec" hidden><div class="wrap" id="topView" style="display:flex;flex-direction:column;gap:32px"></div></div>
 <section class="sec" data-cal><div class="wrap">
 <div class="sec-head"><div class="t"><p class="eyebrow" id="nextEyebrow">Następny wyścig</p><h2 class="disp h2" id="nextTitle">Runda 01</h2></div><a class="btn2" href="#/kalendarz">Pełny kalendarz</a></div>
 <div id="nextRace"></div>
@@ -1711,7 +1745,7 @@ function compute(){
   (D.zespoly||[]).forEach(t=>{t.kolor=safeColor(t.kolor);});
   [D.kierowcy||[],D.rezerwowi||[]].forEach(L=>L.forEach(k=>{if(k.nr!=null&&k.nr!==''){const v=Number(k.nr);k.nr=Number.isFinite(v)?v:null;}}));
   applyLive();
-  const R=D.kalendarz.map(r=>{const w=wynik(r.runda);const d=r.data?new Date(r.data):null;const done=!!(w&&w.wyscig&&w.wyscig.length);return {...r,d,w,done,status:done?'done':(d&&d.getTime()<now?'pending':'up'),isNext:false};});
+  const R=D.kalendarz.map(r=>{const w0=wynik(r.runda),w=zDodatkami(w0,r.runda);const d=r.data?new Date(r.data):null;const done=!!(w&&w.wyscig&&w.wyscig.length);return {...r,d,w,w0,done,status:done?'done':(d&&d.getTime()<now?'pending':'up'),isNext:false};});
   const lim=T&&T.runda!=null?Number(T.runda)||0:0;
   const next=R.find(r=>!r.done&&r.runda>lim)||null; if(next) next.isNext=true;
   const ds=new Map();
@@ -1761,7 +1795,7 @@ function compute(){
 
 /* ---------- elementy wspólne ---------- */
 const tm=c=>`<span class="tm" style="--c:${esc(safeColor(c,'#555555'))}"></span>`;
-function drvCell(n){const k=DRV[n]||{nick:n};const t=TEAM[k.zespol];return `<span class="drv">${tm(t&&t.kolor)}<span class="nrb">${esc(k.nr??'')}</span><span>${esc(n)}</span></span>`;}
+function drvCell(n){const k=DRV[n]||{nick:n};const t=TEAM[k.zespol];return `<span class="drv" style="--c:${esc(safeColor(t&&t.kolor,'#555555'))}">${tm(t&&t.kolor)}<span class="nrb">${esc(k.nr??'')}</span><span>${esc(n)}</span></span>`;}
 const botTeam={};
 const teamName=n=>{const k=DRV[n];return k&&TEAM[k.zespol]?TEAM[k.zespol].nazwa:(botTeam[n]||'Rezerwowy');};
 /* flagi państw, dobierane po kodzie rundy (AUT, GBR...). Grafiki: flag-icons (MIT, github.com/lipis/flag-icons) */
@@ -1786,8 +1820,26 @@ const empty=(ic,h,p,btns='')=>`<div class="card empty"><span class="ic">${ico(ic
 const discordHref=()=>D.linki.discord||'#/zapisy';
 
 /* ---------- START ---------- */
+/* lider sezonu i ostatnie Grand Prix na stronie głównej */
+function renderSeason(){
+  const el=$('#seasonBar'); if(!el) return;
+  const R=calOn()?ST.R:[]; el.hidden=!R.length; if(!R.length) return;
+  el.innerHTML=`<div class="wrap"><p style="margin-bottom:10px"><b class="tw">Sezon ${esc(D.sezon)}</b> <span class="mu">rozegrane rundy: ${ST.played} z ${R.length}</span></p><nav class="sb-track" aria-label="Rundy sezonu">${R.map(r=>`<a href="#/gp/${r.runda}" class="${r.done?'done':r.isNext?'next':''}" title="${esc(r.gp)}" aria-label="Runda ${r.runda}: ${esc(r.gp)}${r.done?', rozegrana':r.isNext?', następna':''}"></a>`).join('')}</nav></div>`;
+}
+function renderTop(){
+  const box=$('#topView'); if(!box) return;
+  let h='';
+  const last=ST.R.filter(r=>r.done&&r.w.wyscig.length).pop();
+  if(last) h+=`<div data-lkh="wyniki"><div class="row-sb" style="margin-bottom:12px;gap:12px;flex-wrap:wrap"><h2 class="tw h3">${flagImg(last,'flag-i')}Ostatni wyścig: ${esc(last.gp)}</h2><a class="btn2 btn-sm" href="#/gp/${last.runda}">Pełne wyniki</a></div><div class="podium">${last.w.wyscig.slice(0,3).map((n,i)=>`<div class="p${i+1}"><span class="p">P${i+1}</span>${drvCell(n)}<span class="mu sm">${esc(teamName(n))}</span></div>`).join('')}</div>${last.w.najszybsze||last.w.kd?`<p class="mu sm" style="margin-top:12px">${[last.w.najszybsze?`Najszybsze okrążenie: ${esc(last.w.najszybsze)}${last.w.najszybszeCzas?` (${esc(last.w.najszybszeCzas)})`:''}`:'',last.w.kd?`Kierowca dnia: ${esc(last.w.kd)}`:''].filter(Boolean).join(' · ')}</p>`:''}</div>`;
+  const [a,b]=ST.drivers;
+  if(ST.has&&a){ const t=TEAM[(DRV[a.nick]||{}).zespol]; const gap=b?a.pts-b.pts:0;
+    h+=`<article class="card lead-card" data-lkh="klasyfikacja" style="--c:${esc(safeColor(t&&t.kolor,'#8A8A93'))}"><div><p class="mu">Lider klasyfikacji kierowców</p><p class="disp lead-n">${esc(a.nick)}</p><p class="mu">${t?esc(t.nazwa)+', ':''}${a.pts} pkt${b?`, ${gap?'przewaga '+gap+' pkt':'tyle samo co '+esc(b.nick)}`:''}</p><a class="btn2 btn-sm" href="#/klasyfikacja">Klasyfikacja</a></div>${t?carImg(t):''}</article>`; }
+  box.innerHTML=h; box.parentElement.hidden=!h;
+}
 function renderStart(){
   const n=ST.next;
+  safe('start: pasek sezonu',renderSeason);
+  safe('start: lider i ostatni wyścig',renderTop);
   safe('start: następny wyścig',()=>{
   if(!calOn()){ $('#nextRace').innerHTML=''; return; } /* blokada kalendarza */
   $('#nextEyebrow').textContent=!ST.R.length?'Kalendarz':n?(n.isNext&&ST.played?'Następny wyścig':'Pierwszy wyścig'):'Sezon zakończony';
@@ -1802,7 +1854,7 @@ function renderStart(){
    </div>
    <div class="nr-r">
     ${n.d?`<div><p class="lbl">Start kwalifikacji</p><p class="tw nr-date">${dLong(n.d)}</p><p class="mu">godz. ${tHM(n.d)} czasu polskiego</p></div>${cdHTML(n.d)}`:`<div><p class="lbl">Termin</p><p class="tw nr-date">Ogłosimy wkrótce</p><p class="mu" style="margin-top:8px">Datę i godzinę startu podamy na Discordzie i na tej stronie. Zapisz się, żeby nie przegapić pierwszego wyścigu.</p></div>`}
-    <div class="row"><a class="btn" href="#/gp/${n.runda}">Szczegóły GP ${ico('arrow')}</a>${n.d?`<button type="button" class="btn2" data-ics="${n.runda}">${ico('cal')} Do kalendarza</button>`:`<a class="btn2" data-zap href="#/zapisy">Zapisz się</a>`}</div>
+    <div class="row"><a class="btn" href="#/gp/${n.runda}">Szczegóły GP ${ico('arrow')}</a><a class="btn2" href="#/live" data-lkh="live">Transmisja na żywo</a>${n.d?`<button type="button" class="btn2" data-ics="${n.runda}">${ico('cal')} Do kalendarza</button>`:`<a class="btn2" data-zap href="#/zapisy">Zapisz się</a>`}</div>
    </div></article>`;
   });
   safe('start: kalendarz',()=>{
@@ -1852,17 +1904,19 @@ function resultsHTML(r){
   const w=r.w, fl=w.najszybsze, cz=w.czasy&&Object.keys(w.czasy).length?w.czasy:null, qc=w.qczasy&&Object.values(w.qczasy).some(Boolean)?w.qczasy:null;
   const pts=(n,i)=>isBot(w,n)?'—':w.punkty&&w.punkty[n]!=null?w.punkty[n]:(PKT[i]||0);
   const gap=(n,i)=>{const c=cz&&cz[n];if(!c)return '';if(i===0)return c.czas||'';const g=String(c.strata||'');return /^\d/.test(g)?'+'+g:g;};
-  const flc=cz&&w.najszybszeCzas?`<span class="chip" style="margin-left:8px" title="Najszybsze okrążenie">${ico('watch')}<span class="sr">Najszybsze okrążenie: </span>${esc(w.najszybszeCzas)}</span>`:`<span class="chip" style="margin-left:8px">${ico('watch')}Najszybsze okrążenie${w.najszybszeCzas?` · ${esc(w.najszybszeCzas)}`:''}</span>`;
-  const race=w.wyscig.map((n,i)=>`<tr class="${i<3?'top':''}"><td class="pos">${i+1}</td><th scope="row">${drvCell(n)}${n===fl?flc:''}</th><td class="mu">${esc(teamName(n))}</td>${cz?`<td class="num mu">${esc(gap(n,i))}</td>`:''}<td class="pts">${pts(n,i)}</td></tr>`).join('')
-    +(w.dnf||[]).map(n=>`<tr><td class="pos mu">${esc((w.status&&w.status[n])||'DNF')}</td><th scope="row">${drvCell(n)}${n===fl?flc:''}</th><td class="mu">${esc(teamName(n))}</td>${cz?'<td class="num mu">—</td>':''}<td class="pts mu">${w.punkty&&w.punkty[n]?w.punkty[n]:0}</td></tr>`).join('');
+  const flc=(cz||(w.opony&&Object.keys(w.opony).length))&&w.najszybszeCzas?`<span class="chip" style="margin-left:8px" title="Najszybsze okrążenie">${ico('watch')}<span class="sr">Najszybsze okrążenie: </span>${esc(w.najszybszeCzas)}</span>`:`<span class="chip" style="margin-left:8px">${ico('watch')}Najszybsze okrążenie${w.najszybszeCzas?` · ${esc(w.najszybszeCzas)}`:''}</span>`;
+  const op=w.opony&&Object.keys(w.opony).length?w.opony:null, opTd=n=>op?`<td class="opc">${oponyHTML(op[n])}</td>`:'';
+  const race=w.wyscig.map((n,i)=>`<tr class="${i<3?'top':''}"><td class="pos">${i+1}</td><th scope="row">${drvCell(n)}${n===fl?flc:''}</th><td class="mu">${esc(teamName(n))}</td>${opTd(n)}${cz?`<td class="num mu">${esc(gap(n,i))}</td>`:''}<td class="pts">${pts(n,i)}</td></tr>`).join('')
+    +(w.dnf||[]).map(n=>`<tr><td class="pos mu">${esc((w.status&&w.status[n])||'DNF')}</td><th scope="row">${drvCell(n)}${n===fl?flc:''}</th><td class="mu">${esc(teamName(n))}</td>${opTd(n)}${cz?'<td class="num mu">—</td>':''}<td class="pts mu">${w.punkty&&w.punkty[n]?w.punkty[n]:0}</td></tr>`).join('');
   const q=(w.kwalifikacje||[]).map((n,i)=>`<tr class="${i<3?'top':''}"><td class="pos">${i+1}</td><th scope="row">${drvCell(n)}${i===0?` <span class="chip on" style="margin-left:8px">Pole position</span>`:''}</th><td class="mu">${esc(teamName(n))}</td>${qc?`<td class="num mu">${esc(qc[n]||'—')}</td>`:''}</tr>`).join('');
-  const sum=`<div class="sumrow"><div class="card"><span class="lbl">Zwycięzca</span>${drvCell(w.wyscig[0])}</div>${w.kwalifikacje&&w.kwalifikacje[0]?`<div class="card"><span class="lbl">Pole position</span>${drvCell(w.kwalifikacje[0])}</div>`:''}${fl?`<div class="card"><span class="lbl">Najszybsze okrążenie${w.najszybszeCzas?` · ${esc(w.najszybszeCzas)}`:''}</span>${drvCell(fl)}</div>`:''}</div>`;
+  const sum=`<div class="sumrow"><div class="card"><span class="lbl">Zwycięzca</span>${drvCell(w.wyscig[0])}</div>${w.kwalifikacje&&w.kwalifikacje[0]?`<div class="card"><span class="lbl">Pole position</span>${drvCell(w.kwalifikacje[0])}</div>`:''}${fl?`<div class="card"><span class="lbl">Najszybsze okrążenie${w.najszybszeCzas?` · ${esc(w.najszybszeCzas)}`:''}</span>${drvCell(fl)}</div>`:''}${w.kd?`<div class="card"><span class="lbl">Kierowca dnia</span>${drvCell(w.kd)}</div>`:''}</div>`;
   const rh=cz?`<th scope="col" style="width:8%">Poz.</th><th scope="col" style="width:44%">Kierowca</th><th scope="col" style="width:22%">Zespół</th><th scope="col" class="num" style="width:16%">Czas</th><th scope="col" class="num" style="width:10%">Pkt</th>`
     :`<th scope="col" style="width:10%">Poz.</th><th scope="col" style="width:55%">Kierowca</th><th scope="col" style="width:25%">Zespół</th><th scope="col" class="num" style="width:10%">Pkt</th>`;
+  const rhOp=op?rh.replace('<th scope="col" class="num"',`<th scope="col">${w.oponyMeta?'Opony na mecie':'Opony'}</th><th scope="col" class="num"`).replace(/width:(44|55)%/,(m,v)=>`width:${v-14}%`):rh;
   const qh=qc?`<th scope="col" style="width:10%">Poz.</th><th scope="col" style="width:50%">Kierowca</th><th scope="col" style="width:25%">Zespół</th><th scope="col" class="num" style="width:15%">Czas</th>`
     :`<th scope="col" style="width:10%">Poz.</th><th scope="col" style="width:60%">Kierowca</th><th scope="col" style="width:30%">Zespół</th>`;
   return `${srcChip()}${w.live?liveNote():''}${sum}<div class="toolbar"><div class="tabs" role="tablist" aria-label="Sesja" data-tabs="gp"><button type="button" role="tab" aria-selected="true" data-tab="race">Wyścig</button>${q?`<button type="button" role="tab" aria-selected="false" data-tab="quali">Kwalifikacje</button>`:''}</div></div>
-   <div data-panel="race"><div class="tbl-wrap"><table class="tbl"><caption class="sr">Wyniki wyścigu</caption><thead><tr>${rh}</tr></thead><tbody>${race}</tbody></table></div></div>
+   <div data-panel="race"><div class="tbl-wrap"><table class="tbl"><caption class="sr">Wyniki wyścigu</caption><thead><tr>${rhOp}</tr></thead><tbody>${race}</tbody></table></div></div>
    ${q?`<div data-panel="quali" hidden><div class="tbl-wrap"><table class="tbl"><caption class="sr">Wyniki kwalifikacji</caption><thead><tr>${qh}</tr></thead><tbody>${q}</tbody></table></div></div>`:''}`;
 }
 function renderGP(a){
@@ -1900,7 +1954,7 @@ function renderRes(){
   let h='';
   if(!done.length){const cal=calOn(), n=cal?ST.next:null;h+=empty('flag','Jeszcze nie ma wyników',`Pierwsze wyniki pojawią się po ${ST.R[0]?esc(ST.R[0].gp):'pierwszym wyścigu'}${n&&n.d?` (${dLong(n.d)})`:''}.`,cal?`${ST.R[0]?`<a class="btn" href="#/gp/${ST.R[0].runda}">Pierwsze Grand Prix</a>`:''}<a class="btn2" href="#/kalendarz">Kalendarz</a>`:'');}
   else h+=`<div style="display:flex;flex-direction:column;gap:12px">`+done.slice().reverse().map(r=>{const w=r.w;const pod=w.wyscig.slice(0,3).map((n,i)=>`<div class="p${i+1}"><span class="p">P${i+1}</span>${drvCell(n)}<span class="mu sm">${esc(teamName(n))}</span></div>`).join('');
-    return `<article class="card res" data-edk="res:${r.runda}"><div class="res-h"><span class="lbl">Runda ${pad(r.runda)}${r.d?' · '+dMid(r.d):''}</span><b class="tw">${flagImg(r,'flag-i')}${esc(r.gp)}</b><span class="mu sm">${w.kwalifikacje&&w.kwalifikacje[0]?`Pole: ${esc(w.kwalifikacje[0])}`:''}${w.najszybsze?` · Najszybsze okr.: ${esc(w.najszybsze)}`:''}</span></div><div class="podium">${pod}</div><a class="btn2 btn-sm" href="#/gp/${r.runda}">Pełne wyniki</a></article>`;}).join('')+`</div>`;
+    return `<article class="card res" data-edk="res:${r.runda}"><div class="res-h"><span class="lbl">Runda ${pad(r.runda)}${r.d?' · '+dMid(r.d):''}</span><b class="tw">${flagImg(r,'flag-i')}${esc(r.gp)}</b><span class="mu sm">${w.kwalifikacje&&w.kwalifikacje[0]?`Pole: ${esc(w.kwalifikacje[0])}`:''}${w.najszybsze?` · Najszybsze okr.: ${esc(w.najszybsze)}${w.najszybszeCzas?` (${esc(w.najszybszeCzas)})`:''}`:''}${w.kd?` · Kierowca dnia: ${esc(w.kd)}`:''}</span></div><div class="podium">${pod}</div><a class="btn2 btn-sm" href="#/gp/${r.runda}">Pełne wyniki</a></article>`;}).join('')+`</div>`;
   if(calOn()&&up.length&&done.length) h+=`<h2 class="tw h3" style="margin:48px 0 16px">Kolejne rundy</h2><div class="list-up">${up.map(r=>`<a href="#/gp/${r.runda}" data-edk="cal:${r.runda}"><span><b class="tw">${flagImg(r,'flag-i')}${pad(r.runda)} · ${esc(r.gp)}</b></span><span class="mu sm">${r.d?dMid(r.d)+' · '+tHM(r.d):'Termin wkrótce'}</span></a>`).join('')}</div>`;
   $('#resView').innerHTML=srcChip()+liveChip()+h;
 }
@@ -2417,7 +2471,7 @@ function allOpen(zgl=false){
 
 function renderGrid(){
   const pct=ST.seats?Math.round(ST.taken/ST.seats*100):0;
-  const team=t=>{const m=D.kierowcy.filter(k=>k.zespol===t.id), pd=pendSeats(t.id), slots=Math.max(2,m.length);const pts=n=>{const x=ST.drivers.find(d=>d.nick===n);return ST.has&&x?`<span class="pts">${x.pts} pkt</span>`:'';};
+  const team=t=>{const m=D.kierowcy.filter(k=>k.zespol===t.id), pd=pendSeats(t.id), slots=Math.max(2,m.length);const pts=n=>{const x=ST.drivers.find(d=>d.nick===n);return ST.has&&x?`<span class="pts">${x.pts} pkt<small class="mu" style="display:block;font-weight:400">wygrane ${x.wins||0}, podia ${x.pod||0}</small></span>`:'';};
     const seat=(k,p)=>k?`<div class="seat" role="button" tabindex="0" data-drv="${esc(k.nick)}" title="Zobacz render kierowcy"><span class="n">${esc(k.nr??'')}</span><span class="who"><b>${esc(k.nick)}</b><span class="drv-k">${krajFlag(k.kraj)}${esc(krajNazwa(k.kraj))}</span></span>${pts(k.nick)}</div>`:p?`<div class="seat pend" role="button" tabindex="0" data-drv="${esc(p.nick)}" title="Zobacz render kierowcy"><span class="n">${esc(p.nr||'')}</span><span class="who"><b>${esc(p.nick)}</b><span>Oczekuje na zatwierdzenie</span></span></div>`:`<div class="seat free"><span class="n" style="color:var(--mu)">—</span><span>Wolne miejsce</span>${D.zapisyOtwarte?`<a href="#/zapisy/${esc(t.id)}">Zajmij ${ico('arrow')}</a>`:''}</div>`;
     return `<article class="card team" style="--c:${esc(safeColor(t.kolor))}" data-edk="team:${esc(t.id)}"><div class="row-sb"><h3 class="tw">${esc(t.nazwa)}</h3><span class="mu sm">${m.length+pd.length}/${slots}</span></div>${carImg(t)}${Array.from({length:slots},(_,i)=>seat(m[i],pd[i-m.length])).join('')}</article>`;};
   const res=[...(D.rezerwowi||[]),...pendAll().filter(p=>p.zespol==='rezerwa').map(p=>({nick:p.nick,nr:p.nr,pend:true}))];
@@ -3618,6 +3672,55 @@ function initLive(){
 const LW={}; let LIVE_R=[];
 const STAT_LV={4:'DNF',5:'DSQ',6:'NC',7:'DNF'};
 const isBot=(w,n)=>!!(w&&w.boty&&w.boty.includes(n));
+/* dodatki do rundy (opony, kierowca dnia, najszybsze okrążenie): D.dodatki['r'+runda]. Osobno od wyników, więc ich wpisanie nie zastępuje danych z RLT. */
+function oponyParse(t){
+  const out={}, zle=[];
+  String(t||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).forEach(l=>{
+    if(/:$/.test(l)) return; /* sam nick bez opon */
+    const m=/^(.+):\s*([SMHIW](?:[\s,>\/\-–→]*[SMHIW])*)$/i.exec(l);
+    if(m) out[m[1].trim()]=m[2].toUpperCase().match(/[SMHIW]/g); else zle.push(l);
+  });
+  return {out,zle};
+}
+const oponaSym=l=>Object.values(OPONY).find(o=>o[0]===l);
+const oponyHTML=a=>a&&a.length?a.map(l=>{const o=oponaSym(l);return o?`<span class="tyre" style="--t:${o[1]}" title="Opony ${o[2]}" role="img" aria-label="Opony ${o[2]}"><b>${o[0]}</b></span>`:'';}).join(''):'<span class="mu">—</span>';
+function zDodatkami(w,r){
+  const x=D.dodatki&&D.dodatki['r'+r]; if(!w||!x) return w;
+  const o={...w};
+  if(x.kd) o.kd=String(x.kd);
+  if(x.opony){o.opony=oponyParse(x.opony).out; o.oponyMeta=false;}
+  if(typeof x.fl==='string') o.najszybsze=x.fl;
+  if(typeof x.czas==='string') o.najszybszeCzas=x.czas;
+  return o;
+}
+const oponyPole=w=>{const O=(!w.oponyMeta&&w.opony)||{};return [...new Set([...(w.wyscig||[]),...(w.dnf||[]),...Object.keys(O)])].map(n=>`${n}: ${(O[n]||[]).join(' ')}`).join('\n');};
+/* f: {q,w,d,fl,czas,kd,opony}. Wyniki zapisujemy jako ręczne tylko wtedy, gdy zmieniła się kolejność. */
+function zapiszRunde(n,id,f){
+  const rr=ST.R.find(x=>Number(x.runda)===Number(id)), b=(rr&&rr.w0)||{};
+  const {out,zle}=oponyParse(f.opony);
+  if(zle.length) throw new Error('Nie rozumiem linii z oponami: „'+zle[0]+'”. Format: Nick: S M H');
+  const znani=new Set([...D.kierowcy,...(D.rezerwowi||[])].map(k=>k.nick).concat(f.q,f.w,f.d));
+  const obcy=Object.keys(out).find(k=>!znani.has(k));
+  if(obcy) throw new Error('Opony: nie ma kierowcy „'+obcy+'”.');
+  const bezZmian=[[f.q,b.kwalifikacje],[f.w,b.wyscig],[f.d,b.dnf]].every(([a,c])=>a.join('\n')===(c||[]).join('\n'));
+  if(!bezZmian){
+    n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==Number(id));
+    n.wyniki[id]={kwalifikacje:f.q,wyscig:f.w,dnf:f.d,najszybsze:f.fl};
+  }
+  const x={}, staryCzas=b.najszybszeCzas||'', innyFl=f.fl!==(b.najszybsze||'');
+  const czas=innyFl&&f.czas===staryCzas?'':f.czas;
+  if(f.kd) x.kd=f.kd;
+  const linie=Object.entries(out).map(([k,a])=>k+': '+a.join(' '));
+  if(linie.length) x.opony=linie.join('\n');
+  if(bezZmian){ if(innyFl) x.fl=f.fl; if(czas!==staryCzas) x.czas=czas; }
+  else if(czas) x.czas=czas;
+  dodatkiPut(n,id,x);
+}
+function dodatkiPut(n,id,x){
+  const all={...(n.ustaw.dodatki||{})};
+  if(x&&Object.keys(x).length) all['r'+Number(id)]=x; else delete all['r'+Number(id)];
+  if(Object.keys(all).length) n.ustaw.dodatki=all; else delete n.ustaw.dodatki;
+}
 function wynik(r){
   if(((OV.usun&&OV.usun.wyniki)||[]).map(Number).includes(Number(r))&&!(OV.wyniki&&OV.wyniki[r])) return null;
   const o=D.wyniki[r]||null, l=LW[r]||null; if(!l) return o;
@@ -3658,6 +3761,7 @@ function applyLive(){
       let fl=e.fl&&e.fl.nr!=null?rows.find(o=>Number(o.x.nr)===Number(e.fl.nr)):null, ft=fl&&e.fl.ms;
       if(!fl){const b=rows.filter(o=>o.x.bl).sort((a,b)=>a.x.bl-b.x.bl)[0]; if(b){fl=b;ft=b.x.bl;}}
       if(fl){W.najszybsze=fl.d.nick; W.najszybszeCzas=lvT(ft);}
+      W.opony=Object.fromEntries(rows.filter(o=>OPONY[o.x.ty]).map(o=>[o.d.nick,[OPONY[o.x.ty][0]]])); W.oponyMeta=true;
     } else {
       W.kwalifikacje=rows.map(o=>o.d.nick);
       W.qczasy=Object.fromEntries(rows.map(o=>[o.d.nick,o.x.bl?lvT(o.x.bl):'']));
@@ -4170,7 +4274,7 @@ function admTab(){
     const sel=ST.R.map(r=>`<option value="${r.runda}" ${r.runda===rr.runda?'selected':''}>${pad(r.runda)} · ${esc(r.gp)}</option>`).join('');
     return `<div class="card adm-card"><h2 class="tw h3">Wyniki rundy</h2><div class="field" style="max-width:420px"><label for="a_rsel">Runda</label><select id="a_rsel" data-a-sel="round">${sel}</select></div>
      <p class="mu sm" style="margin:12px 0">Stan: ${man?'ręczne wyniki':hid?'wyniki ukryte':w.live?'nieoficjalne z gry':w.wyscig&&w.wyscig.length?'oficjalne z RLT':'brak wyników'}. Wpisz nicki od P1, jeden w wierszu. Punkty liczą się same wg tabeli 25-18-15-12-10-8-6-4-2-1.</p>
-     <div class="adm-grid">${area('a_q','Kwalifikacje (od P1)',(w.kwalifikacje||[]).join('\n'),8)}${area('a_w','Wyścig, sklasyfikowani (od P1)',(w.wyscig||[]).join('\n'),8)}${area('a_d','Niesklasyfikowani (DNF/DSQ)',(w.dnf||[]).join('\n'),8)}</div>${fld('a_fl','Najszybsze okrążenie (nick)',w.najszybsze||'')}
+     <div class="adm-grid">${area('a_q','Kwalifikacje (od P1)',(w.kwalifikacje||[]).join('\n'),8)}${area('a_w','Wyścig, sklasyfikowani (od P1)',(w.wyscig||[]).join('\n'),8)}${area('a_d','Niesklasyfikowani (DNF/DSQ)',(w.dnf||[]).join('\n'),8)}</div><div class="adm-grid">${fld('a_fl','Najszybsze okrążenie (nick)',w.najszybsze||'')}${fld('a_flt','Czas najszybszego okrążenia',w.najszybszeCzas||'','text','placeholder="1:18.456"')}${fld('a_kd','Kierowca dnia (nick)',w.kd||'')}</div>${area('a_op','Założone opony',oponyPole(w),8)}<p class="mu sm">Jedna linia na kierowcę, opony po kolei: S miękkie, M pośrednie, H twarde, I przejściowe, W deszczowe. Np. Nick: M H</p>
      <div class="row" style="margin-top:20px"><button type="button" class="btn btn-sm" data-a="saveRes" style="margin-top:0">Zapisz wyniki</button><button type="button" class="btn2 btn-sm" data-a="rmRes">Usuń wyniki tej rundy</button>${man||hid?`<button type="button" class="btn2 btn-sm" data-a="resetRes">Przywróć automatyczne</button>`:''}</div></div>`;
   }
   if(t==='set'){
@@ -4313,10 +4417,11 @@ async function admClick(a,k){
       [['dlugosc','a_dl'],['okrazenia','a_okr'],['zakrety','a_zak']].forEach(([f,id])=>{const x=iv(id); if(x!=='') e[f]=Number(x);});
       e.data=iv('a_dat')?atWarsaw(iv('a_dat'),iv('a_god')||'20:00'):''; n.kalendarz[r]=e; ADM.edit=null;},'Zapisano rundę'); }
   if(a==='saveRes'){ const r=ADM.round; const w=lines('a_w'); if(!w.length&&!lines('a_q').length){toast('Wpisz wyniki wyścigu lub kwalifikacji');return;}
-    return admDo(n=>{n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==Number(r)); n.wyniki[r]={kwalifikacje:lines('a_q'),wyscig:w,dnf:lines('a_d'),najszybsze:iv('a_fl')};},'Zapisano wyniki'); }
+    const f={q:lines('a_q'),w,d:lines('a_d'),fl:iv('a_fl'),czas:iv('a_flt'),kd:iv('a_kd'),opony:iv('a_op')};
+    return admDo(n=>zapiszRunde(n,r,f),'Zapisano wyniki'); }
   if(a==='rmRes'){ if(!confirm('Usunąć wyniki tej rundy ze strony?')) return;
-    return admDo(n=>{delete n.wyniki[ADM.round]; addTo(n.usun,'wyniki',Number(ADM.round));},'Usunięto wyniki'); }
-  if(a==='resetRes') return admDo(n=>{delete n.wyniki[ADM.round]; n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==Number(ADM.round));},'Przywrócono');
+    return admDo(n=>{delete n.wyniki[ADM.round]; addTo(n.usun,'wyniki',Number(ADM.round)); dodatkiPut(n,ADM.round);},'Usunięto wyniki'); }
+  if(a==='resetRes') return admDo(n=>{dodatkiPut(n,ADM.round); delete n.wyniki[ADM.round]; n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==Number(ADM.round));},'Przywrócono');
   if(a==='logoRm'){ logoRm('a_logo'); return; }
   if(a==='kolorRst'){ kolorRst('a_kol'); return; }
   if(a==='saveSet') return admDo(n=>{logoPut(n); kolorPut(n,'a_kol'); const L={}; ['discord','youtube','twitch','instagram','tiktok'].forEach(x=>{L[x]=linkIn(x,iv('a_l_'+x));});
@@ -5011,7 +5116,8 @@ function edSaveRows(n,c,tid){
   c.removed.forEach(drop);
   rows.forEach(r=>{ if(!r.o||r.o===r.nick) return; drop(r.o);
     /* nowy nick także w wynikach wpisanych ręcznie */
-    Object.values(n.wyniki||{}).forEach(w=>{ if(!w) return; ['kwalifikacje','wyscig','dnf'].forEach(f=>{ if(Array.isArray(w[f])) w[f]=w[f].map(x=>x===r.o?r.nick:x); }); if(w.najszybsze===r.o) w.najszybsze=r.nick; }); });
+    Object.values(n.wyniki||{}).forEach(w=>{ if(!w) return; ['kwalifikacje','wyscig','dnf'].forEach(f=>{ if(Array.isArray(w[f])) w[f]=w[f].map(x=>x===r.o?r.nick:x); }); if(w.najszybsze===r.o) w.najszybsze=r.nick; });
+    Object.values(n.ustaw.dodatki||{}).forEach(x=>{ if(x.kd===r.o) x.kd=r.nick; if(x.fl===r.o) x.fl=r.nick; if(x.opony) x.opony=x.opony.split('\n').map(l=>l.startsWith(r.o+':')?r.nick+l.slice(r.o.length):l).join('\n'); }); });
   rows.forEach(r=>{ n.usun.kierowcy=n.usun.kierowcy.filter(x=>x!==r.nick);
     const o={...(r.o&&DRV[r.o]?cp(DRV[r.o]):{}),nick:r.nick,zespol:r.z,kraj:r.kraj}; if(r.nr!=='') o.nr=Number(r.nr); else delete o.nr;
     L=[...L.filter(x=>x.nick!==r.nick),o]; });
@@ -5045,15 +5151,16 @@ function edRes(id){
     `<p class="mu sm">Wpisz nicki od P1, jeden w wierszu. Punkty liczą się same wg tabeli 25-18-15-12-10-8-6-4-2-1. Teraz: ${man?'wyniki wpisane ręcznie':hid?'wyniki ukryte':w.live?'nieoficjalne z gry':w.wyscig&&w.wyscig.length?'oficjalne z RLT':'brak wyników'}.</p>
 <div class="adm-grid">${edT('e_q','Kwalifikacje (od P1)',(w.kwalifikacje||[]).join('\n'),8)}${edT('e_w','Wyścig, sklasyfikowani (od P1)',(w.wyscig||[]).join('\n'),8)}${edT('e_d','Niesklasyfikowani (DNF, DSQ)',(w.dnf||[]).join('\n'),8)}</div>
 ${edF('e_fl','Najszybsze okrążenie (nick)',w.najszybsze||'','text','list="e_nicks"')}<datalist id="e_nicks">${known.map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
+${edF('e_flt','Czas najszybszego okrążenia',w.najszybszeCzas||'','text','placeholder="1:18.456"')}${edF('e_kd','Kierowca dnia (nick)',w.kd||'','text','list="e_nicks"')}${edT('e_op','Założone opony',oponyPole(w),8)}<p class="mu sm">Jedna linia na kierowcę, opony po kolei: S miękkie, M pośrednie, H twarde, I przejściowe, W deszczowe. Np. Nick: M H</p>
 ${known.length?`<p class="mu sm">Kierowcy w lidze: ${known.map(esc).join(', ')}</p>`:''}`,
     edB('save','Zapisz wyniki','btn')+edB('del','Usuń wyniki')+(man||hid?edB('auto','Przywróć automatyczne'):'')+edB('close','Anuluj'));
 }
 function edResAct(a){
   const c=ED.cur, L=id=>String(edV(id)).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   if(a==='save') return edDo(n=>{ const w=L('e_w'), q=L('e_q'); if(!w.length&&!q.length) throw new Error('Wpisz wyniki wyścigu lub kwalifikacji.');
-    n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==c.id); n.wyniki[c.id]={kwalifikacje:q,wyscig:w,dnf:L('e_d'),najszybsze:edV('e_fl')}; },'Zapisano wyniki');
-  if(a==='del'){ if(!confirm('Usunąć wyniki tej rundy ze strony?')) return; return edDo(n=>{ delete n.wyniki[c.id]; addTo(n.usun,'wyniki',c.id); },'Usunięto wyniki'); }
-  if(a==='auto') return edDo(n=>{ delete n.wyniki[c.id]; n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==c.id); },'Przywrócono automatyczne wyniki');
+    zapiszRunde(n,c.id,{q,w,d:L('e_d'),fl:edV('e_fl'),czas:edV('e_flt'),kd:edV('e_kd'),opony:edV('e_op')}); },'Zapisano wyniki');
+  if(a==='del'){ if(!confirm('Usunąć wyniki tej rundy ze strony?')) return; return edDo(n=>{ delete n.wyniki[c.id]; addTo(n.usun,'wyniki',c.id); dodatkiPut(n,c.id); },'Usunięto wyniki'); }
+  if(a==='auto') return edDo(n=>{ dodatkiPut(n,c.id); delete n.wyniki[c.id]; n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==c.id); },'Przywrócono automatyczne wyniki');
 }
 
 /* ---- aktualności ---- */
@@ -5161,7 +5268,7 @@ function arcWith(e,fn){
 }
 function arcCard(e,V){
   const L=(e.wyscig||[]).map(arcLine), fin=L.filter(x=>!x.dnf), out=L.filter(x=>x.dnf), K=(e.kwal||[]).map(x=>arcLine(x).n);
-  const w={wyscig:fin.map(x=>x.n),dnf:out.map(x=>x.n),status:Object.fromEntries(out.map(x=>[x.n,x.czas])),punkty:Object.fromEntries(L.map(x=>[x.n,x.pkt??(x.dnf?0:'—')])),kwalifikacje:K,najszybsze:e.fl||'',najszybszeCzas:e.flt||''};
+  const w={wyscig:fin.map(x=>x.n),dnf:out.map(x=>x.n),status:Object.fromEntries(out.map(x=>[x.n,x.czas])),punkty:Object.fromEntries(L.map(x=>[x.n,x.pkt??(x.dnf?0:'—')])),kwalifikacje:K,najszybsze:e.fl||'',najszybszeCzas:e.flt||'',kd:e.kd||'',opony:e.opony?oponyParse(e.opony).out:null};
   if(fin.some(x=>x.czas)) w.czasy=Object.fromEntries(fin.map((x,i)=>[x.n,i?{strata:x.czas.replace(/^\+/,'')}:{czas:x.czas}]));
   if(e.qc) w.qczasy=Object.fromEntries(K.map((n,i)=>[n,e.qc[i]||'']));
   const vids=V.filter(x=>x.id.startsWith('a:'+e.id+':'));
@@ -5169,7 +5276,7 @@ function arcCard(e,V){
     const pod=w.wyscig.slice(0,3).map((n,i)=>`<div class="p${i+1}"><span class="p">P${i+1}</span>${drvCell(n)}<span class="mu sm">${esc(teamName(n))}</span></div>`).join('');
     const full=w.wyscig.length?resultsHTML({done:true,w}).replace(srcChip(),''):arcList('Kwalifikacje',K);
     const d=e.data?dMid(new Date(e.data+'T12:00:00')):'';
-    return `<div style="margin-bottom:12px"><article class="card res"><div class="res-h"><span class="lbl">${[e.runda?'Runda '+pad(e.runda):'',d].filter(Boolean).join(' · ')}</span><b class="tw">${flagImg(e,'flag-i')}${esc(e.gp)}</b><span class="mu sm">${[K[0]?'Pole: '+esc(K[0]):'',e.fl?'Najszybsze okr.: '+esc(e.fl):''].filter(Boolean).join(' · ')}</span></div><div class="podium">${pod}</div><button type="button" class="btn2 btn-sm" data-arc="${esc(e.id)}" aria-expanded="false">${vids.length?(L.length||K.length?'Wyniki i transmisja':'Transmisja'):'Pełne wyniki'}</button></article>
+    return `<div style="margin-bottom:12px"><article class="card res"><div class="res-h"><span class="lbl">${[e.runda?'Runda '+pad(e.runda):'',d].filter(Boolean).join(' · ')}</span><b class="tw">${flagImg(e,'flag-i')}${esc(e.gp)}</b><span class="mu sm">${[K[0]?'Pole: '+esc(K[0]):'',e.fl?'Najszybsze okr.: '+esc(e.fl):'',e.kd?'Kierowca dnia: '+esc(e.kd):''].filter(Boolean).join(' · ')}</span></div><div class="podium">${pod}</div><button type="button" class="btn2 btn-sm" data-arc="${esc(e.id)}" aria-expanded="false">${vids.length?(L.length||K.length?'Wyniki i transmisja':'Transmisja'):'Pełne wyniki'}</button></article>
 <div class="gp-body" data-arcb="${esc(e.id)}" hidden style="display:none;padding:16px 0 32px">${L.length||K.length?full:''}<div class="grid gridfit" style="margin-top:16px">${vids.map(x=>`<article class="card vid"><button type="button" class="vid-p" data-vid="${esc(x.id)}" aria-label="Odtwórz: ${esc(x.tytul)}"><span class="vid-pv">${VPN[x.v.p]}</span><span class="vid-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></button><div class="vid-b"><a class="vid-l" href="${esc(vidCanon(x.v))}" target="_blank" rel="noopener noreferrer">Otwórz w ${VPN[x.v.p]}</a></div></article>`).join('')}</div></div></div>`;
   });
 }
@@ -5314,7 +5421,10 @@ function arcClick(a,k){
   if(!f.sezon||!f.gp){ toast('Podaj sezon i nazwę wyścigu'); return; }
   if(!f.wyscig.length&&!f.kwal.length&&!f.linki.length){ toast('Dodaj wyniki albo link do transmisji'); return; }
   const bad=f.linki.find(u=>!vidParse(u)); if(bad){ toast('Nie rozpoznaję linku: '+bad,5000); return; }
-  return admDo(n=>{ const old=arcRaw().find(z=>z.id===f.id), L=arcRaw().filter(z=>z.id!==f.id); if(old&&old.kwal&&old.kwal.join()!==f.kwal.join()) delete old.qc; L.push({...old,...f}); put(n,L); ADM.edit=null; },'Zapisano w archiwum');
+  return admDo(n=>{ const old=arcRaw().find(z=>z.id===f.id), L=arcRaw().filter(z=>z.id!==f.id); if(old&&old.kwal&&old.kwal.join()!==f.kwal.join()) delete old.qc;
+    const rr=ST.R.find(z=>String(z.runda)===iv('a_arnd')), rw=rr&&rr.w;
+    if(rw) Object.assign(f,{fl:rw.najszybsze||'',flt:rw.najszybszeCzas||'',kd:rw.kd||'',opony:rw.oponyMeta?'':Object.entries(rw.opony||{}).map(([k,a])=>k+': '+a.join(' ')).join('\n')});
+    L.push({...old,...f}); put(n,L); ADM.edit=null; },'Zapisano w archiwum');
 }
 const VIEWS={archiwum:renderArc,kalendarz:renderCal,gp:renderGP,wyniki:renderRes,klasyfikacja:renderStand,stawka:renderGrid,zapisy:renderJoin,start:renderStart,rlt:renderRLT,live:renderLive,admin:renderAdmin};
 function route(){
