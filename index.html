@@ -796,6 +796,23 @@ a.card:hover,article.card.res:hover,article.card.vid:hover{border-color:rgba(var
 footer{border-top:3px solid var(--ac)}
 @media (max-width:600px){.sb-track{gap:2px}}
 </style>
+<style>
+/* Klasyfikacja: ciemna, zwarta tabela */
+#standView .tbl-wrap{background:#000;border:0;border-radius:0;box-shadow:none}
+#standView .tbl{width:100%;border-collapse:collapse;background:#000;color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
+#standView .tbl tr>*{height:33px;padding:0 10px;background:#000;color:#fff;border:0;border-bottom:1px solid #555}
+#standView .tbl thead th{font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;border-right:1px solid #333}
+#standView .tbl tbody tr:hover>*{background:#141414}
+#standView .tbl .pos{font-weight:700;text-align:center}
+#standView .tbl tbody tr:first-child .pos{color:#f5c518;box-shadow:inset 0 0 0 2px #fff}
+#standView .tbl td.rd{color:#3db8ff;text-align:center;border-left:1px solid #222}
+#standView .tbl td.rd.w{color:#f5c518;font-weight:700}
+#standView .tbl td.num{color:#f5c518;border-left:1px solid #333}
+#standView .tbl td.mu,#standView .tbl .dim{color:#7f95a8}
+#standView .tbl td.pts{font-weight:700;border-left:1px solid #333}
+#standTabs button{border-radius:0;border-bottom:3px solid #3b82c4}
+#standTabs button[aria-selected="true"]{background:#26233a;color:#fff;border-bottom-color:#7c5cff}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Przejdź do treści</a>
@@ -1043,7 +1060,7 @@ footer{border-top:3px solid var(--ac)}
 <p class="lead">Mistrzostwa kierowców i konstruktorów. Punktujemy jak w Formule 1: 25, 18, 15, 12, 10, 8, 6, 4, 2 i 1 punkt dla pierwszej dziesiątki.</p>
 </div></header>
 <div class="sec" style="padding-top:40px"><div class="wrap">
-<div class="toolbar"><div class="tabs" role="tablist" aria-label="Rodzaj klasyfikacji" id="standTabs"><button type="button" role="tab" aria-selected="true" data-t="d">Kierowcy</button><button type="button" role="tab" aria-selected="false" data-t="c">Konstruktorzy</button></div></div>
+<div class="toolbar"><div class="tabs" role="tablist" aria-label="Rodzaj klasyfikacji" id="standTabs"><button type="button" role="tab" aria-selected="true" data-t="o">Ogólne</button><button type="button" role="tab" aria-selected="false" data-t="d">Przebieg sezonu</button><button type="button" role="tab" aria-selected="false" data-t="p">Pozycje</button><button type="button" role="tab" aria-selected="false" data-t="c">Mistrzostwa</button><button type="button" role="tab" aria-selected="false" data-t="s">Szczegóły wyścigów</button></div></div>
 <div id="standView"></div>
 </div></div>
 </section>
@@ -1960,7 +1977,28 @@ function renderRes(){
 }
 
 /* ---------- KLASYFIKACJA ---------- */
-let standT='d';
+let standT='o';
+/* zakładki: Ogólne, Pozycje, Szczegóły wyścigów */
+function standExtra(tab){
+  const R=ST.R, show=lkOn('wyniki'), dash='<span class="dim">—</span>';
+  const W=R.filter(r=>r.done).map(r=>D.wyniki[r.runda]).filter(Boolean);
+  if(tab==='p'&&!show) return '<p class="mu">Wyniki są teraz ukryte.</p>';
+  const head={o:['Pkt','Starty','Wygrane','Podia','PP','NO','DNF'],p:R.map(r=>esc(r.kod)),
+    s:['Pkt','Okrążenia','Prow.','Dyst.','NO','ŚrNO','KD','MD','NOP','Pit','Śr.','Opony','WYP','Śr.','Najlepszy','Strac.','Śr.','Vmax','ŚrVmax','Poz.','Strata%','Wygrane']}[tab];
+  const rows=ST.drivers.map((x,i)=>{
+    const n=x.nick, t=TEAM[x.zespol];
+    const fin=W.map(w=>(w.wyscig||[]).indexOf(n)+1).filter(Boolean);
+    const dnf=W.filter(w=>(w.dnf||[]).includes(n)).length;
+    const wins=fin.filter(v=>v===1).length, fl=W.filter(w=>w.najszybsze===n).length;
+    const td=(v,c)=>`<td class="${c||'rd'}">${show?v:dash}</td>`;
+    let cells;
+    if(tab==='p') cells=R.map(r=>{const w=r.done&&D.wyniki[r.runda];if(!w)return '<td class="rd dim">·</td>';
+      const v=(w.wyscig||[]).indexOf(n)+1; return `<td class="rd ${v===1?'w':''}">${v||((w.dnf||[]).includes(n)?'DNF':dash)}</td>`;}).join('');
+    else if(tab==='o') cells=`<td class="pts">${x.pts}</td>`+td(fin.length+dnf)+td(wins,'num')+td(fin.filter(v=>v<=3).length)+td(W.filter(w=>(w.kwalifikacje||[])[0]===n).length)+td(fl)+td(dnf);
+    else cells=head.map((h,j)=>j===0?`<td class="pts">${x.pts}</td>`:h==='NO'?td(fl):h==='Wygrane'?td(wins,'num'):`<td class="rd">${dash}</td>`).join('');
+    return `<tr><td class="pos">${x.poz??i+1}</td><th scope="row">${drvCell(n)}</th><td class="mu">${esc(t?t.nazwa:'Rezerwowy')}</td>${cells}</tr>`;}).join('');
+  return `<div class="tbl-wrap" tabindex="0"><table class="tbl"><thead><tr><th scope="col">P</th><th scope="col">Kierowca</th><th scope="col">Zespół</th>${head.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 function renderStand(){
   $$('#standTabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===standT)));
   if(!ST.has){$('#standView').innerHTML=srcChip()+liveChip()+empty('trophy','Klasyfikacja ruszy po pierwszym wyścigu',`Tabele kierowców i konstruktorów uzupełnią się same po ${ST.R[0]?esc(ST.R[0].gp):'pierwszym wyścigu'}.`,`<a class="btn" data-zap href="#/zapisy">Zapisz się</a><a class="btn2" href="#/regulamin">Zasady punktacji</a>`);return;}
@@ -1968,14 +2006,16 @@ function renderStand(){
   const cards=`<div class="lead-cards"><div class="card"><span class="lbl">Lider kierowców</span>${drvCell(dL.nick)}<span class="big">${dL.pts} <span class="mu" style="font-size:16px">pkt</span></span></div><div class="card"><span class="lbl">Lider konstruktorów</span><span class="drv">${tm(cL.kolor)}<span>${esc(cL.nazwa)}</span></span><span class="big">${cL.pts} <span class="mu" style="font-size:16px">pkt</span></span></div><div class="card"><span class="lbl">Rozegrane rundy</span><span class="big">${ST.played} <span class="mu" style="font-size:16px">/ ${R.length}</span></span><span class="mu sm">${ST.next?`Następna: ${esc(ST.next.gp)}`:'Sezon zakończony'}</span></div></div>`;
   const rh=R.map(r=>`<th scope="col" class="rd" title="${esc(r.gp)}">${esc(r.kod)}</th>`).join('');
   let t;
-  if(standT==='d'){
+  if('ops'.includes(standT)){
+    t=standExtra(standT);
+  } else if(standT==='d'){
     const rows=ST.drivers.map((x,i)=>`<tr class="${i<3&&x.pts>0?'top':''}"><td class="pos">${x.poz??i+1}</td><th scope="row" title="${esc(TEAM[x.zespol]?TEAM[x.zespol].nazwa:'Rezerwowy')}">${drvCell(x.nick)}<span class="sr">, ${esc(TEAM[x.zespol]?TEAM[x.zespol].nazwa:'Rezerwowy')}</span></th>${R.map(r=>{if(!r.done)return '<td class="rd dim">·</td>';const v=x.per[r.runda];return `<td class="rd ${typeof v==='number'&&v>=25?'w':''}">${v===undefined?'<span class="dim">—</span>':esc(v)}</td>`;}).join('')}<td class="num">${x.wins}</td><td class="num">${x.pod}</td><td class="pts">${x.pts}</td></tr>`).join('');
     t=`<div class="tbl-wrap"><table class="tbl"><caption class="sr">Klasyfikacja kierowców</caption><thead><tr><th scope="col">Poz.</th><th scope="col">Kierowca</th>${rh}<th scope="col" class="num">Wygr.</th><th scope="col" class="num">Podia</th><th scope="col" class="num">Pkt</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   } else {
     const rows=ST.teams.map((x,i)=>`<tr class="${i<3&&x.pts>0?'top':''}"><td class="pos">${x.poz??i+1}</td><th scope="row"><span class="drv">${tm(x.kolor)}<span>${esc(x.nazwa)}</span></span></th><td class="mu">${x.members.map(m=>esc(m.nick)).join(', ')||'—'}</td>${R.map(r=>r.done?`<td class="rd">${x.per[r.runda]??0}</td>`:'<td class="rd dim">·</td>').join('')}<td class="num">${x.wins}</td><td class="pts">${x.pts}</td></tr>`).join('');
     t=`<div class="tbl-wrap"><table class="tbl"><caption class="sr">Klasyfikacja konstruktorów</caption><thead><tr><th scope="col">Poz.</th><th scope="col">Zespół</th><th scope="col">Kierowcy</th>${rh}<th scope="col" class="num">Wygr.</th><th scope="col" class="num">Pkt</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
-  $('#standView').innerHTML=srcChip()+liveChip()+cards+t+`<p class="mu sm" style="margin-top:14px">Kolumny z kodami krajów to punkty w poszczególnych rundach. DNF: nie ukończył wyścigu.${D.tabela?(txLogged()?' Punkty i kolejność pochodzą z Racing League Tools, razem z karami.':' Punkty i kolejność uwzględniają kary.'):''}</p>`;
+  $('#standView').innerHTML=srcChip()+liveChip()+cards+t+`<p class="mu sm" style="margin-top:14px" ${'dc'.includes(standT)?'':'hidden'}>Kolumny z kodami krajów to punkty w poszczególnych rundach. DNF: nie ukończył wyścigu.${D.tabela?(txLogged()?' Punkty i kolejność pochodzą z Racing League Tools, razem z karami.':' Punkty i kolejność uwzględniają kary.'):''}</p>`;
 }
 
 /* ---------- STAWKA ---------- */
