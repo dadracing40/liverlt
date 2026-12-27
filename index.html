@@ -4264,7 +4264,7 @@ async function admClick(a,k){
   if(a==='txBack') return admDo(n=>{delete n.teksty[k];},'Przywrócono oryginał');
   if(a==='nxBack') return admDo(n=>{delete n.napisy[k];},'Przywrócono oryginał');
   if(a==='txBackAll'){ if(!confirm('Przywrócić oryginalne wersje WSZYSTKICH zmienionych tekstów?')) return; return admDo(n=>{n.teksty={}; n.napisy={};},'Przywrócono wszystkie teksty'); }
-  if(a==='editArc'||a==='rmArc'||a==='saveArc') return arcClick(a,k);
+  if(a==='editArc'||a==='rmArc'||a==='rmArcAll'||a==='rmArcLogo'||a==='saveArc') return arcClick(a,k);
   if(a==='cancelEdit'){ADM.edit=null;renderAdmin();return;}
   if(a==='editNews'){const x=(D.aktualnosci||[]).find(z=>String(z.id)===String(k)); if(!x) return; ADM.edit={t:'news',v:{...x}}; renderAdmin(); $('#admView').scrollIntoView({behavior:'smooth'}); return;}
   if(a==='editVid'){ const x=vidRaw().find(z=>z.id===String(k)); if(!x) return; ADM.edit={t:'vid',v:{...x}}; renderAdmin(); $('#admView').scrollIntoView({behavior:'smooth'}); return; }
@@ -5202,14 +5202,37 @@ function arcQuali(e){
   const W=T?[10,50,25,15]:[10,60,30], H=['Poz.','Kierowca','Zespół','Czas'];
   return arcWith(e,()=>`<h3 class="tw" style="margin:24px 0 10px">${flagImg(e,'flag-i')}${esc(e.gp)}</h3><div class="tbl-wrap"><table class="tbl"><caption class="sr">Wyniki kwalifikacji</caption><thead><tr>${W.map((w,i)=>`<th scope="col"${i===3?' class="num"':''} style="width:${w}%">${H[i]}</th>`).join('')}</tr></thead><tbody>${K.map((x,i)=>`<tr class="${i<3?'top':''}"><td class="pos">${i+1}</td><th scope="row">${drvCell(x.n)}${i===0?' <span class="chip on" style="margin-left:8px">Pole position</span>':''}</th><td class="mu">${esc(teamName(x.n))}</td>${T?`<td class="num mu">${esc(qc[i]||'—')}</td>`:''}</tr>`).join('')}</tbody></table></div>`);
 }
+/* loga zespołów wgrywa admin: D.archiwumLoga = [{t:nazwa, img:data:image/png}] */
+const arcLogos=()=>(Array.isArray(D.archiwumLoga)?D.archiwumLoga:[]).filter(x=>x&&x.t&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(x.img));
+function arcAddLogos(html){
+  const M=new Map(arcLogos().map(x=>[esc(x.t),x.img]));
+  return html.replace(/(<(?:td class="mu"|span class="mu sm"|th scope="row")>)([^<]+)(?=<\/)/g,(m,open,n)=>M.has(n)?`${open}<img src="${M.get(n)}" alt="" style="width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:8px">${n}`:m);
+}
+function arcLogoCard(){
+  const names=[...new Set([...D.zespoly.map(z=>z.nazwa),...arcRaw().flatMap(e=>(e.kier||[]).map(k=>k[1]))].filter(Boolean))];
+  const M=new Map(arcLogos().map(x=>[x.t,x.img]));
+  return `<div class="card adm-card"><h2 class="tw h3">Loga zespołów</h2><p class="mu sm">Wgraj plik graficzny z logo. Pokaże się przy zespole w archiwum.</p>${names.map(n=>`<div class="adm-row"><span>${M.has(n)?`<img src="${M.get(n)}" alt="" style="width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:10px">`:''}<b>${esc(n)}</b></span><span class="row"><input type="file" accept="image/*" data-lt="${esc(n)}" aria-label="Logo zespołu ${esc(n)}">${M.has(n)?`<button type="button" class="btn2 btn-sm" data-a="rmArcLogo" data-k="${esc(n)}">Usuń logo</button>`:''}</span></div>`).join('')}</div>`;
+}
+const arcPutLogos=(n,L)=>{ if(L.length) n.ustaw.archiwumLoga=L; else delete n.ustaw.archiwumLoga; };
+document.addEventListener('change',async ev=>{
+  const i=ev.target; if(!i||!i.dataset||!i.dataset.lt||!i.files[0]) return;
+  const name=i.dataset.lt;
+  try{
+    const b=await createImageBitmap(i.files[0]), k=Math.min(1,96/Math.max(b.width,b.height)), c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(b.width*k)); c.height=Math.max(1,Math.round(b.height*k)); c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+    const img=c.toDataURL('image/png');
+    admDo(n=>arcPutLogos(n,[...arcLogos().filter(x=>x.t!==name),{t:name,img}]),'Zapisano logo');
+  }catch(_){ toast('Nie mogę odczytać tego obrazka. Użyj pliku PNG lub JPG.',5000); }
+});
 function arcSeason(se,E,V){
-  const off=arcTabs().find(t=>String(t.sezon)===se), C=off||arcCalc(E);
+  const off=arcTabs().find(t=>String(t.sezon)===se), R=arcCalc(E), pod=new Map(R.c.map(x=>[x[0],x[3]]));
+  const C=off?{d:off.d||[],c:(off.c||[]).map(x=>[x[0],x[1],x[2],pod.get(x[0])??0])}:R;
   const note=off?'':'<p class="mu sm" style="margin-bottom:12px">Policzone z wyników wyścigów w archiwum.</p>';
   const q=E.filter(e=>e.kwal&&e.kwal.length).map(arcQuali).join('')||'<p class="mu">Brak danych.</p>';
   const P=[['Wyścigi',E.map(e=>arcCard(e,V)).join('')],['Kwalifikacje',q],
     ['Klasyfikacja kierowców',note+arcTable(['Kierowca','Zespół','Punkty','Wygrane','Podia'],C.d||[])],
     ['Klasyfikacja konstruktorów',note+arcTable(['Zespół','Punkty','Wygrane','Podia'],C.c||[])]];
-  return `<section data-ars style="margin-bottom:48px"><h2 class="tw h3" style="margin:32px 0 16px">Sezon ${esc(se)}</h2><div class="tabs" role="tablist" aria-label="Sezon ${esc(se)}" style="flex-wrap:wrap;margin-bottom:16px">${P.map((x,i)=>`<button type="button" role="tab" aria-selected="${!i}" data-art="${i}">${x[0]}</button>`).join('')}</div>${P.map((x,i)=>`<div data-arp="${i}"${i?' hidden':''}>${x[1]}</div>`).join('')}</section>`;
+  return arcAddLogos(`<section data-ars style="margin-bottom:48px"><h2 class="tw h3" style="margin:32px 0 16px">Sezon ${esc(se)}</h2><div class="tabs" role="tablist" aria-label="Sezon ${esc(se)}" style="flex-wrap:wrap;margin-bottom:16px">${P.map((x,i)=>`<button type="button" role="tab" aria-selected="${!i}" data-art="${i}">${x[0]}</button>`).join('')}</div>${P.map((x,i)=>`<div data-arp="${i}"${i?' hidden':''}>${x[1]}</div>`).join('')}</section>`);
 }
 document.addEventListener('click',ev=>{
   const b=ev.target.closest&&ev.target.closest('[data-art]'); if(!b) return;
@@ -5220,7 +5243,7 @@ document.addEventListener('click',ev=>{
 function renderArc(){
   const el=$('#arcView'); if(!el) return;
   const L=arcRaw().slice().sort((a,b)=>String(b.sezon).localeCompare(String(a.sezon),'pl',{numeric:true})||String(b.data||'').localeCompare(String(a.data||'')));
-  const sig=JSON.stringify([L,arcTabs()]); if(el.dataset.sig===sig) return; el.dataset.sig=sig; /* nie przerywamy oglądanej transmisji */
+  const sig=JSON.stringify([L,arcTabs(),arcLogos()]); if(el.dataset.sig===sig) return; el.dataset.sig=sig; /* nie przerywamy oglądanej transmisji */
   if(!L.length){ el.innerHTML=empty('flag','Archiwum jest jeszcze puste','Tu pojawią się wyniki i transmisje z poprzednich wyścigów.'); return; }
   const V=arcVids(), S=[...new Set(L.map(e=>String(e.sezon)))];
   el.innerHTML=S.map(se=>arcSeason(se,L.filter(e=>String(e.sezon)===se),V)).join('');
@@ -5230,13 +5253,13 @@ function arcAdmin(){
   const R=((ST&&ST.R)||[]).filter(r=>r.done);
   const rows=arcRaw().map(a=>`<div class="adm-row"><span style="flex:1 1 280px;min-width:0"><b>${esc(a.gp)}</b><br><span class="mu sm">Sezon ${esc(a.sezon)}${a.data?' · '+esc(a.data):''}</span></span><span class="row"><button type="button" class="btn2 btn-sm" data-a="editArc" data-k="${esc(a.id)}">Edytuj</button><button type="button" class="btn2 btn-sm" data-a="rmArc" data-k="${esc(a.id)}">Usuń</button></span></div>`).join('')||'<p class="mu sm">Archiwum jest puste.</p>';
   const imp=e?'':`<div class="card adm-card"><h2 class="tw h3">Import z Racing League Tools</h2><p class="mu sm" style="margin-bottom:16px">Wybierz pliki JSON z eksportu „Season Statistics” (cały sezon) albo „Event” / „Session” (pojedyncze rundy). Można zaznaczyć kilka naraz. Bieżące wyniki i klasyfikacje się nie zmienią.</p><div class="adm-grid">${fld('a_isez','Numer lub nazwa sezonu z tych plików','')}<div class="field"><label for="a_arlt">Pliki JSON</label><input id="a_arlt" type="file" accept=".json,application/json" multiple></div></div></div>`;
-  return imp+`<div class="card adm-card"><h2 class="tw h3">${e?'Edytuj wpis':'Dodaj do archiwum'}</h2>
+  return arcLogoCard()+imp+`<div class="card adm-card"><h2 class="tw h3">${e?'Edytuj wpis':'Dodaj do archiwum'}</h2>
 ${!e&&R.length?`<div class="field" style="margin-bottom:16px"><label for="a_arnd">Skopiuj z rundy bieżącego sezonu (opcjonalnie)</label><select id="a_arnd"><option value="">Wpisz ręcznie</option>${R.map(r=>`<option value="${r.runda}">${esc(r.gp)}</option>`).join('')}</select></div>`:''}
 <div class="adm-grid">${fld('a_asez','Sezon',e?x.sezon:D.sezon)}${fld('a_agp','Nazwa wyścigu',x.gp)}${fld('a_adat','Data',x.data,'date')}</div>
 ${area('a_awys','Wyniki wyścigu (jeden kierowca w linii, od P1; po nicku możesz dopisać czas)',(x.wyscig||[]).join('\n'),8)}
 ${area('a_akw','Kwalifikacje (opcjonalnie)',(x.kwal||[]).join('\n'),5)}
 ${area('a_alink','Linki do transmisji (YouTube, Vimeo lub Twitch, po jednym w linii)',(x.linki||[]).join('\n'),3)}
-<div class="row"><button type="button" class="btn btn-sm" data-a="saveArc">${e?'Zapisz zmiany':'Dodaj do archiwum'}</button>${e?'<button type="button" class="btn2 btn-sm" data-a="cancelEdit" style="margin-top:8px">Anuluj</button>':''}</div></div><div class="card adm-card"><h2 class="tw h3">Wpisy w archiwum</h2>${rows}</div>`;
+<div class="row"><button type="button" class="btn btn-sm" data-a="saveArc">${e?'Zapisz zmiany':'Dodaj do archiwum'}</button>${e?'<button type="button" class="btn2 btn-sm" data-a="cancelEdit" style="margin-top:8px">Anuluj</button>':''}</div></div><div class="card adm-card"><h2 class="tw h3">Wpisy w archiwum</h2>${rows}${arcRaw().length||arcTabs().length?'<div class="row" style="margin-top:16px"><button type="button" class="btn2 btn-sm" data-a="rmArcAll">Usuń całe archiwum</button></div>':''}</div>`;
 }
 document.addEventListener('change',ev=>{
   if(!ev.target||ev.target.id!=='a_arnd') return;
@@ -5284,6 +5307,8 @@ function arcClick(a,k){
   if(a==='editArc'){ const x=arcRaw().find(z=>z.id===k); if(x){ ADM.edit={t:'arc',v:x}; renderAdmin(); $('#admView').scrollIntoView({behavior:'smooth'}); } return; }
   const id=ADM.edit&&ADM.edit.t==='arc'?ADM.edit.v.id:null;
   const put=(n,L)=>{ if(L.length) n.ustaw.archiwum=L; else delete n.ustaw.archiwum; };
+  if(a==='rmArcLogo') return admDo(n=>arcPutLogos(n,arcLogos().filter(x=>x.t!==k)),'Usunięto logo');
+  if(a==='rmArcAll'){ if(!confirm(`Usunąć CAŁE archiwum ligi ${LG.nazwa} (wpisy: ${arcRaw().length}), razem z klasyfikacjami i linkami do transmisji? Tej operacji nie można cofnąć.`)) return; ADM.edit=null; return admDo(n=>{ delete n.ustaw.archiwum; delete n.ustaw.archiwumTab; },'Usunięto całe archiwum'); }
   if(a==='rmArc'){ if(!confirm('Usunąć ten wpis z archiwum?')) return; ADM.edit=null; return admDo(n=>put(n,arcRaw().filter(z=>z.id!==k)),'Usunięto wpis'); }
   const f={id:id||'r'+Date.now().toString(36),sezon:iv('a_asez'),gp:iv('a_agp'),data:iv('a_adat'),wyscig:lines('a_awys'),kwal:lines('a_akw'),linki:lines('a_alink')};
   if(!f.sezon||!f.gp){ toast('Podaj sezon i nazwę wyścigu'); return; }
