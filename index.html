@@ -3190,12 +3190,12 @@ function applySeason(j){
   ds.forEach(d=>(d.events||[]).forEach(e=>{const r=Number(e.roundNumber);if(!r)return;
     const E=ev[r]||(ev[r]={r,name:e.eventName,track:e.trackName,date:e.eventDate,race:[],quali:[],fl:null,pts:{}});
     const rc=pickRace(e.races); if(rc&&(rc.position!=null||rc.status)) E.race.push({n:d.driverName,p:rc.position??999,st:rc.status,ok:finished(rc.status,rc.isFinished)});
-    if(rc&&rc.isFastestLap) E.fl=d.driverName;
+    if(rc&&rc.isFastestLap){E.fl=d.driverName;E.flt=rc.fastestLapTime||rc.bestLapTime||'';}
     const q=(e.qualifications||[])[0]; if(q&&q.position!=null) E.quali.push({n:d.driverName,p:q.position});
     if(e.pointsEarned!=null) E.pts[d.driverName]=num(e.pointsEarned);}));
   Object.values(ev).forEach(E=>{ mergeRound(E.r,E.track,E.name,E.date); if(!E.race.length) return;
     const fin=E.race.filter(x=>x.ok).sort((a,b)=>a.p-b.p), out=E.race.filter(x=>!x.ok).sort((a,b)=>a.p-b.p);
-    D.wyniki[E.r]={kwalifikacje:E.quali.sort((a,b)=>a.p-b.p).map(x=>x.n),wyscig:fin.map(x=>x.n),dnf:out.map(x=>x.n),status:Object.fromEntries(out.map(x=>[x.n,x.st||'DNF'])),najszybsze:E.fl||'',punkty:E.pts}; });
+    D.wyniki[E.r]={kwalifikacje:E.quali.sort((a,b)=>a.p-b.p).map(x=>x.n),wyscig:fin.map(x=>x.n),dnf:out.map(x=>x.n),status:Object.fromEntries(out.map(x=>[x.n,x.st||'DNF'])),najszybsze:E.fl||'',najszybszeCzas:E.flt||'',punkty:E.pts}; });
   const st=ss.status||{}, done=j.season&&j.season.completedRounds;
   if(done!=null&&(st.nextRoundName||st.nextRoundDate)) mergeRound(Number(done)+1,null,st.nextRoundName,st.nextRoundDate);
   D.tabela={runda:done??null,
@@ -3205,13 +3205,20 @@ function applySeason(j){
       return {id:teamId(t.teamName,t.teamInfo),nazwa:t.teamName,kolor:t.teamInfo&&t.teamInfo.primaryColor,poz:t.position,pts:num(t.points),wins:ps.wins??null,per};})};
   return true;
 }
+/* sesje z kilku plików tej samej rundy; nowsza sesja tego samego rodzaju zastępuje starszą */
+function joinRound(a,b){
+  if(!a) return b;
+  const ses=j=>j.sessions||(j.session?[j.session]:[]), key=x=>{const i=x.sessionInfo||{};return i.sessionType+'|'+(i.sessionName||'');};
+  const nowe=new Set(ses(b).map(key)), out={...a,...b,sessions:[...ses(a).filter(x=>!nowe.has(key(x))),...ses(b)]};
+  delete out.session; return out;
+}
 /* eksport "Event" lub "Session" jednej rundy */
 function applyEvent(j){
   const e=j.event||{}, r=Number(e.round); if(!r) return false;
   mergeRound(r,e.track&&e.track.trackName,null,e.eventDate);
   const ss=j.sessions||(j.session?[j.session]:[]), typ=s=>s.sessionInfo&&s.sessionInfo.sessionType;
   const races=ss.filter(s=>typ(s)==='Race'), race=races.find(s=>s.raceDetails&&s.raceDetails.isMajorRace)||races[races.length-1];
-  const q=ss.find(s=>typ(s)==='Qualification');
+  const q=ss.find(s=>/qualif/i.test(typ(s)||''));
   if(!race&&!q) return false;
   const W=D.wyniki[r]||(D.wyniki[r]={}), reg=d=>addDriver(d.driverName,d.team&&(d.team.name||d.team.fullName),{...(d.team||{}),...(d.driverInfo||{})});
   if(race){ const L=race.drivers||[]; L.forEach(reg);
@@ -3220,7 +3227,7 @@ function applyEvent(j){
     W.wyscig=fin.map(d=>d.driverName); W.dnf=out.map(d=>d.driverName); W.status=Object.fromEntries(out.map(d=>[d.driverName,d.status]));
     W.punkty=Object.fromEntries(L.map(d=>[d.driverName,num(d.driverPoints)]));
     W.czasy=Object.fromEntries(L.map(d=>[d.driverName,{czas:d.totalTime||'',strata:d.gap||''}]));
-    if(race.fastestLap){W.najszybsze=race.fastestLap.driverName;W.najszybszeCzas=race.fastestLap.lapTime||'';} }
+    if(race.fastestLap){W.najszybsze=race.fastestLap.driverName;W.najszybszeCzas=race.fastestLap.lapTime||(L.find(d=>d.driverName===race.fastestLap.driverName)||{}).fastestLapTime||'';} }
   if(q){ const L=q.drivers||[]; L.forEach(reg); const pos=d=>d.position??d.classificationPosition??999;
     W.kwalifikacje=L.slice().sort((a,b)=>pos(a)-pos(b)).map(d=>d.driverName); W.qczasy=Object.fromEntries(L.map(d=>[d.driverName,d.fastestLapTime||''])); }
   return true;
@@ -3301,7 +3308,7 @@ function readFiles(files){
   const imp=IMP?JSON.parse(JSON.stringify(IMP)):{sezon:null,rundy:{},pliki:[]}; let n=0;
   Promise.all([...files].map(f=>f.text().then(t=>{let j;try{j=JSON.parse(t);}catch(_){toast(`${f.name}: to nie jest plik JSON`);return;}
     const k=detect(j);
-    if(k==='sezon'){imp.sezon=prune(j);n++;} else if(k==='runda'){imp.rundy[j.event.round]=prune(j);n++;}
+    if(k==='sezon'){imp.sezon=prune(j);n++;} else if(k==='runda'){imp.rundy[j.event.round]=joinRound(imp.rundy[j.event.round],prune(j));n++;}
     else {toast(k==='multi'?`${f.name}: eksport wielu sezonów nie jest obsługiwany`:`${f.name}: nieznany format`);return;}
     imp.pliki=[...(imp.pliki||[]).filter(x=>x!==f.name),f.name];}))).then(()=>{
     if(!n) return;
@@ -5478,7 +5485,7 @@ function arcAdmin(){
   const imp=e?'':`<div class="card adm-card"><h2 class="tw h3">Import z Racing League Tools</h2><p class="mu sm" style="margin-bottom:16px">Wybierz pliki JSON z eksportu „Season Statistics” (cały sezon) albo „Event” / „Session” (pojedyncze rundy). Można zaznaczyć kilka naraz. Bieżące wyniki i klasyfikacje się nie zmienią.</p><div class="adm-grid">${fld('a_isez','Numer lub nazwa sezonu z tych plików','')}<div class="field"><label for="a_arlt">Pliki JSON</label><input id="a_arlt" type="file" accept=".json,application/json" multiple></div></div></div>`;
   return arcLogoCard()+imp+`<div class="card adm-card"><h2 class="tw h3">${e?'Edytuj wpis':'Dodaj do archiwum'}</h2>
 ${!e&&R.length?`<div class="field" style="margin-bottom:16px"><label for="a_arnd">Skopiuj z rundy bieżącego sezonu (opcjonalnie)</label><select id="a_arnd"><option value="">Wpisz ręcznie</option>${R.map(r=>`<option value="${r.runda}">${esc(r.gp)}</option>`).join('')}</select></div>`:''}
-<div class="adm-grid">${fld('a_asez','Sezon',e?x.sezon:D.sezon)}${fld('a_agp','Nazwa wyścigu',x.gp)}${fld('a_adat','Data',x.data,'date')}</div>
+<div class="adm-grid">${fld('a_asez','Sezon',e?x.sezon:D.sezon)}${fld('a_arun','Numer rundy',x.runda)}${fld('a_agp','Nazwa wyścigu',x.gp)}${fld('a_adat','Data',x.data,'date')}</div>
 ${area('a_awys','Wyniki wyścigu (jeden kierowca w linii, od P1; po nicku możesz dopisać czas)',(x.wyscig||[]).join('\n'),8)}
 ${area('a_akw','Kwalifikacje (opcjonalnie)',(x.kwal||[]).join('\n'),5)}
 <div class="adm-grid">${fld('a_afl','Najszybsze okrążenie (nick)',x.fl)}${fld('a_aflt','Czas najszybszego okrążenia',x.flt)}${fld('a_akd','Kierowca dnia (nick)',x.kd)}</div>
@@ -5490,7 +5497,7 @@ document.addEventListener('change',ev=>{
   if(!ev.target||ev.target.id!=='a_arnd') return;
   const r=ST.R.find(z=>String(z.runda)===ev.target.value); if(!r||!r.w) return;
   const w=r.w, T=w.czasy||{}, put=(id,v)=>{const f=document.getElementById(id); if(f) f.value=v;};
-  put('a_asez',D.sezon); put('a_agp',r.gp); put('a_adat',r.d?ymd(r.d):'');
+  put('a_asez',D.sezon); put('a_arun',r.runda); put('a_agp',r.gp); put('a_adat',r.d?ymd(r.d):'');
   put('a_awys',[...(w.wyscig||[]).map(n=>{const t=T[n]||{}; return (n+' '+(t.czas||(t.strata?'+'+t.strata:''))).trim();}),...(w.dnf||[]).map(n=>n+' DNF')].join('\n'));
   put('a_akw',(w.kwalifikacje||[]).join('\n'));
   put('a_afl',w.najszybsze||''); put('a_aflt',w.najszybszeCzas||''); put('a_akd',w.kd||'');
@@ -5526,8 +5533,8 @@ document.addEventListener('change',async ev=>{
   if(!found.length){ toast(warn,6000); return; }
   if(!confirm(`Znaleziono rund: ${found.length} (sezon ${sezon}). Dodać do archiwum? Wpisy o tej samej nazwie i dacie zostaną zaktualizowane.${warn?'\n\n'+warn:''}`)) return;
   admDo(n=>{ const L=arcRaw().slice(), stamp=Date.now().toString(36);
-    found.forEach((f,i)=>{ const at=L.findIndex(z=>String(z.sezon)===sezon&&z.gp===f.gp&&(z.data||'')===f.data);
-      if(at>=0) L[at]={...L[at],...f,fl:f.fl||L[at].fl||'',flt:f.flt||L[at].flt||'',id:L[at].id,linki:L[at].linki||[]}; else L.push({...f,id:'r'+stamp+i}); });
+    found.forEach((f,i)=>{ const at=L.findIndex(z=>String(z.sezon)===sezon&&z.gp===f.gp&&((z.data||'')===f.data||(f.runda&&Number(z.runda)===Number(f.runda))));
+      if(at>=0) L[at]={...L[at],...f,wyscig:f.wyscig.length?f.wyscig:(L[at].wyscig||[]),kwal:f.kwal.length?f.kwal:(L[at].kwal||[]),qc:f.kwal.length?f.qc:L[at].qc,kier:[...new Map([...(L[at].kier||[]),...(f.kier||[])].map(k=>[k[0],k])).values()],fl:f.fl||L[at].fl||'',flt:f.flt||L[at].flt||'',id:L[at].id,linki:L[at].linki||[]}; else L.push({...f,id:'r'+stamp+i}); });
     n.ustaw.archiwum=L; if(tab) n.ustaw.archiwumTab=[...arcTabs().filter(t=>String(t.sezon)!==sezon),tab]; },'Zaimportowano rundy: '+found.length);
 });
 function arcClick(a,k){
@@ -5538,7 +5545,10 @@ function arcClick(a,k){
   if(a==='rmArcAll'){ if(!confirm(`Usunąć CAŁE archiwum ligi ${LG.nazwa} (wpisy: ${arcRaw().length}), razem z klasyfikacjami i linkami do transmisji? Tej operacji nie można cofnąć.`)) return; ADM.edit=null; return admDo(n=>{ delete n.ustaw.archiwum; delete n.ustaw.archiwumTab; },'Usunięto całe archiwum'); }
   if(a==='rmArc'){ if(!confirm('Usunąć ten wpis z archiwum?')) return; ADM.edit=null; return admDo(n=>put(n,arcRaw().filter(z=>z.id!==k)),'Usunięto wpis'); }
   const f={id:id||'r'+Date.now().toString(36),sezon:iv('a_asez'),gp:iv('a_agp'),data:iv('a_adat'),wyscig:lines('a_awys'),kwal:lines('a_akw'),linki:lines('a_alink'),fl:iv('a_afl').trim(),flt:iv('a_aflt').trim(),kd:iv('a_akd').trim(),opony:lines('a_aop').join('\n')};
+  const run=parseInt(iv('a_arun'),10); if(run>0) f.runda=run;
   if(!f.sezon||!f.gp){ toast('Podaj sezon i nazwę wyścigu'); return; }
+  const same=!id&&run>0&&arcRaw().find(z=>String(z.sezon)===String(f.sezon)&&Number(z.runda)===run&&z.gp.trim().toLowerCase()===f.gp.trim().toLowerCase());
+  if(same){ f.id=same.id; Object.keys(f).forEach(k=>{ if((!f[k]||(Array.isArray(f[k])&&!f[k].length))&&same[k]) f[k]=same[k]; }); }
   if(!f.wyscig.length&&!f.kwal.length&&!f.linki.length){ toast('Dodaj wyniki albo link do transmisji'); return; }
   const zle=oponyParse(f.opony).zle;
   if(zle.length){ toast('Nie rozumiem linii z oponami: „'+zle[0]+'”. Format: Nick: S M H',6000); return; }
