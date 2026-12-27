@@ -798,20 +798,20 @@ footer{border-top:3px solid var(--ac)}
 </style>
 <style>
 /* Klasyfikacja: ciemna, zwarta tabela */
-#standView .tbl-wrap{background:#000;border:0;border-radius:0;box-shadow:none}
-#standView .tbl{width:100%;border-collapse:collapse;background:#000;color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
-#standView .tbl tr>*{height:33px;padding:0 10px;background:#000;color:#fff;border:0;border-bottom:1px solid #555}
-#standView .tbl thead th{font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;border-right:1px solid #333}
-#standView .tbl tbody tr:hover>*{background:#141414}
-#standView .tbl .pos{font-weight:700;text-align:center}
-#standView .tbl tbody tr:first-child .pos{color:#f5c518;box-shadow:inset 0 0 0 2px #fff}
-#standView .tbl td.rd{color:#3db8ff;text-align:center;border-left:1px solid #222}
-#standView .tbl td.rd.w{color:#f5c518;font-weight:700}
-#standView .tbl td.num{color:#f5c518;border-left:1px solid #333}
-#standView .tbl td.mu,#standView .tbl .dim{color:#7f95a8}
-#standView .tbl td.pts{font-weight:700;border-left:1px solid #333}
-#standTabs button{border-radius:0;border-bottom:3px solid #3b82c4}
-#standTabs button[aria-selected="true"]{background:#26233a;color:#fff;border-bottom-color:#7c5cff}
+:is(#standView,#arcView) .tbl-wrap{background:#000;border:0;border-radius:0;box-shadow:none}
+:is(#standView,#arcView) .tbl{width:100%;border-collapse:collapse;background:#000;color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
+:is(#standView,#arcView) .tbl tr>*{height:33px;padding:0 10px;background:#000;color:#fff;border:0;border-bottom:1px solid #555}
+:is(#standView,#arcView) .tbl thead th{font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;border-right:1px solid #333}
+:is(#standView,#arcView) .tbl tbody tr:hover>*{background:#141414}
+:is(#standView,#arcView) .tbl .pos{font-weight:700;text-align:center}
+:is(#standView,#arcView) .tbl tbody tr:first-child .pos{color:#f5c518;box-shadow:inset 0 0 0 2px #fff}
+:is(#standView,#arcView) .tbl td.rd{color:#3db8ff;text-align:center;border-left:1px solid #222}
+:is(#standView,#arcView) .tbl td.rd.w{color:#f5c518;font-weight:700}
+:is(#standView,#arcView) .tbl td.num{color:#f5c518;border-left:1px solid #333}
+:is(#standView,#arcView) .tbl td.mu,:is(#standView,#arcView) .tbl .dim{color:#7f95a8}
+:is(#standView,#arcView) .tbl td.pts{font-weight:700;border-left:1px solid #333}
+:is(#standTabs,#arcView [data-ars]>.tabs) button{border-radius:0;border-bottom:3px solid #3b82c4}
+:is(#standTabs,#arcView [data-ars]>.tabs) button[aria-selected="true"]{background:#26233a;color:#fff;border-bottom-color:#7c5cff}
 </style>
 </head>
 <body>
@@ -4485,7 +4485,7 @@ async function admClick(a,k){
 const TX={on:false,cur:null,before:'',cancel:false,last:null,btn:null,lk:'tk',pend:null,px:0,py:0,goSig:'',tabHint:false,orig:new Map(),own:new Map()};
 const TXDENY=new Set(['nextEyebrow','nextTitle','lvEyebrow','lvTitle','nrErr']);
 const TXSKIP='script,style,svg,noscript,template,textarea,select,option,[data-bind],.lgsw,.lg-badge,.adm-lnk,.adm-mn,#toast,#txBar,#txFab,#errBar';
-const TXHINT=[['#news','Aktualności'],['#vids','Filmy'],['#nextRace,#nextEyebrow,#nextTitle,#calStrip,#calList,#gpView','Kalendarz'],['#teamPrev,#gridView,#fTeam','Zespoły lub Kierowcy'],['#standPrev,#standView,#resView','Wyniki'],['#setTbl,#joinKv,[data-bind]','Ustawienia']];
+const TXHINT=[['#news','Aktualności'],['#vids','Filmy'],['#nextRace,#nextEyebrow,#nextTitle,#calStrip,#calList,#gpView','Kalendarz'],['#teamPrev,#gridView,#fTeam','Zespoły lub Kierowcy'],['#standPrev,:is(#standView,#arcView),#resView','Wyniki'],['#setTbl,#joinKv,[data-bind]','Ustawienia']];
 const txHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);};
 const txOwn=el=>[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join('\u0001');
 const txParse=h=>{const t=document.createElement('template');t.innerHTML=String(h??'');return t;};
@@ -5371,14 +5371,33 @@ document.addEventListener('change',async ev=>{
     admDo(n=>arcPutLogos(n,[...arcLogos().filter(x=>x.t!==name),{t:name,img}]),'Zapisano logo');
   }catch(_){ toast('Nie mogę odczytać tego obrazka. Użyj pliku PNG lub JPG.',5000); }
 });
+/* archiwum: te same zakładki co w klasyfikacji */
+function arcViews(E,C){
+  const L=E.filter(e=>e.wyscig&&e.wyscig.length).slice().sort((a,b)=>(a.runda||0)-(b.runda||0)||String(a.data||'').localeCompare(String(b.data||'')));
+  const W=L.map(e=>{let pos=0;const M={};e.wyscig.map(arcLine).forEach(x=>{const i=x.dnf?-1:pos++;M[x.n]={p:i+1,pts:x.pkt!=null?Number(String(x.pkt).replace(',','.'))||0:(i>=0?PKT[i]||0:0)};});return M;});
+  const dash='<span class="dim">—</span>';
+  const table=(head,cells)=>(C.d||[]).length?`<div class="tbl-wrap" tabindex="0"><table class="tbl"><thead><tr><th scope="col">P</th><th scope="col">Kierowca</th><th scope="col">Zespół</th>${head.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${C.d.map((r,i)=>`<tr><td class="pos">${i+1}</td><th scope="row">${esc(r[0])}</th><td class="mu">${esc(r[1]||'')}</td>${cells(r)}</tr>`).join('')}</tbody></table></div>`:'<p class="mu">Brak danych.</p>';
+  const stat=n=>{const v=W.map(M=>M[n]).filter(Boolean);return {st:v.length,dnf:v.filter(x=>!x.p).length,pp:L.filter(e=>e.kwal&&e.kwal.length&&arcLine(e.kwal[0]).n===n).length,fl:L.filter(e=>e.fl===n).length};};
+  const td=(v,c)=>`<td class="${c||'rd'}">${v===''||v==null?dash:esc(v)}</td>`;
+  const rounds=L.map(e=>`<span title="${esc(e.gp)}">${esc(e.kod||e.runda||e.gp)}</span>`);
+  const per=pick=>table(rounds,r=>W.map(M=>{const x=M[r[0]];if(!x)return `<td class="rd">${dash}</td>`;const [v,win]=pick(x);return `<td class="rd${win?' w':''}">${v}</td>`;}).join(''));
+  const H=['Pkt','Okrążenia','Prow.','Dyst.','NO','ŚrNO','KD','MD','NOP','Pit','Śr.','Opony','WYP','Śr.','Najlepszy','Strac.','Śr.','Vmax','ŚrVmax','Poz.','Strata%','Wygrane'];
+  return [
+    table(['Pkt','Starty','Wygrane','Podia','PP','NO','DNF'],r=>{const x=stat(r[0]);return td(r[2],'pts')+td(x.st)+td(r[3],'num')+td(r[4])+td(x.pp)+td(x.fl)+td(x.dnf);}),
+    per(x=>[x.pts,x.p===1]),
+    per(x=>[x.p||'DNF',x.p===1]),
+    arcTable(['Zespół','Punkty','Wygrane','Podia'],C.c||[]),
+    table(H,r=>{const x=stat(r[0]);return H.map(h=>h==='Pkt'?td(r[2],'pts'):h==='NO'?td(x.fl):h==='Wygrane'?td(r[3],'num'):td('')).join('');})
+  ];
+}
 function arcSeason(se,E,V){
   const off=arcTabs().find(t=>String(t.sezon)===se), R=arcCalc(E), pod=new Map(R.c.map(x=>[x[0],x[3]]));
   const C=off?{d:off.d||[],c:(off.c||[]).map(x=>[x[0],x[1],x[2],pod.get(x[0])??0])}:R;
   const note=off?'':'<p class="mu sm" style="margin-bottom:12px">Policzone z wyników wyścigów w archiwum.</p>';
   const q=E.filter(e=>e.kwal&&e.kwal.length).map(arcQuali).join('')||'<p class="mu">Brak danych.</p>';
-  const P=[['Wyścigi',E.map(e=>arcCard(e,V)).join('')],['Kwalifikacje',q],
-    ['Klasyfikacja kierowców',note+arcTable(['Kierowca','Zespół','Punkty','Wygrane','Podia'],C.d||[])],
-    ['Klasyfikacja konstruktorów',note+arcTable(['Zespół','Punkty','Wygrane','Podia'],C.c||[])]];
+  const X=arcViews(E,C);
+  const P=[['Ogólne',note+X[0]],['Przebieg sezonu',X[1]],['Pozycje',X[2]],['Mistrzostwa',note+X[3]],['Szczegóły wyścigów',X[4]],
+    ['Wyścigi',E.map(e=>arcCard(e,V)).join('')],['Kwalifikacje',q]];
   return arcAddLogos(`<section data-ars style="margin-bottom:48px"><h2 class="tw h3" style="margin:32px 0 16px">Sezon ${esc(se)}</h2><div class="tabs" role="tablist" aria-label="Sezon ${esc(se)}" style="flex-wrap:wrap;margin-bottom:16px">${P.map((x,i)=>`<button type="button" role="tab" aria-selected="${!i}" data-art="${i}">${x[0]}</button>`).join('')}</div>${P.map((x,i)=>`<div data-arp="${i}"${i?' hidden':''}>${x[1]}</div>`).join('')}</section>`);
 }
 document.addEventListener('click',ev=>{
