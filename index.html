@@ -10,7 +10,7 @@
 <title>DAD Racing League — liga F1 25</title>
 <meta name="description" content="DAD Racing League — liga F1 25. Kalendarz 24 Grand Prix, stawka 11 zespołów, wyniki, klasyfikacje, regulamin i zapisy na sezon 1.">
 <meta property="og:title" content="DAD Racing League — liga F1 25">
-<meta property="og:description" content="Czysta walka koło w koło, równe osiągi i dobra atmosfera. Zapisy na sezon 13 są otwarte.">
+<meta property="og:description" content="Czysta walka koło w koło, równe osiągi i dobra atmosfera. Zapisy na sezon 1 są otwarte.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0A0A0C">
 <script>
@@ -4465,9 +4465,9 @@ function ogCard(){
   const meta=p=>(document.querySelector('meta[property="og:'+p+'"]')||{}).content||'';
   c=document.createElement('div'); c.id='ogCard'; c.className='card side-card'; c.style.marginTop='24px';
   c.innerHTML='<h2 class="tw" style="font-size:20px">Podgląd linku (Discord)</h2>'
-   +'<p><label>Tytuł<br><input id="ogT" maxlength="100" style="width:100%"></label></p>'
-   +'<p><label>Opis<br><textarea id="ogD" rows="3" maxlength="300" style="width:100%"></textarea></label></p>'
-   +'<p><label>Token GitHub (zostaje tylko w tej przeglądarce)<br><input id="ogK" type="password" autocomplete="off" style="width:100%"></label></p>'
+   +'<p><label>Tytuł<br><input id="ogT" maxlength="100" style="width:100%;background:#0b0b0e;color:#fff;border:1px solid #555;border-radius:4px;padding:8px;font:inherit"></label></p>'
+   +'<p><label>Opis<br><textarea id="ogD" rows="3" maxlength="300" style="width:100%;background:#0b0b0e;color:#fff;border:1px solid #555;border-radius:4px;padding:8px;font:inherit"></textarea></label></p>'
+   +'<p><label>Token GitHub (zostaje tylko w tej przeglądarce)<br><input id="ogK" type="password" autocomplete="off" style="width:100%;background:#0b0b0e;color:#fff;border:1px solid #555;border-radius:4px;padding:8px;font:inherit"></label></p>'
    +'<button type="button" class="btn2 btn-sm" id="ogS">Zapisz na GitHubie</button> <span class="sm" id="ogM" role="status"></span>';
   document.getElementById('admView').after(c);
   const el=id=>c.querySelector('#'+id), say=t=>{el('ogM').textContent=t;};
@@ -4479,7 +4479,8 @@ function ogCard(){
     el('ogS').disabled=true; say('Zapisuję…');
     try{
       const h={Authorization:'Bearer '+k,Accept:'application/vnd.github.raw+json'};
-      const get=async accept=>{ const r=await fetch(API,{headers:{...h,Accept:accept},cache:'no-store'}); if(!r.ok) throw new Error('GitHub '+r.status); return r; };
+      const fail=async r=>{ let m=''; try{ m=(await r.json()).message||''; }catch(_){} return new Error('GitHub '+r.status+' '+m+(r.status===403?' — sprawdź, czy token ma dostęp do liverlt i Contents: Read and write.':'')); };
+      const get=async accept=>{ const r=await fetch(API,{headers:{...h,Accept:accept},cache:'no-store'}); if(!r.ok) throw await fail(r); return r; };
       const sha=(await (await get('application/vnd.github.object+json')).json()).sha;
       const buf=await (await get('application/vnd.github.raw+json')).arrayBuffer();
       let src=new TextDecoder('utf-8',{ignoreBOM:true}).decode(buf);
@@ -4492,7 +4493,7 @@ function ogCard(){
       const bytes=new TextEncoder().encode(src); let bin='';
       for(let i=0;i<bytes.length;i+=32768) bin+=String.fromCharCode(...bytes.subarray(i,i+32768));
       const r=await fetch(API,{method:'PUT',headers:{...h,Accept:'application/vnd.github+json'},body:JSON.stringify({message:'Zmiana podglądu linku',content:btoa(bin),sha})});
-      if(!r.ok) throw new Error('GitHub '+r.status);
+      if(!r.ok) throw await fail(r);
       try{ localStorage.setItem(KEY,k); }catch(_){}
       document.querySelector('meta[property="og:title"]').content=t;
       document.querySelector('meta[property="og:description"]').content=d;
