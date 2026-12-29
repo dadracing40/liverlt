@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- ZABEZPIECZENIA: polityka treści (CSP). Strona łączy się tylko z adresami wymienionymi w connect-src.
      Zmieniasz adres bazy, Workera lub źródła danych RLT? Dopisz jego host w connect-src (tu i w pliku _headers). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; font-src 'self' data:; connect-src 'self' https://live-rlt-aed3d-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.workers.dev https://challenges.cloudflare.com https://discord.com; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://player.twitch.tv https://clips.twitch.tv; object-src 'none'; media-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; font-src 'self' data:; connect-src 'self' https://live-rlt-aed3d-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.workers.dev https://challenges.cloudflare.com https://api.github.com https://discord.com; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://player.twitch.tv https://clips.twitch.tv; object-src 'none'; media-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>DAD Racing League — liga F1 25</title>
 <meta name="description" content="DAD Racing League — liga F1 25. Kalendarz 24 Grand Prix, stawka 11 zespołów, wyniki, klasyfikacje, regulamin i zapisy na sezon 1.">
@@ -4456,7 +4456,54 @@ function calParse(j){
     if(j.usun&&typeof j.usun==='object') Object.values(j.usun).forEach(x=>{ x=Number(x); if(x>0&&!u.includes(x)) u.push(x); }); }
   return Object.keys(k).length?{kalendarz:k,usun:u}:null;
 }
+/* podgląd linku (Discord): zapis prosto do index.html w repozytorium GitHub */
+function ogCard(){
+  let c=document.getElementById('ogCard');
+  if(!txLogged()){ if(c) c.remove(); return; }
+  if(c) return;
+  const API='https://api.github.com/repos/dadracing40/liverlt/contents/index.html', KEY='drl-gh-token';
+  const meta=p=>(document.querySelector('meta[property="og:'+p+'"]')||{}).content||'';
+  c=document.createElement('div'); c.id='ogCard'; c.className='card side-card'; c.style.marginTop='24px';
+  c.innerHTML='<h2 class="tw" style="font-size:20px">Podgląd linku (Discord)</h2>'
+   +'<p><label>Tytuł<br><input id="ogT" maxlength="100" style="width:100%"></label></p>'
+   +'<p><label>Opis<br><textarea id="ogD" rows="3" maxlength="300" style="width:100%"></textarea></label></p>'
+   +'<p><label>Token GitHub (zostaje tylko w tej przeglądarce)<br><input id="ogK" type="password" autocomplete="off" style="width:100%"></label></p>'
+   +'<button type="button" class="btn2 btn-sm" id="ogS">Zapisz na GitHubie</button> <span class="sm" id="ogM" role="status"></span>';
+  document.getElementById('admView').after(c);
+  const el=id=>c.querySelector('#'+id), say=t=>{el('ogM').textContent=t;};
+  el('ogT').value=meta('title'); el('ogD').value=meta('description');
+  try{ el('ogK').value=localStorage.getItem(KEY)||''; }catch(_){}
+  el('ogS').onclick=async()=>{
+    const t=el('ogT').value.trim(), d=el('ogD').value.trim(), k=el('ogK').value.trim();
+    if(!t||!d||!k){ say('Uzupełnij tytuł, opis i token.'); return; }
+    el('ogS').disabled=true; say('Zapisuję…');
+    try{
+      const h={Authorization:'Bearer '+k,Accept:'application/vnd.github.raw+json'};
+      const get=async accept=>{ const r=await fetch(API,{headers:{...h,Accept:accept},cache:'no-store'}); if(!r.ok) throw new Error('GitHub '+r.status); return r; };
+      const sha=(await (await get('application/vnd.github.object+json')).json()).sha;
+      const buf=await (await get('application/vnd.github.raw+json')).arrayBuffer();
+      let src=new TextDecoder('utf-8',{ignoreBOM:true}).decode(buf);
+      const esc=v=>v.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      for(const [p,v] of [['title',t],['description',d]]){
+        const re=new RegExp('(<meta property="og:'+p+'" content=")[^"]*(")');
+        if(!re.test(src)) throw new Error('brak znacznika og:'+p);
+        src=src.replace(re,(m,a,b)=>a+esc(v)+b);
+      }
+      const bytes=new TextEncoder().encode(src); let bin='';
+      for(let i=0;i<bytes.length;i+=32768) bin+=String.fromCharCode(...bytes.subarray(i,i+32768));
+      const r=await fetch(API,{method:'PUT',headers:{...h,Accept:'application/vnd.github+json'},body:JSON.stringify({message:'Zmiana podglądu linku',content:btoa(bin),sha})});
+      if(!r.ok) throw new Error('GitHub '+r.status);
+      try{ localStorage.setItem(KEY,k); }catch(_){}
+      document.querySelector('meta[property="og:title"]').content=t;
+      document.querySelector('meta[property="og:description"]').content=d;
+      say('Zapisane. Strona odświeży się za 1–2 minuty.');
+    }catch(e){ say('Nie zapisano: '+e.message); }
+    el('ogS').disabled=false;
+  };
+}
 function renderAdmin(){
+  try{ ogCard(); }catch(e){ console.error(e); }
+
   const v=$('#admView'); if(!v) return; txUI();
   if(DEMO){v.innerHTML=empty('shield','Panel jest wyłączony w podglądzie','Usuń ?demo z adresu strony.');return;}
   if(!dbBase()){v.innerHTML=empty('shield','Panel admina nie jest skonfigurowany','Wpisz adres bazy w live.adres w bloku DANE LIGI. Kroki są w pliku INSTRUKCJA.txt (sekcja ADMIN).');return;}
