@@ -4294,6 +4294,7 @@ async function pendDel(id){
   const t=await admToken(); if(!t) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
   const r=await fetch(dbBase()+'/'+LG.baza.zgloszenia+'/'+encodeURIComponent(id)+'.json?auth='+encodeURIComponent(t),{method:'DELETE'});
   if(!r.ok) throw new Error(r.status===401||r.status===403?'Baza odrzuciła usunięcie zgłoszenia. Dodaj reguły dla węzła „'+LG.baza.zgloszenia+'” w Firebase.':'Błąd usuwania zgłoszenia ('+r.status+').');
+  aktLog('Usunięto z oczekujących zgłoszenie: '+id);
   PEND=PEND.filter(p=>p.id!==id); pendSig='';
 }
 async function admToken(){
@@ -4320,6 +4321,7 @@ async function admLogin(login,pw,key,rem){
     throw new Error('Nie udało się zalogować'+(m?': '+m:'')+'. Sprawdź klucz API i czy w Firebase włączono logowanie e-mail/hasło.');}
   ADM.tok=j.idToken; ADM.ref=j.refreshToken; ADM.exp=Date.now()+Number(j.expiresIn)*1000; ADM.email=String(login).trim();
   ADM.rem=!!rem; admKeep();
+  aktLog('Zalogowano do panelu');
 }
 async function admPut(node,body,t){
   const r=await fetch(dbBase()+'/'+node+'.json?auth='+encodeURIComponent(t),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -4335,6 +4337,7 @@ async function admPut(node,body,t){
 async function admSave(next,opt){
   opt=opt||{};
   const t=await admToken(); if(!t) throw new Error('Sesja wygasła. Zaloguj się ponownie.');
+  const przed=cp(OV||{});
   const pub=cp(next||{}), np=privNorm({kalendarz:pub.kalendarz,usun:pub.usun&&pub.usun.kalendarz});
   delete pub.kalendarz; if(pub.usun&&typeof pub.usun==='object') delete pub.usun.kalendarz;
   if(stab(PRIV||{kalendarz:{},usun:[]})!==stab(np)){
@@ -4349,6 +4352,7 @@ async function admSave(next,opt){
   }
   await admPut(LG.baza.strona,pub,t);
   PUBOV=normOV(cp(pub)); ovSig=JSON.stringify(PUBOV); ovBuild(); lsSet(LS_OV,PUBOV);
+  aktLog(aktDiff(przed,cp(next||{})));
 }
 async function admDo(fn,msg,opt){
   const n=cp(OV||{}); ['usun','dodaj','kalendarz','wyniki','ustaw','zmien','teksty','napisy'].forEach(k=>{n[k]=n[k]||{};});
@@ -4363,6 +4367,7 @@ const ymd=d=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'
 const addTo=(o,k,v)=>{o[k]=o[k]||[]; if(!o[k].includes(v)) o[k].push(v);};
 function admTab(){
   const t=ADM.tab;
+  if(t==='akt'){ setTimeout(aktLoad,0); return aktHTML(); }
   if(t==='txt'){
     const T=txT(), keys=Object.keys(T);
     const where=el=>{ if(!el) return 'Tego tekstu nie ma już na stronie'; if(el.closest('footer')) return 'Stopka'; const p=el.closest('.page'); if(!p) return 'Nagłówek i menu'; return p.dataset.page==='start'?'Start':String(p.dataset.title||'').split(' — ')[0]; };
@@ -4510,7 +4515,7 @@ function renderAdmin(){
   if(!dbBase()){v.innerHTML=empty('shield','Panel admina nie jest skonfigurowany','Wpisz adres bazy w live.adres w bloku DANE LIGI. Kroki są w pliku INSTRUKCJA.txt (sekcja ADMIN).');return;}
   const err=ADM.err?`<div class="errs" role="status" style="margin-bottom:20px"><span>${esc(ADM.err)}</span></div>`:'';
   if(!ADM.ref&&!ADM.tok){v.innerHTML=`${err}<div class="card adm-card" style="max-width:480px"><h2 class="tw h3">Logowanie</h2><div class="field"><label for="a_login">Login</label><input id="a_login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(ADM.lgn||'')}"></div><div class="field" style="margin-top:12px"><label for="a_pw">Hasło</label><input id="a_pw" type="password" autocomplete="current-password"></div>${akey()?'':`<div class="field" style="margin-top:12px"><label for="a_key">Klucz API Firebase (tylko przy pierwszym logowaniu na tym urządzeniu)</label><input id="a_key" type="text" autocomplete="off" spellcheck="false" value="${esc(ADM.kt||'')}"></div>`}<label style="display:flex;gap:10px;align-items:center;margin:16px 0 0;cursor:pointer"><input type="checkbox" id="a_rem" ${ADM.rem!==false?'checked':''}> Zapamiętaj mnie na tym urządzeniu</label><p class="mu sm" style="margin:6px 0 0">Nie zaznaczaj na wspólnym lub cudzym komputerze.</p><button type="button" class="btn btn-sm" data-a="login">Zaloguj</button></div>`;return;}
-  const T=[['txt','Teksty'],['news','Aktualności'],['vid','Filmy'],['arc','Archiwum'],['drv','Kierowcy'],['zgl','Zgłoszenia'+(pendAll().length?` (${pendAll().length})`:'')],['team','Zespoły'],['cal','Kalendarz'],['reg','Regulamin'],['res','Wyniki'],['set','Ustawienia'],['raw','JSON']];
+  const T=[['txt','Teksty'],['news','Aktualności'],['vid','Filmy'],['arc','Archiwum'],['drv','Kierowcy'],['zgl','Zgłoszenia'+(pendAll().length?` (${pendAll().length})`:'')],['team','Zespoły'],['cal','Kalendarz'],['reg','Regulamin'],['res','Wyniki'],['set','Ustawienia'],['akt','Aktywność'],['raw','JSON']];
   v.innerHTML=`${err}${lkCard()}<div class="row-sb" style="margin-bottom:24px;gap:16px;flex-wrap:wrap"><div class="tabs" role="tablist" aria-label="Panel admina">${T.map(([k,l])=>`<button type="button" role="tab" aria-selected="${ADM.tab===k}" data-a="tab" data-k="${k}">${l}</button>`).join('')}</div><span class="row" style="gap:12px;align-items:center"><span class="chip on" title="Zmiany z panelu zapisują się w tej lidze">Edytujesz: ${esc(LG.nazwa)}</span>${ADM.email?`<span class="mu sm">Zalogowano: <b>${esc(ADM.email)}</b></span>`:''}<button type="button" class="btn2 btn-sm" data-a="logout">Wyloguj</button></span></div>${admTab()}`;
   txUI();
 }
@@ -5707,6 +5712,101 @@ function route(){
   tick();
 }
 route.n=0;
+
+/* ---------- aktywność: kto jest teraz na stronie i kto co zrobił (zakładka „Aktywność”, tylko admin) ----------
+   obecnosc = odwiedzający (anonimowo), obecnosc_admin = admini, dziennik = historia zmian. Reguły: reguly-aktywnosc.json */
+const AKT={on:[],log:[],err:'',off:0,busy:false,last:'',sid:''};
+try{ AKT.sid=sessionStorage.getItem('drl-sid')||''; }catch(_){}
+if(!AKT.sid){ AKT.sid=Math.random().toString(36).slice(2,10); try{sessionStorage.setItem('drl-sid',AKT.sid);}catch(_){} }
+const aktUrl=(p,t,q)=>dbBase()+'/'+p+'.json'+(t?'?auth='+encodeURIComponent(t):'')+(q||'');
+const aktOk=()=>!DEMO&&!FRAMED&&!!dbBase();
+function aktCo(){
+  const pg=$('.page.on'), id=pg?pg.dataset.page:'start', nazwa=String((pg&&pg.dataset.title)||(id==='gp'?'Grand Prix':id)).split(' — ')[0];
+  if(document.body.classList.contains('ed-open')){ const h=$('#edBox h2,#edBox h3'); return 'edytuje: '+(h?h.textContent.trim():nazwa); }
+  if(document.body.classList.contains('tx-on')) return 'edytuje teksty: '+nazwa;
+  if(id==='admin'){ const b=$('#admView [role=tab][aria-selected=true]'); return 'panel admina'+(b?': '+b.textContent.trim():''); }
+  if(id==='zapisy'&&/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'')) return 'wypełnia zgłoszenie';
+  return 'ogląda: '+nazwa;
+}
+async function aktPing(force){
+  if(!aktOk()||document.hidden) return;
+  const co=aktCo().slice(0,80), sig=co+'|'+txLogged();
+  if(!force&&sig===AKT.last&&Date.now()-AKT.t<25000) return;
+  AKT.last=sig; AKT.t=Date.now();
+  try{
+    const adm=txLogged(), t=adm?await admToken():null; if(adm&&!t) return;
+    const body={co,liga:LG.id,czas:{'.sv':'timestamp'}}; if(adm) body.kto=String(ADM.email||'admin').slice(0,80);
+    const r=await fetch(aktUrl((adm?'obecnosc_admin/':'obecnosc/')+AKT.sid,t),{method:'PUT',body:JSON.stringify(body)});
+    if(r.ok){ const j=await r.json(); AKT.off=j.czas-Date.now(); if(adm) fetch(aktUrl('obecnosc/'+AKT.sid),{method:'DELETE'}).catch(()=>{}); }
+  }catch(_){}
+}
+/* wpis do dziennika; błąd nigdy nie blokuje właściwego zapisu */
+async function aktLog(co){
+  if(!aktOk()||!co) return;
+  try{ const t=await admToken(); if(!t) return;
+    await fetch(aktUrl('dziennik',t),{method:'POST',body:JSON.stringify({kto:String(ADM.email||'admin').slice(0,80),co:String(co).slice(0,300),liga:LG.id,czas:{'.sv':'timestamp'}})});
+  }catch(_){}
+}
+/* opis różnicy między stanem przed i po zapisie */
+function aktDiff(a,b){
+  a=a||{}; b=b||{}; const out=[], g=(o,x,y)=>((o||{})[x]||{})[y];
+  const keys=(x,y)=>Object.keys({...(x||{}),...(y||{})}).filter(k=>stab((x||{})[k])!==stab((y||{})[k]));
+  const lista=(x,y,key)=>{ const m=l=>Object.fromEntries((l||[]).map(v=>[key(v),v])); return [m(x),m(y)]; };
+  const nT=keys(a.teksty,b.teksty).length+keys(a.napisy,b.napisy).length; if(nT) out.push('Zmieniono teksty ('+nT+')');
+  keys(a.ustaw,b.ustaw).forEach(k=>{ const r=LK.find(x=>x[1]===k); out.push(r?r[2]+': '+(((b.ustaw||{})[k])?r[3]:r[4]):'Zmieniono ustawienie „'+k+'”'); });
+  [['kierowcy','kierowcę',v=>v.nick,v=>v.nick],['aktualnosci','aktualność',v=>v.id,v=>v.tytul]].forEach(([w,n,key,nm])=>{
+    const [p,q]=lista(g(a,'dodaj',w)&&a.dodaj[w],g(b,'dodaj',w)&&b.dodaj[w],key);
+    keys(p,q).forEach(k=>{ if(q[k]) out.push((p[k]?'Zmieniono ':'Dodano ')+n+': '+nm(q[k])); });
+    const u0=(a.usun||{})[w]||[], u1=(b.usun||{})[w]||[];
+    u1.filter(x=>!u0.includes(x)).forEach(x=>out.push('Usunięto '+n+': '+x));
+    Object.keys(p).filter(k=>!q[k]&&!u1.includes(k)).forEach(k=>out.push('Cofnięto wpis ('+n+'): '+nm(p[k])));
+  });
+  keys((a.zmien||{}).aktualnosci,(b.zmien||{}).aktualnosci).forEach(()=>out.push('Zmieniono aktualność'));
+  keys(a.wyniki,b.wyniki).forEach(r=>out.push('Wyniki rundy '+r));
+  keys(a.kalendarz,b.kalendarz).forEach(r=>out.push('Kalendarz: runda '+r));
+  const known=['teksty','napisy','ustaw','dodaj','usun','zmien','wyniki','kalendarz'];
+  const inne=keys(a,b).filter(k=>!known.includes(k)); if(inne.length) out.push('Zmieniono: '+inne.join(', '));
+  if(!out.length&&stab(a)!==stab(b)) out.push('Zapisano zmiany na stronie');
+  return out.length>5?out.slice(0,5).join('; ')+' i jeszcze '+(out.length-5):out.join('; ');
+}
+function aktHTML(){
+  const liga=id=>LIGI[id]?LIGI[id].nazwa:'';
+  const czas=c=>fD(new Date(c),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const row=(kto,co,extra)=>`<div class="adm-row"><span style="flex:1 1 240px;min-width:0;overflow-wrap:anywhere"><b>${esc(kto)}</b><br>${esc(co)}</span><span class="mu sm">${esc(extra)}</span></div>`;
+  const zgl=PEND.filter(p=>p.czas).map(p=>({kto:p.nick,co:'Wysłał zgłoszenie do ligi',czas:p.czas,liga:LG.id}));
+  const log=AKT.log.concat(zgl).sort((a,b)=>b.czas-a.czas).slice(0,100);
+  return `<div id="aktBox">${AKT.err?`<div class="errs" role="status"><span>${esc(AKT.err)}</span></div>`:''}
+  <div class="card adm-card" style="margin-bottom:20px"><h2 class="tw h3">Teraz na stronie (${AKT.on.length})</h2>${AKT.on.map(o=>row(o.kto,o.co,liga(o.liga))).join('')||'<p class="mu">Nikogo nie ma.</p>'}</div>
+  <div class="card adm-card"><h2 class="tw h3">Kto co zrobił</h2>${log.map(l=>row(l.kto,l.co,czas(l.czas)+' · '+liga(l.liga))).join('')||'<p class="mu">Brak wpisów.</p>'}</div></div>`;
+}
+async function aktLoad(){
+  if(AKT.busy||!aktOk()||!txLogged()||ADM.tab!=='akt'||document.hidden||!$('.page.on[data-page="admin"]')) return;
+  AKT.busy=true;
+  try{
+    await aktPing(true);
+    const t=await admToken(); if(!t) return;
+    const rs=await Promise.all([fetch(aktUrl('obecnosc_admin',t)),fetch(aktUrl('obecnosc',t)),fetch(aktUrl('dziennik',t,'&orderBy=%22%24key%22&limitToLast=100'))]);
+    if(rs.some(r=>!r.ok)) AKT.err='Baza nie pozwala odczytać aktywności. Dodaj w Firebase reguły z pliku reguly-aktywnosc.json.';
+    else{
+      const [A,G,L]=await Promise.all(rs.map(r=>r.json())), now=Date.now()+AKT.off, on=[];
+      const dodaj=(o,node,kto)=>Object.entries(o||{}).forEach(([id,v])=>{ if(!v) return;
+        if(now-v.czas<70000) on.push({kto:kto(id,v),co:String(v.co||''),liga:v.liga});
+        else if(now-v.czas>300000) fetch(aktUrl(node+'/'+encodeURIComponent(id),t),{method:'DELETE'}).catch(()=>{}); });
+      dodaj(A,'obecnosc_admin',(id,v)=>v.kto+(id===AKT.sid?' (Ty)':' (admin)'));
+      dodaj(G,'obecnosc',id=>'Gość '+id.slice(0,4));
+      AKT.on=on; AKT.log=Object.values(L||{}); AKT.err='';
+    }
+    const box=$('#aktBox'); if(box) box.outerHTML=aktHTML();
+  }catch(_){}
+  finally{ AKT.busy=false; }
+}
+if(aktOk()){
+  setTimeout(()=>aktPing(true),1500);
+  setInterval(()=>aktPing(),5000);
+  setInterval(aktLoad,8000);
+  window.addEventListener('hashchange',()=>setTimeout(()=>aktPing(),300));
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) aktPing(true); });
+}
 
 /* ---------- start ---------- */
 function bind(){
