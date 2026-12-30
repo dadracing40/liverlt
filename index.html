@@ -5726,11 +5726,13 @@ function aktCo(){
   if(document.body.classList.contains('tx-on')) return 'edytuje teksty: '+nazwa;
   if(id==='admin'){ const b=$('#admView [role=tab][aria-selected=true]'); return 'panel admina'+(b?': '+b.textContent.trim():''); }
   if(id==='zapisy'&&/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'')) return 'wypełnia zgłoszenie';
-  return 'ogląda: '+nazwa;
+  const tab=pg&&pg.querySelector('[role=tab][aria-selected=true]');
+  let sek=''; if(pg) pg.querySelectorAll('h2').forEach(h=>{ const r=h.getBoundingClientRect(); if(r.height&&r.top<innerHeight*.6) sek=h.textContent.replace(/\s+/g,' ').trim(); });
+  return 'ogląda: '+[nazwa,tab&&tab.textContent.trim(),sek].filter(Boolean).join(' › ');
 }
 async function aktPing(force){
-  if(!aktOk()||document.hidden) return;
-  const co=aktCo().slice(0,80), sig=co+'|'+txLogged();
+  if(!aktOk()) return;
+  const co=(document.hidden?'karta w tle':aktCo()).slice(0,80), sig=co+'|'+txLogged();
   if(!force&&sig===AKT.last&&Date.now()-AKT.t<25000) return;
   AKT.last=sig; AKT.t=Date.now();
   try{
@@ -5779,33 +5781,71 @@ function aktHTML(){
   <div class="card adm-card" style="margin-bottom:20px"><h2 class="tw h3">Teraz na stronie (${AKT.on.length})</h2>${AKT.on.map(o=>row(o.kto,o.co,liga(o.liga))).join('')||'<p class="mu">Nikogo nie ma.</p>'}</div>
   <div class="card adm-card"><h2 class="tw h3">Kto co zrobił</h2>${log.map(l=>row(l.kto,l.co,czas(l.czas)+' · '+liga(l.liga))).join('')||'<p class="mu">Brak wpisów.</p>'}</div></div>`;
 }
+/* podgląd na żywo: baza sama przysyła zmiany (strumień), bez odpytywania */
+const AKTN=['obecnosc_admin','obecnosc','dziennik'], AKTD={}, AKTS={}; let AKTES=null;
+const aktWidac=()=>aktOk()&&txLogged()&&ADM.tab==='akt'&&!document.hidden&&!!$('.page.on[data-page="admin"]');
+function aktStop(){ if(AKTES){AKTES.forEach(e=>e.close());AKTES=null;} AKTN.forEach(n=>delete AKTD[n]); }
+function aktApply(n,e,patch){
+  let m; try{m=JSON.parse(e.data);}catch(_){return;} if(!m) return;
+  const set=(path,val)=>{
+    const ks=String(path).split('/').filter(Boolean);
+    if(ks.some(k=>k==='__proto__'||k==='constructor'||k==='prototype')) return;
+    if(!ks.length){AKTD[n]=val||{};return;}
+    let o=AKTD[n]=AKTD[n]||{}; for(let i=0;i<ks.length-1;i++) o=o[ks[i]]=o[ks[i]]||{};
+    if(val===null) delete o[ks[ks.length-1]]; else o[ks[ks.length-1]]=val;
+  };
+  if(patch) Object.entries(m.data||{}).forEach(([k,v])=>set(m.path+'/'+k,v)); else set(m.path,m.data);
+  AKT.err=''; aktDraw();
+}
+function aktDraw(){
+  const now=Date.now()+AKT.off, on=[];
+  const dodaj=(node,kto)=>Object.entries(AKTD[node]||{}).forEach(([id,v])=>{
+    if(!v||!(now-v.czas<70000)) return;
+    const co=String(v.co||''); let s=AKTS[id]; if(!s||s.co!==co) s=AKTS[id]={co,t:Date.now()};
+    const sek=Math.floor((Date.now()-s.t)/1000);
+    on.push({kto:kto(id,v),co:co+(sek>=5?' ('+(sek<60?sek+' s':Math.floor(sek/60)+' min')+')':''),liga:v.liga});
+  });
+  dodaj('obecnosc_admin',(id,v)=>v.kto+(id===AKT.sid?' (Ty)':' (admin)'));
+  dodaj('obecnosc',id=>'Gość '+id.slice(0,4));
+  AKT.on=on; AKT.log=Object.values(AKTD.dziennik||{});
+  const box=$('#aktBox'); if(!box) return;
+  const h=aktHTML(); if(h!==AKT.html||box.dataset.live!=='1'){ box.outerHTML=h; AKT.html=h; $('#aktBox').dataset.live='1'; }
+}
 async function aktLoad(){
-  if(AKT.busy||!aktOk()||!txLogged()||ADM.tab!=='akt'||document.hidden||!$('.page.on[data-page="admin"]')) return;
-  AKT.busy=true;
+  if(!aktWidac()){ aktStop(); return; }
+  if(AKTES){ aktDraw(); return; }
+  if(AKT.busy) return; AKT.busy=true;
   try{
     await aktPing(true);
-    const t=await admToken(); if(!t) return;
-    const rs=await Promise.all([fetch(aktUrl('obecnosc_admin',t)),fetch(aktUrl('obecnosc',t)),fetch(aktUrl('dziennik',t,'&orderBy=%22%24key%22&limitToLast=100'))]);
-    if(rs.some(r=>!r.ok)) AKT.err='Baza nie pozwala odczytać aktywności. Dodaj w Firebase reguły z pliku reguly-aktywnosc.json.';
-    else{
-      const [A,G,L]=await Promise.all(rs.map(r=>r.json())), now=Date.now()+AKT.off, on=[];
-      const dodaj=(o,node,kto)=>Object.entries(o||{}).forEach(([id,v])=>{ if(!v) return;
-        if(now-v.czas<70000) on.push({kto:kto(id,v),co:String(v.co||''),liga:v.liga});
-        else if(now-v.czas>300000) fetch(aktUrl(node+'/'+encodeURIComponent(id),t),{method:'DELETE'}).catch(()=>{}); });
-      dodaj(A,'obecnosc_admin',(id,v)=>v.kto+(id===AKT.sid?' (Ty)':' (admin)'));
-      dodaj(G,'obecnosc',id=>'Gość '+id.slice(0,4));
-      AKT.on=on; AKT.log=Object.values(L||{}); AKT.err='';
-    }
-    const box=$('#aktBox'); if(box) box.outerHTML=aktHTML();
+    const t=await admToken(); if(!t||!aktWidac()) return;
+    AKTES=AKTN.map(n=>{
+      const es=new EventSource(aktUrl(n,t,n==='dziennik'?'&orderBy=%22%24key%22&limitToLast=100':''));
+      es.addEventListener('put',e=>aktApply(n,e,false));
+      es.addEventListener('patch',e=>aktApply(n,e,true));
+      es.addEventListener('cancel',()=>{AKT.err='Baza nie pozwala odczytać aktywności. Dodaj w Firebase reguły z pliku reguly-aktywnosc.json.';aktDraw();});
+      es.addEventListener('auth_revoked',aktStop);
+      es.onerror=()=>{ if(es.readyState===2){ AKT.err='Brak połączenia z bazą. Ponawiam próbę. Jeśli to nie mija, sprawdź reguły w Firebase.'; aktStop(); aktDraw(); } };
+      return es;
+    });
   }catch(_){}
   finally{ AKT.busy=false; }
 }
+/* zamknięcie karty: od razu znikamy z listy */
+function aktBye(){
+  if(!aktOk()) return; const adm=txLogged(); if(adm&&!ADM.tok) return;
+  AKT.last='';
+  fetch(aktUrl((adm?'obecnosc_admin/':'obecnosc/')+AKT.sid,adm?ADM.tok:null),{method:'DELETE',keepalive:true}).catch(()=>{});
+}
+let aktT=null;
+const aktZmiana=()=>{ if(aktT) return; aktT=setTimeout(()=>{aktT=null;aktPing();},600); };
 if(aktOk()){
   setTimeout(()=>aktPing(true),1500);
-  setInterval(()=>aktPing(),5000);
-  setInterval(aktLoad,8000);
-  window.addEventListener('hashchange',()=>setTimeout(()=>aktPing(),300));
-  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) aktPing(true); });
+  setInterval(()=>aktPing(),2000);
+  setInterval(aktLoad,1000);
+  ['hashchange','click','focusin','scroll'].forEach(n=>window.addEventListener(n,aktZmiana,{capture:true,passive:true}));
+  document.addEventListener('visibilitychange',()=>{ aktPing(true); });
+  window.addEventListener('pagehide',aktBye);
+  window.addEventListener('pageshow',e=>{ if(e.persisted) aktPing(true); });
 }
 
 /* ---------- start ---------- */
