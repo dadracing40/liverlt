@@ -627,7 +627,13 @@ h2>.ted{top:50%;transform:translateY(-50%);right:0}
 .kol-ed{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .field .kol-ed input[type=color]{width:96px;min-height:48px;height:48px;padding:3px;cursor:pointer;flex:none}
 .kol-ed .mu{flex:1 1 220px;min-width:0}.kol-ed .bad{color:#FF9A80}
-#homeImg{display:block;position:relative;max-width:100%;max-height:520px;width:auto;height:auto;margin:0 auto;border-radius:2px}
+#homeImg{display:block;position:relative;width:fit-content;max-width:100%;margin:0 auto}
+#homeImgPic{display:block;max-width:100%;max-height:520px;width:auto;height:auto;border-radius:2px}
+#homeImg .kolo{position:absolute;aspect-ratio:1;border-radius:50%;background-repeat:no-repeat;pointer-events:none}
+.hero-stage:is([data-anim=jazda],[data-anim=przejazd]) .kolo{animation:koloObr .6s linear infinite}
+.hero-stage.kola-ust #homeImg,.hero-stage.kola-ust .kolo{animation:none!important}
+.hero-stage.kola-ust #homeImg{cursor:crosshair}
+@keyframes koloObr{to{transform:rotate(-360deg)}}
 #homeImg[hidden],.hero-stage.has-img .car{display:none}
 .hero-stage.has-img[data-anim=brak] .speed{display:none}
 .hero-stage[data-anim=jazda] #homeImg{animation:imIn 1.6s cubic-bezier(.2,.8,.2,1) both,imRun .45s 1.6s ease-in-out infinite}
@@ -909,7 +915,7 @@ footer{border-top:3px solid var(--ac)}
 </div>
 <div class="wrap hero-stage">
 <div class="speed" aria-hidden="true"><i style="top:6%;width:46%;animation-delay:0s"></i><i style="top:22%;width:30%;animation-delay:.7s"></i><i style="top:40%;width:52%;animation-delay:1.3s"></i><i style="top:58%;width:36%;animation-delay:.3s"></i><i style="top:76%;width:44%;animation-delay:1.8s"></i><i style="top:92%;width:28%;animation-delay:1s"></i></div>
-<img id="homeImg" alt="Obrazek ligi" hidden>
+<div id="homeImg" hidden><img id="homeImgPic" alt="Obrazek ligi"></div>
 <div class="car"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" role="img" aria-label="Ilustracja bolidu DAD Racing League">
   <defs>
     <linearGradient id="cBody" x1="0" y1="0" x2="0" y2="1">
@@ -4121,13 +4127,45 @@ document.addEventListener('change',async e=>{ const t=e.target; if(!t||t.type!==
 /* ---------- obrazek na stronie głównej ----------
    D.obraz = obraz wgrany w panelu admina (data:image), pokazywany zamiast bolidu. Pusto = bolid. */
 function renderHomeImg(){
-  const img=$('#homeImg'), src=logoSrc(D.obraz);
+  const box=$('#homeImg'), img=$('#homeImgPic'), src=logoSrc(D.obraz);
   if(!src) img.removeAttribute('src'); else if(img.getAttribute('src')!==src) img.setAttribute('src',src);
-  img.hidden=!src; img.parentElement.classList.toggle('has-img',!!src);
+  box.hidden=!src; box.parentElement.classList.toggle('has-img',!!src);
   const an=!src?'':['przejazd','brak'].includes(D.anim)?D.anim:'jazda';
-  img.parentElement.dataset.anim=an;
+  box.parentElement.dataset.anim=an;
   const sel=document.getElementById('anSel'); if(sel) sel.value=an||'jazda';
+  kolaApply();
 }
+/* ---------- obracające się koła ----------
+   D.kola = [{x,y,r}] jako ułamki obrazka (x, r względem szerokości, y względem wysokości).
+   Na każde koło nakładamy okrągły wycinek tego samego obrazka i obracamy go. */
+const KOL={on:false,pts:[]};
+function kolaApply(){
+  const box=$('#homeImg'), img=$('#homeImgPic'), src=img.getAttribute('src');
+  const list=src&&Array.isArray(D.kola)?D.kola.slice(0,4):[], W=img.clientWidth, H=img.clientHeight;
+  const els=box.querySelectorAll('.kolo');
+  if(els.length!==list.length){ els.forEach(x=>x.remove()); list.forEach(()=>{ const d=document.createElement('div'); d.className='kolo'; box.appendChild(d); }); }
+  if(!W||!H) return;
+  box.querySelectorAll('.kolo').forEach((d,i)=>{ const k=list[i], x=k.x*W, y=k.y*H, r=k.r*W;
+    Object.assign(d.style,{left:x-r+'px',top:y-r+'px',width:2*r+'px',backgroundImage:`url("${src}")`,backgroundSize:`${W}px ${H}px`,backgroundPosition:`${r-x}px ${r-y}px`}); });
+}
+new ResizeObserver(()=>kolaApply()).observe($('#homeImgPic'));
+function kolaStop(){ KOL.on=false; KOL.pts=[]; $('#homeImg').parentElement.classList.remove('kola-ust'); }
+const KOLA_KROKI=['Kliknij ŚRODEK przedniego koła','Teraz kliknij zewnętrzną krawędź tej opony','Kliknij ŚRODEK tylnego koła','Teraz kliknij zewnętrzną krawędź tej opony'];
+function kolaStart(){
+  if(!$('#homeImgPic').getAttribute('src')){ toast('Najpierw dodaj obrazek bolidu w panelu admina',4000); return; }
+  mvMode(false); KOL.on=true; KOL.pts=[]; $('#homeImg').parentElement.classList.add('kola-ust');
+  $('#homeImg').scrollIntoView({block:'center'}); toast(KOLA_KROKI[0],6000);
+}
+window.addEventListener('pointerdown',e=>{
+  if(!KOL.on||e.target.closest('#txBar,#txFab')) return;
+  const r=$('#homeImgPic').getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  if(x<0||y<0||x>r.width||y>r.height) return;
+  e.preventDefault(); e.stopImmediatePropagation(); KOL.pts.push({x:x/r.width,y:y/r.height,px:x,py:y,W:r.width});
+  const n=KOL.pts.length; if(n<4){ toast(KOLA_KROKI[n],6000); return; }
+  const P=KOL.pts, list=[0,2].map(i=>({x:P[i].x,y:P[i].y,r:Math.hypot(P[i+1].px-P[i].px,P[i+1].py-P[i].py)/P[i].W}));
+  kolaStop(); bgSave(u=>{ u.kola=list; },'Zapisano koła');
+},true);
+
 /* zmniejszamy do maks. 1600 px i pilnujemy, żeby zapis był lżejszy niż ok. 300 tys. znaków */
 function imgRead(f){
   return new Promise((ok,no)=>{
@@ -4166,6 +4204,7 @@ function imgPv(msg,err){
   st.classList.toggle('bad',!!err); st.textContent=msg;
 }
 function imgPut(n){ if(OBRD.v===undefined) return;
+  delete n.ustaw.kola;
   if(OBRD.v) n.ustaw.obraz=OBRD.v; else delete n.ustaw.obraz; }
 document.addEventListener('change',async e=>{ const t=e.target; if(!t||t.id!=='a_obr') return;
   const f=t.files&&t.files[0]; if(!f) return;
@@ -4258,7 +4297,7 @@ function mvMode(on){
 }
 function mvHit(e){
   if(!MV.on||!TX.on||!e.target.closest||e.target.closest('#txBar,#txFab,#toast,#edBox,#errBar')) return null;
-  let el=e.target.closest('[data-tk]')||e.target;
+  let el=e.target.closest('#homeImg,[data-tk]')||e.target;
   const svg=el.closest('svg'); if(svg) el=svg.closest('.car,.btn,.btn2,.ic')||svg;
   if(!el.closest('main,header,footer')||el.matches('main,section,.page,.wrap,header.hdr,footer.ftr')) return null;
   return el;
@@ -5120,7 +5159,7 @@ function txOnMode(){
 }
 function txOff(){
   txStop(); txBtnClose(); nxStop(); nxBarClose(); TX.on=false; TX.last=null; NX.last=null; TX.pend=null;
-  document.body.classList.remove('tx-on'); mvMode(false); SZ.el=null; SZ.k=''; szBox(); edClose(); $$('.ted').forEach(x=>x.remove());
+  document.body.classList.remove('tx-on'); mvMode(false); kolaStop(); SZ.el=null; SZ.k=''; szBox(); edClose(); $$('.ted').forEach(x=>x.remove());
   $$('details[data-txo]').forEach(d=>{d.open=false; delete d.dataset.txo;});
   txUI();
 }
@@ -5490,6 +5529,7 @@ function txBuild(){
 <label class="sr" for="ftWeight">Grubość</label><select id="ftWeight"><option value="-" selected disabled>Grubość…</option><option value="">Domyślna</option><option value="300">Cienka</option><option value="400">Normalna</option><option value="600">Półgruba</option><option value="700">Gruba</option><option value="900">Bardzo gruba</option></select>
 <button type="button" class="btn2 btn-sm" id="ftReset">Wyczyść styl napisu</button>
 <label class="lbl" for="anSel">Ruch bolidu</label><select id="anSel"><option value="jazda">Wjazd i jazda w miejscu</option><option value="przejazd">Przejazd przez ekran</option><option value="brak">Bez ruchu</option></select>
+<button type="button" class="btn2 btn-sm" id="kolaBtn">Ustaw koła</button>
 <button type="button" class="btn2 btn-sm" id="bgUp">Dodaj tło</button><input type="file" id="bgFile" accept="image/*" hidden>
 <button type="button" class="btn2 btn-sm" id="bgVidBtn">Wideo w tle</button>
 <label class="lbl" for="bgRange">Przyciemnienie</label><input type="range" id="bgRange" min="0" max="95" step="5" value="60">
@@ -5511,6 +5551,7 @@ function txBuild(){
   $('#ftReset').addEventListener('click',()=>ftChange(v=>{ Object.keys(v).forEach(x=>delete v[x]); }));
   $('#anSel').value=['przejazd','brak'].includes(D.anim)?D.anim:'jazda';
   $('#anSel').addEventListener('change',e=>{ const a=e.target.value; bgSave(u=>{ u.anim=a; },'Zapisano ruch bolidu'); });
+  $('#kolaBtn').addEventListener('click',kolaStart);
   $('#bgUp').addEventListener('click',()=>$('#bgFile').click());
   $('#bgFile').addEventListener('change',e=>{ bgFile(e.target.files[0]); e.target.value=''; });
   $('#bgRange').addEventListener('input',e=>bgApply(Number(e.target.value)));
