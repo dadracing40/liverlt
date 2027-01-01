@@ -574,8 +574,12 @@ html[data-lk~="live"] a[href="#/live"],html[data-lk~="live"] a[href^="#/live/"],
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 .adm-card{padding:24px;margin-bottom:24px}.adm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:16px}.adm-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}.adm-card .btn{margin-top:8px}.adm-card textarea{resize:vertical;font-family:ui-monospace,monospace;font-size:14px}
 /* tryb edycji tekstów (admin) */
-body.tx-on.mv-mode [data-tk]{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
-[data-tk].mv-on{z-index:2}
+body.tx-on.mv-mode :is(main,header,footer) *{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+.mv-on{z-index:2}
+.mvG{position:fixed;z-index:98;pointer-events:none;background:#27F4D2}
+.mvG.v{top:0;bottom:0;width:1px}.mvG.h{left:0;right:0;height:1px}
+.mvG.mid{background:#FF6EC7}.mvG.ok{background:#2ECC71;width:3px}
+#mvTip{position:fixed;z-index:99;top:84px;left:50%;transform:translateX(-50%);pointer-events:none;background:#0A0A0C;color:#fff;border:1px solid #fff;border-radius:4px;padding:6px 12px;font-size:13px;white-space:nowrap}
 body.tx-on [data-tk]{outline:1px dashed rgba(var(--acrgb),.45);outline-offset:3px;cursor:text}
 body.tx-on [data-tk]:hover{outline:2px dashed var(--ac)}
 body.tx-on [data-tk].tx-mod{outline-color:rgba(127,214,168,.8)}
@@ -4155,7 +4159,24 @@ function mvSet(el,p){
   if(cs.position==='static') el.style.position='relative';
   if(cs.display==='inline') el.style.display='inline-block'; /* translate nie działa na elementach inline */
 }
-function mvApply(){ const P=D.pozycje||{}; $$('[data-tk]').forEach(el=>mvSet(el,mvWide.matches?P[el.dataset.tk]:null)); }
+function mvPath(el){
+  const a=[];
+  for(;el&&el!==document.body;el=el.parentElement){
+    if(el.id){ a.unshift('#'+CSS.escape(el.id)); return a.join('>'); }
+    let n=1; for(let s=el.previousElementSibling;s;s=s.previousElementSibling) if(s.tagName===el.tagName) n++;
+    a.unshift(`${el.localName}:nth-of-type(${n})`);
+  }
+  return 'body>'+a.join('>');
+}
+const mvKey=el=>el.dataset.tk||'p'+txHash(mvPath(el));
+function mvApply(){
+  const P=D.pozycje||{}, want=new Map();
+  if(mvWide.matches) Object.keys(P).forEach(k=>{ let el=null; try{ el=P[k].q?document.querySelector(P[k].q):document.querySelector(`[data-tk="${CSS.escape(k)}"]`); }catch(_){} if(el) want.set(el,P[k]); });
+  $$('.mv-on').forEach(el=>{ if(!want.has(el)) mvSet(el,null); });
+  want.forEach((p,el)=>mvSet(el,p));
+}
+/* treść tworzona przez skrypt (kalendarz, tabele) rysuje się od nowa: po każdej zmianie układu nakładamy położenia jeszcze raz */
+let mvT=0; new MutationObserver(()=>{ if(!mvT) mvT=requestAnimationFrame(()=>{ mvT=0; if(!MV.drag) mvApply(); }); }).observe(document.body,{childList:true,subtree:true});
 mvWide.addEventListener('change',mvApply);
 function mvSave(change,msg){
   txQ=txQ.then(async()=>{
@@ -4167,31 +4188,75 @@ function mvSave(change,msg){
   });
 }
 function mvMode(on){
-  MV.on=on; MV.drag=null; document.body.classList.toggle('mv-mode',on);
-  const b=document.getElementById('mvBtn'); if(b){ b.setAttribute('aria-pressed',on); b.textContent=on?'Gotowe z przesuwaniem':'Przesuń teksty'; }
+  MV.on=on; MV.drag=null; if(!on) mvClear(); document.body.classList.toggle('mv-mode',on);
+  const b=document.getElementById('mvBtn'); if(b){ b.setAttribute('aria-pressed',on); b.textContent=on?'Gotowe z przesuwaniem':'Przesuwaj elementy'; }
 }
-const mvHit=e=>MV.on&&TX.on&&e.target.closest&&!e.target.closest('#txBar')?e.target.closest('[data-tk]'):null;
+function mvHit(e){
+  if(!MV.on||!TX.on||!e.target.closest||e.target.closest('#txBar,#txFab,#toast,#edBox,#errBar')) return null;
+  let el=e.target.closest('[data-tk]')||e.target;
+  const svg=el.closest('svg'); if(svg) el=svg.closest('.car,.btn,.btn2,.ic')||svg;
+  if(!el.closest('main,header,footer')||el.matches('main,section,.page,.wrap,header.hdr,footer.ftr')) return null;
+  return el;
+}
+/* ---- linie pomocnicze: środek strony i oś z innymi elementami ---- */
+function mvRect(el){ /* dla tekstu mierzymy same litery, a nie cały blok */
+  if([...el.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())){ const r=document.createRange(); r.selectNodeContents(el); const b=r.getBoundingClientRect(); if(b.width) return b; }
+  return el.getBoundingClientRect();
+}
+function mvClear(){ document.querySelectorAll('.mvG,#mvTip').forEach(x=>x.remove()); }
+function mvLine(cls,pos){ const d=document.createElement('div'); d.className='mvG '+cls; d.style[cls[0]==='v'?'left':'top']=pos+'px'; document.body.appendChild(d); }
+function mvOthers(el){
+  return [...document.querySelectorAll('main [data-tk],main h1,main h2,main h3,main img,main .car,main .btn,main .btn2,main .card')]
+    .filter(o=>o!==el&&!o.contains(el)&&!el.contains(o)).map(mvRect)
+    .filter(r=>r.width&&r.height&&r.bottom>0&&r.top<innerHeight);
+}
+/* zwraca najbliższe przyciąganie w jednej osi: {d: o ile przesunąć, at: gdzie linia} */
+function mvNear(mine,lines){
+  let best=null; mine.forEach(m=>lines.forEach(l=>{ const d=l-m; if(Math.abs(d)<=6&&(!best||Math.abs(d)<Math.abs(best.d))) best={d,at:l}; })); return best;
+}
+function mvGuides(el,others,snap){
+  mvClear();
+  const mid=document.documentElement.clientWidth/2; let r=mvRect(el), sx=0, sy=0, vx=null, hy=null;
+  const xs=()=>[r.left,r.left+r.width/2,r.right], ys=()=>[r.top,r.top+r.height/2,r.bottom];
+  if(snap){
+    const c=mid-(r.left+r.width/2);
+    const nx=Math.abs(c)<=8?{d:c,at:mid}:mvNear(xs(),others.flatMap(o=>[o.left,o.left+o.width/2,o.right]));
+    const ny=mvNear(ys(),others.flatMap(o=>[o.top,o.top+o.height/2,o.bottom]));
+    if(nx){ sx=Math.round(nx.d); vx=nx.at; } if(ny){ sy=Math.round(ny.d); hy=ny.at; }
+  }
+  const off=Math.round(r.left+r.width/2+sx-mid), ok=Math.abs(off)<=1;
+  mvLine('v mid'+(ok?' ok':''),mid);
+  if(vx!==null&&Math.abs(vx-mid)>1) mvLine('v',vx);
+  if(hy!==null) mvLine('h',hy);
+  const t=document.createElement('div'); t.id='mvTip';
+  t.textContent=(ok?'✓ Na środku strony':`${Math.abs(off)} px na ${off<0?'lewo':'prawo'} od środka`)+(hy!==null?' · ✓ w osi poziomej':'')+(vx!==null&&Math.abs(vx-mid)>1?' · ✓ w osi pionowej':'');
+  document.body.appendChild(t);
+  return {sx,sy};
+}
 window.addEventListener('pointerdown',e=>{
   const el=mvHit(e); if(!el||e.button) return;
-  e.preventDefault(); e.stopImmediatePropagation(); TX.last=el; TX.lk='tk';
-  if(!mvWide.matches){ toast('Teksty przesuwa się na szerokim ekranie (komputer)',4000); return; }
-  const p=(D.pozycje||{})[el.dataset.tk]||{x:0,y:0};
-  MV.drag={el,sx:e.pageX,sy:e.pageY,x:p.x,y:p.y,nx:p.x,ny:p.y,moved:false};
+  e.preventDefault(); e.stopImmediatePropagation(); if(el.dataset.tk){ TX.last=el; TX.lk='tk'; }
+  if(!mvWide.matches){ toast('Elementy przesuwa się na szerokim ekranie (komputer)',4000); return; }
+  const k=mvKey(el), p=(D.pozycje||{})[k]||{x:0,y:0};
+  MV.drag={el,k,q:el.dataset.tk?null:mvPath(el),sx:e.pageX,sy:e.pageY,x:p.x,y:p.y,nx:p.x,ny:p.y,moved:false,others:mvOthers(el)};
+  mvGuides(el,MV.drag.others,false);
 },true);
 window.addEventListener('pointermove',e=>{
   const d=MV.drag; if(!d) return;
   const dx=e.pageX-d.sx, dy=e.pageY-d.sy; if(!d.moved&&Math.hypot(dx,dy)<4) return;
   d.moved=true; d.nx=Math.round(d.x+dx); d.ny=Math.round(d.y+dy); mvSet(d.el,{x:d.nx,y:d.ny});
+  const g=mvGuides(d.el,d.others,!e.altKey); /* Alt wyłącza przyciąganie */
+  if(g.sx||g.sy){ d.nx+=g.sx; d.ny+=g.sy; mvSet(d.el,{x:d.nx,y:d.ny}); }
 },true);
 window.addEventListener('pointerup',()=>{
-  const d=MV.drag; MV.drag=null; if(!d||!d.moved) return;
-  mvSave(P=>{ P[d.el.dataset.tk]={x:d.nx,y:d.ny}; });
+  const d=MV.drag; MV.drag=null; setTimeout(mvClear,900); if(!d||!d.moved) return;
+  mvSave(P=>{ P[d.k]=d.q?{x:d.nx,y:d.ny,q:d.q}:{x:d.nx,y:d.ny}; });
 },true);
-window.addEventListener('pointercancel',()=>{ MV.drag=null; mvApply(); },true);
+window.addEventListener('pointercancel',()=>{ MV.drag=null; mvClear(); mvApply(); },true);
 window.addEventListener('click',e=>{ if(mvHit(e)){ e.preventDefault(); e.stopImmediatePropagation(); } },true);
 window.addEventListener('dblclick',e=>{
   const el=mvHit(e); if(!el) return; e.preventDefault(); e.stopImmediatePropagation();
-  mvSave(P=>{ delete P[el.dataset.tk]; },'Tekst wrócił na miejsce');
+  const k=mvKey(el); mvSave(P=>{ delete P[k]; },'Element wrócił na miejsce');
 },true);
 
 /* ---------- rozmiar i czcionka tekstów (tryb edycji) ----------
@@ -5299,7 +5364,7 @@ function txBuild(){
 <button type="button" class="btn2 btn-sm" id="ftPlus" title="Powiększ tekst">A+</button>
 <label class="sr" for="ftSel">Czcionka</label><select id="ftSel"><option value="-" selected disabled>Czcionka…</option><option value="">Domyślna</option>${Object.keys(FT).map(k=>`<option value="${k}">${FT[k][0]}</option>`).join('')}</select>
 <button type="button" class="btn2 btn-sm" id="ftUp">Wgraj czcionkę F1</button><input type="file" id="ftFile" accept=".woff2,.woff,.ttf,.otf" hidden>
-<button type="button" class="btn2 btn-sm" id="mvBtn" aria-pressed="false">Przesuń teksty</button>
+<button type="button" class="btn2 btn-sm" id="mvBtn" aria-pressed="false">Przesuwaj elementy</button>
 <button type="button" class="btn2 btn-sm" id="mvReset">Wyzeruj położenia</button>
 <button type="button" class="btn2 btn-sm" data-tx="liga">Ustawienia ligi</button>
 <button type="button" class="btn btn-sm" data-tx="off">Zakończ edycję</button></span>
@@ -5311,8 +5376,8 @@ function txBuild(){
   $('#ftSel').addEventListener('change',e=>{ const f=e.target.value; e.target.value='-'; ftChange(v=>{ v.f=f; }); });
   $('#ftUp').addEventListener('click',()=>$('#ftFile').click());
   $('#ftFile').addEventListener('change',e=>{ ftFile(e.target.files[0]); e.target.value=''; });
-  $('#mvBtn').addEventListener('click',()=>{ const on=!MV.on; if(on){ txStop(); txBtnClose(); nxStop(); nxBarClose(); txUI(); } mvMode(on); if(on) toast('Przeciągnij tekst w nowe miejsce. Dwuklik przywraca go na miejsce.',4000); });
-  $('#mvReset').addEventListener('click',()=>mvSave(P=>{ Object.keys(P).forEach(k=>delete P[k]); },'Wszystkie teksty wróciły na miejsce'));
+  $('#mvBtn').addEventListener('click',()=>{ const on=!MV.on; if(on){ txStop(); txBtnClose(); nxStop(); nxBarClose(); txUI(); } mvMode(on); if(on) toast('Przeciągnij dowolny element. Dwuklik przywraca go na miejsce, Alt wyłącza przyciąganie.',4000); });
+  $('#mvReset').addEventListener('click',()=>mvSave(P=>{ Object.keys(P).forEach(k=>delete P[k]); },'Wszystko wróciło na miejsce'));
   $('#txFmt').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.col) txColor(b.dataset.col); else if(b.dataset.fmt) txFmt(b.dataset.fmt); });
   $('#txCol').addEventListener('input',e=>txColor(e.target.value));
   $('#txGo').addEventListener('change',e=>{txStop(); txBtnClose(); nxStop(); nxBarClose(); location.hash=e.target.value==='start'?'#/':'#/'+e.target.value;});
