@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- ZABEZPIECZENIA: polityka treści (CSP). Strona łączy się tylko z adresami wymienionymi w connect-src.
      Zmieniasz adres bazy, Workera lub źródła danych RLT? Dopisz jego host w connect-src (tu i w pliku _headers). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; font-src 'self' data:; connect-src 'self' https://live-rlt-aed3d-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.workers.dev https://challenges.cloudflare.com https://api.github.com https://discord.com; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://player.twitch.tv https://clips.twitch.tv; object-src 'none'; media-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; font-src 'self' data:; connect-src 'self' https://live-rlt-aed3d-default-rtdb.europe-west1.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.workers.dev https://challenges.cloudflare.com https://api.github.com https://discord.com; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://player.twitch.tv https://clips.twitch.tv; object-src 'none'; media-src 'self' https:; manifest-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>DAD Racing League — liga F1 25</title>
 <meta name="description" content="DAD Racing League — liga F1 25. Kalendarz 24 Grand Prix, stawka 11 zespołów, wyniki, klasyfikacje, regulamin i zapisy na sezon 1.">
@@ -586,6 +586,10 @@ body.tx-on.mv-mode :is(main,header,footer) *{cursor:move;touch-action:none;user-
 #szBox [data-sz=y]{bottom:-9px;left:calc(50% - 8px);cursor:ns-resize}
 #szBox [data-sz=xy]{right:-9px;bottom:-9px;cursor:nwse-resize}
 #bgLay{position:fixed;inset:0;z-index:-1;pointer-events:none;background:center/cover no-repeat}
+#bgLay{overflow:hidden}
+#bgLay video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#bgLay iframe{position:absolute;top:50%;left:50%;width:max(100vw,177.78vh);height:max(100vh,56.25vw);transform:translate(-50%,-50%);border:0}
+#bgLay b{position:absolute;inset:0}
 body.has-bg :is(.hero,.phead,.sec.alt,.ftr){background:transparent}
 .mvG{position:fixed;z-index:98;pointer-events:none;background:#27F4D2}
 .mvG.v{top:0;bottom:0;width:1px}.mvG.h{left:0;right:0;height:1px}
@@ -624,7 +628,14 @@ h2>.ted{top:50%;transform:translateY(-50%);right:0}
 .field .kol-ed input[type=color]{width:96px;min-height:48px;height:48px;padding:3px;cursor:pointer;flex:none}
 .kol-ed .mu{flex:1 1 220px;min-width:0}.kol-ed .bad{color:#FF9A80}
 #homeImg{display:block;position:relative;max-width:100%;max-height:520px;width:auto;height:auto;margin:0 auto;border-radius:2px}
-#homeImg[hidden],.hero-stage.has-img .car,.hero-stage.has-img .speed{display:none}
+#homeImg[hidden],.hero-stage.has-img .car{display:none}
+.hero-stage.has-img[data-anim=brak] .speed{display:none}
+.hero-stage[data-anim=jazda] #homeImg{animation:imIn 1.6s cubic-bezier(.2,.8,.2,1) both,imRun .45s 1.6s ease-in-out infinite}
+.hero-stage[data-anim=przejazd] #homeImg{animation:imPass 6s linear infinite}
+.hero-stage[data-anim=przejazd]{overflow:hidden}
+@keyframes imIn{from{transform:translateX(110vw)}to{transform:none}}
+@keyframes imRun{0%,100%{transform:none}50%{transform:translate(-3px,-3px)}}
+@keyframes imPass{from{transform:translateX(100vw)}to{transform:translateX(-100vw)}}
 .logo-ed-pv.wide{width:160px}.logo-ed-pv.wide img{max-width:150px}
 .logo-ed{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:14px;border:1px solid var(--line2);border-radius:2px;background:var(--bg)}
 .logo-ed-pv{width:84px;height:84px;display:grid;place-items:center;flex:none;background:#0A0A0C;border:1px solid var(--line)}
@@ -4113,6 +4124,9 @@ function renderHomeImg(){
   const img=$('#homeImg'), src=logoSrc(D.obraz);
   if(!src) img.removeAttribute('src'); else if(img.getAttribute('src')!==src) img.setAttribute('src',src);
   img.hidden=!src; img.parentElement.classList.toggle('has-img',!!src);
+  const an=!src?'':['przejazd','brak'].includes(D.anim)?D.anim:'jazda';
+  img.parentElement.dataset.anim=an;
+  const sel=document.getElementById('anSel'); if(sel) sel.value=an||'jazda';
 }
 /* zmniejszamy do maks. 1600 px i pilnujemy, żeby zapis był lżejszy niż ok. 300 tys. znaków */
 function imgRead(f){
@@ -4377,13 +4391,39 @@ function ftFile(f){
 /* ---------- tło strony (tryb edycji) ----------
    D.tlo = obraz (data:image), D.tloDim = przyciemnienie 0–95%. */
 function bgDim(){ const v=Number(D.tloDim); return Number.isFinite(v)?Math.min(95,Math.max(0,v)):60; }
+/* D.wideo = link do YouTube albo adres / nazwa pliku MP4 lub WebM */
+function bgVideo(v){
+  v=String(v||'').trim(); if(!v) return null;
+  const y=v.match(/^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/i);
+  if(y) return {yt:y[1]};
+  if(/^(https:\/\/[^\s"'<>]+|[\w][\w .\/-]*)\.(mp4|webm)(\?[^\s"'<>]*)?$/i.test(v)&&!v.includes('..')) return {file:v};
+  return null;
+}
 function bgApply(dim){
-  const src=logoSrc(D.tlo); let l=document.getElementById('bgLay');
-  document.body.classList.toggle('has-bg',!!src);
-  if(!src){ if(l) l.remove(); }
-  else { if(!l){ l=document.createElement('div'); l.id='bgLay'; l.setAttribute('aria-hidden','true'); document.body.prepend(l); }
-    const a=(dim??bgDim())/100; l.style.backgroundImage=`linear-gradient(rgba(10,10,12,${a}),rgba(10,10,12,${a})),url("${src}")`; }
+  const src=logoSrc(D.tlo), still=matchMedia('(prefers-reduced-motion: reduce)').matches, vid=still?null:bgVideo(D.wideo);
+  let l=document.getElementById('bgLay');
+  document.body.classList.toggle('has-bg',!!(src||vid));
+  if(!src&&!vid){ if(l) l.remove(); }
+  else {
+    if(!l){ l=document.createElement('div'); l.id='bgLay'; l.setAttribute('aria-hidden','true'); l.appendChild(document.createElement('b')); document.body.prepend(l); }
+    l.style.backgroundImage=src?`url("${src}")`:'';
+    const key=vid?(vid.yt||vid.file):'';
+    if((l.dataset.v||'')!==key){ l.dataset.v=key; l.querySelectorAll('video,iframe').forEach(x=>x.remove());
+      if(vid&&vid.yt){ const f=document.createElement('iframe'); f.allow='autoplay; encrypted-media'; f.tabIndex=-1; f.referrerPolicy='strict-origin-when-cross-origin';
+        f.src=`https://www.youtube-nocookie.com/embed/${vid.yt}?autoplay=1&mute=1&loop=1&playlist=${vid.yt}&controls=0&playsinline=1&rel=0&disablekb=1`; l.prepend(f); }
+      else if(vid){ const m=document.createElement('video'); m.muted=true; m.autoplay=true; m.loop=true; m.playsInline=true; m.src=vid.file;
+        m.addEventListener('error',()=>{ m.remove(); if(TX.on) toast('Nie udało się wczytać wideo. Sprawdź adres lub nazwę pliku.',5000); });
+        l.prepend(m); m.play().catch(()=>{}); }
+    }
+    l.querySelector('b').style.background=`rgba(10,10,12,${(dim??bgDim())/100})`;
+  }
   const r=document.getElementById('bgRange'); if(r&&dim==null) r.value=bgDim();
+}
+function bgAsk(){
+  const v=prompt('Wklej link do YouTube albo adres / nazwę pliku MP4 lub WebM (np. tlo.mp4).\nZostaw puste, żeby usunąć wideo.',D.wideo||'');
+  if(v===null) return; const t=v.trim();
+  if(t&&!bgVideo(t)){ toast('To nie wygląda na link YouTube ani plik MP4/WebM',5000); return; }
+  bgSave(u=>{ if(t) u.wideo=t; else delete u.wideo; },t?'Zapisano wideo w tle':'Usunięto wideo');
 }
 function bgSave(fn,msg){
   txQ=txQ.then(async()=>{
@@ -5449,7 +5489,9 @@ function txBuild(){
 <label class="lbl" for="ftColor">Kolor</label><input type="color" id="ftColor" value="#ffffff">
 <label class="sr" for="ftWeight">Grubość</label><select id="ftWeight"><option value="-" selected disabled>Grubość…</option><option value="">Domyślna</option><option value="300">Cienka</option><option value="400">Normalna</option><option value="600">Półgruba</option><option value="700">Gruba</option><option value="900">Bardzo gruba</option></select>
 <button type="button" class="btn2 btn-sm" id="ftReset">Wyczyść styl napisu</button>
+<label class="lbl" for="anSel">Ruch bolidu</label><select id="anSel"><option value="jazda">Wjazd i jazda w miejscu</option><option value="przejazd">Przejazd przez ekran</option><option value="brak">Bez ruchu</option></select>
 <button type="button" class="btn2 btn-sm" id="bgUp">Dodaj tło</button><input type="file" id="bgFile" accept="image/*" hidden>
+<button type="button" class="btn2 btn-sm" id="bgVidBtn">Wideo w tle</button>
 <label class="lbl" for="bgRange">Przyciemnienie</label><input type="range" id="bgRange" min="0" max="95" step="5" value="60">
 <button type="button" class="btn2 btn-sm" id="bgRm">Usuń tło</button>
 <button type="button" class="btn2 btn-sm" id="mvBtn" aria-pressed="false">Przesuwaj elementy</button>
@@ -5467,11 +5509,14 @@ function txBuild(){
   $('#ftColor').addEventListener('change',e=>{ const c=e.target.value; ftChange(v=>{ v.c=c; }); });
   $('#ftWeight').addEventListener('change',e=>{ const w=e.target.value; e.target.value='-'; ftChange(v=>{ v.w=Number(w)||0; }); });
   $('#ftReset').addEventListener('click',()=>ftChange(v=>{ Object.keys(v).forEach(x=>delete v[x]); }));
+  $('#anSel').value=['przejazd','brak'].includes(D.anim)?D.anim:'jazda';
+  $('#anSel').addEventListener('change',e=>{ const a=e.target.value; bgSave(u=>{ u.anim=a; },'Zapisano ruch bolidu'); });
   $('#bgUp').addEventListener('click',()=>$('#bgFile').click());
   $('#bgFile').addEventListener('change',e=>{ bgFile(e.target.files[0]); e.target.value=''; });
   $('#bgRange').addEventListener('input',e=>bgApply(Number(e.target.value)));
   $('#bgRange').addEventListener('change',e=>{ const v=Number(e.target.value); bgSave(u=>{ u.tloDim=v; },'Zapisano przyciemnienie'); });
-  $('#bgRm').addEventListener('click',()=>bgSave(u=>{ delete u.tlo; delete u.tloDim; },'Usunięto tło'));
+  $('#bgVidBtn').addEventListener('click',bgAsk);
+  $('#bgRm').addEventListener('click',()=>bgSave(u=>{ delete u.tlo; delete u.tloDim; delete u.wideo; },'Usunięto tło'));
   $('#mvBtn').addEventListener('click',()=>{ const on=!MV.on; if(on){ txStop(); txBtnClose(); nxStop(); nxBarClose(); txUI(); } mvMode(on); if(on) toast('Przeciągnij dowolny element. Dwuklik przywraca go na miejsce, Alt wyłącza przyciąganie.',4000); });
   $('#mvReset').addEventListener('click',()=>mvSave(P=>{ Object.keys(P).forEach(k=>delete P[k]); },'Wszystko wróciło na miejsce'));
   $('#txFmt').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.col) txColor(b.dataset.col); else if(b.dataset.fmt) txFmt(b.dataset.fmt); });
