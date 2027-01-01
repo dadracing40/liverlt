@@ -576,6 +576,8 @@ html[data-lk~="live"] a[href="#/live"],html[data-lk~="live"] a[href^="#/live/"],
 /* tryb edycji tekstów (admin) */
 body.tx-on.mv-mode :is(main,header,footer) *{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
 .mv-on{z-index:2}
+#bgLay{position:fixed;inset:0;z-index:-1;pointer-events:none;background:center/cover no-repeat}
+body.has-bg :is(.hero,.phead,.sec.alt,.ftr){background:transparent}
 .mvG{position:fixed;z-index:98;pointer-events:none;background:#27F4D2}
 .mvG.v{top:0;bottom:0;width:1px}.mvG.h{left:0;right:0;height:1px}
 .mvG.mid{background:#FF6EC7}.mvG.ok{background:#2ECC71;width:3px}
@@ -4315,6 +4317,29 @@ function ftFile(f){
   fr.readAsDataURL(f);
 }
 
+/* ---------- tło strony (tryb edycji) ----------
+   D.tlo = obraz (data:image), D.tloDim = przyciemnienie 0–95%. */
+function bgDim(){ const v=Number(D.tloDim); return Number.isFinite(v)?Math.min(95,Math.max(0,v)):60; }
+function bgApply(dim){
+  const src=logoSrc(D.tlo); let l=document.getElementById('bgLay');
+  document.body.classList.toggle('has-bg',!!src);
+  if(!src){ if(l) l.remove(); }
+  else { if(!l){ l=document.createElement('div'); l.id='bgLay'; l.setAttribute('aria-hidden','true'); document.body.prepend(l); }
+    const a=(dim??bgDim())/100; l.style.backgroundImage=`linear-gradient(rgba(10,10,12,${a}),rgba(10,10,12,${a})),url("${src}")`; }
+  const r=document.getElementById('bgRange'); if(r&&dim==null) r.value=bgDim();
+}
+function bgSave(fn,msg){
+  txQ=txQ.then(async()=>{
+    const n=cp(OV||{}); n.ustaw={...(n.ustaw||{})}; fn(n.ustaw);
+    try{ await admSave(n); toast(msg||'Zapisano'); }catch(e){ toast('Nie zapisano: '+(e.message||'błąd zapisu'),6000); }
+    refresh(); bgApply(); txUI();
+  });
+}
+async function bgFile(f){
+  if(!f) return;
+  try{ const d=await imgRead(f); bgSave(u=>{ u.tlo=d; },'Zapisano tło'); }catch(e){ toast(e.message,5000); }
+}
+
 /* ---------- panel admina (#/admin): ręczne dodawanie i usuwanie, zapis w Firebase (live-timing nie jest potrzebny) ---------- */
 let OV={}, PUBOV={}, ovSig=''; const LS_OV='drl-ov'+LG.ls; /* OV = węzeł publiczny (PUBOV) + kalendarz prywatny (PRIV), składane w ovBuild() */
 /* Firebase oddaje obiekt z małymi liczbowymi kluczami (np. numery rund: kalendarz/1) jako tablicę z pustym miejscem (null) na początku.
@@ -4957,7 +4982,7 @@ function txInit(){
 /* teksty, które skrypt strony sam zmienia (np. liczniki), obsługuje warstwa "napisy" */
 function txCheck(){ $$('[data-tk]').forEach(el=>{ if(TX.own.has(el)&&TX.own.get(el)!==txOwn(el)) el.removeAttribute('data-tk'); }); TX.own.clear(); }
 function txApply(){
-  if(DEMO) return; const T=txT(); ftApply(); mvApply();
+  if(DEMO) return; const T=txT(); bgApply(); ftApply(); mvApply();
   $$('[data-tk]').forEach(el=>{ if(el===TX.cur) return; const k=el.dataset.tk, has=txHasK(k), o=TX.orig.get(k);
     el.classList.toggle('tx-mod',has);
     if(!has){ if(o==null||el.innerHTML===o) return; if(txNorm(el.innerHTML)!==txNorm(o)) el.innerHTML=o; return; }
@@ -5364,6 +5389,9 @@ function txBuild(){
 <button type="button" class="btn2 btn-sm" id="ftPlus" title="Powiększ tekst">A+</button>
 <label class="sr" for="ftSel">Czcionka</label><select id="ftSel"><option value="-" selected disabled>Czcionka…</option><option value="">Domyślna</option>${Object.keys(FT).map(k=>`<option value="${k}">${FT[k][0]}</option>`).join('')}</select>
 <button type="button" class="btn2 btn-sm" id="ftUp">Wgraj czcionkę F1</button><input type="file" id="ftFile" accept=".woff2,.woff,.ttf,.otf" hidden>
+<button type="button" class="btn2 btn-sm" id="bgUp">Dodaj tło</button><input type="file" id="bgFile" accept="image/*" hidden>
+<label class="lbl" for="bgRange">Przyciemnienie</label><input type="range" id="bgRange" min="0" max="95" step="5" value="60">
+<button type="button" class="btn2 btn-sm" id="bgRm">Usuń tło</button>
 <button type="button" class="btn2 btn-sm" id="mvBtn" aria-pressed="false">Przesuwaj elementy</button>
 <button type="button" class="btn2 btn-sm" id="mvReset">Wyzeruj położenia</button>
 <button type="button" class="btn2 btn-sm" data-tx="liga">Ustawienia ligi</button>
@@ -5376,6 +5404,11 @@ function txBuild(){
   $('#ftSel').addEventListener('change',e=>{ const f=e.target.value; e.target.value='-'; ftChange(v=>{ v.f=f; }); });
   $('#ftUp').addEventListener('click',()=>$('#ftFile').click());
   $('#ftFile').addEventListener('change',e=>{ ftFile(e.target.files[0]); e.target.value=''; });
+  $('#bgUp').addEventListener('click',()=>$('#bgFile').click());
+  $('#bgFile').addEventListener('change',e=>{ bgFile(e.target.files[0]); e.target.value=''; });
+  $('#bgRange').addEventListener('input',e=>bgApply(Number(e.target.value)));
+  $('#bgRange').addEventListener('change',e=>{ const v=Number(e.target.value); bgSave(u=>{ u.tloDim=v; },'Zapisano przyciemnienie'); });
+  $('#bgRm').addEventListener('click',()=>bgSave(u=>{ delete u.tlo; delete u.tloDim; },'Usunięto tło'));
   $('#mvBtn').addEventListener('click',()=>{ const on=!MV.on; if(on){ txStop(); txBtnClose(); nxStop(); nxBarClose(); txUI(); } mvMode(on); if(on) toast('Przeciągnij dowolny element. Dwuklik przywraca go na miejsce, Alt wyłącza przyciąganie.',4000); });
   $('#mvReset').addEventListener('click',()=>mvSave(P=>{ Object.keys(P).forEach(k=>delete P[k]); },'Wszystko wróciło na miejsce'));
   $('#txFmt').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.col) txColor(b.dataset.col); else if(b.dataset.fmt) txFmt(b.dataset.fmt); });
