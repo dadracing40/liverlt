@@ -913,7 +913,7 @@ footer{border-top:3px solid var(--ac)}
 <div class="row"><a class="btn" data-zap href="#/zapisy">Zapisz się na sezon <i data-i="arrow"></i></a><a class="btn2" data-cal href="#/kalendarz">Kalendarz</a></div>
 </div>
 </div>
-<div class="wrap hero-stage">
+<div class="wrap hero-stage bez-bolidu">
 <div class="speed" aria-hidden="true"><i style="top:6%;width:46%;animation-delay:0s"></i><i style="top:22%;width:30%;animation-delay:.7s"></i><i style="top:40%;width:52%;animation-delay:1.3s"></i><i style="top:58%;width:36%;animation-delay:.3s"></i><i style="top:76%;width:44%;animation-delay:1.8s"></i><i style="top:92%;width:28%;animation-delay:1s"></i></div>
 <div id="homeImg" hidden><img id="homeImgPic" alt="Obrazek ligi"></div>
 <div class="car"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" role="img" aria-label="Ilustracja bolidu DAD Racing League">
@@ -4130,7 +4130,7 @@ function renderHomeImg(){
   const box=$('#homeImg'), img=$('#homeImgPic'), src=logoSrc(D.obraz);
   if(!src) img.removeAttribute('src'); else if(img.getAttribute('src')!==src) img.setAttribute('src',src);
   box.hidden=!src; box.parentElement.classList.toggle('has-img',!!src);
-  box.parentElement.classList.toggle('bez-bolidu',!!D.bezBolidu);
+  box.parentElement.classList.toggle('bez-bolidu',D.bezBolidu!==false);
   const an=!src?'':['przejazd','brak'].includes(D.anim)?D.anim:'jazda';
   box.parentElement.dataset.anim=an;
   const sel=document.getElementById('anSel'); if(sel) sel.value=an||'jazda';
@@ -4198,7 +4198,7 @@ function imgBox(){
   return `<div class="field"><label for="a_obr">Obrazek na stronie głównej (zamiast bolidu)</label><div class="logo-ed"><div class="logo-ed-pv wide" id="a_obr_pv">${s?`<img src="${esc(s)}" alt="Podgląd">`:''}</div>
 <div class="logo-ed-in"><input id="a_obr" type="file" accept="image/*"><span class="mu sm" id="a_obr_st" role="status">Wybierz obrazek i kliknij „Zapisz”.</span>
 <button type="button" class="btn2 btn-sm" data-a="obrRm">Usuń obrazek</button></div></div>
-<label style="display:flex;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="a_bez" ${D.bezBolidu?'checked':''}> <span>Bez bolidu <span class="mu sm">· bez własnego obrazka nic się tu nie pokaże</span></span></label></div>`;
+<label style="display:flex;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="a_bez" ${D.bezBolidu!==false?'checked':''}> <span>Bez bolidu <span class="mu sm">· bez własnego obrazka nic się tu nie pokaże</span></span></label></div>`;
 }
 function imgPv(msg,err){
   const s=logoSrc(OBRD.v!==undefined?OBRD.v:D.obraz), st=document.getElementById('a_obr_st');
@@ -4206,7 +4206,7 @@ function imgPv(msg,err){
   st.classList.toggle('bad',!!err); st.textContent=msg;
 }
 function imgPut(n){ const bez=document.getElementById('a_bez');
-  if(bez){ if(bez.checked) n.ustaw.bezBolidu=true; else if(OVB.snap&&OVB.snap.bezBolidu) n.ustaw.bezBolidu=false; else delete n.ustaw.bezBolidu; }
+  if(bez) n.ustaw.bezBolidu=bez.checked;
   if(OBRD.v===undefined) return;
   delete n.ustaw.kola;
   if(OBRD.v) n.ustaw.obraz=OBRD.v; else delete n.ustaw.obraz; }
