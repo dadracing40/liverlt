@@ -574,6 +574,8 @@ html[data-lk~="live"] a[href="#/live"],html[data-lk~="live"] a[href^="#/live/"],
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 .adm-card{padding:24px;margin-bottom:24px}.adm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:16px}.adm-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}.adm-card .btn{margin-top:8px}.adm-card textarea{resize:vertical;font-family:ui-monospace,monospace;font-size:14px}
 /* tryb edycji tekstów (admin) */
+body.tx-on.mv-mode [data-tk]{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+[data-tk].mv-on{z-index:2}
 body.tx-on [data-tk]{outline:1px dashed rgba(var(--acrgb),.45);outline-offset:3px;cursor:text}
 body.tx-on [data-tk]:hover{outline:2px dashed var(--ac)}
 body.tx-on [data-tk].tx-mod{outline-color:rgba(127,214,168,.8)}
@@ -606,6 +608,9 @@ h2>.ted{top:50%;transform:translateY(-50%);right:0}
 .kol-ed{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .field .kol-ed input[type=color]{width:96px;min-height:48px;height:48px;padding:3px;cursor:pointer;flex:none}
 .kol-ed .mu{flex:1 1 220px;min-width:0}.kol-ed .bad{color:#FF9A80}
+#homeImg{display:block;position:relative;max-width:100%;max-height:520px;width:auto;height:auto;margin:0 auto;border-radius:2px}
+#homeImg[hidden],.hero-stage.has-img .car,.hero-stage.has-img .speed{display:none}
+.logo-ed-pv.wide{width:160px}.logo-ed-pv.wide img{max-width:150px}
 .logo-ed{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:14px;border:1px solid var(--line2);border-radius:2px;background:var(--bg)}
 .logo-ed-pv{width:84px;height:84px;display:grid;place-items:center;flex:none;background:#0A0A0C;border:1px solid var(--line)}
 .logo-ed-pv img{display:block;max-width:72px;max-height:72px;object-fit:contain}
@@ -878,6 +883,7 @@ footer{border-top:3px solid var(--ac)}
 </div>
 <div class="wrap hero-stage">
 <div class="speed" aria-hidden="true"><i style="top:6%;width:46%;animation-delay:0s"></i><i style="top:22%;width:30%;animation-delay:.7s"></i><i style="top:40%;width:52%;animation-delay:1.3s"></i><i style="top:58%;width:36%;animation-delay:.3s"></i><i style="top:76%;width:44%;animation-delay:1.8s"></i><i style="top:92%;width:28%;animation-delay:1s"></i></div>
+<img id="homeImg" alt="Obrazek ligi" hidden>
 <div class="car"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" role="img" aria-label="Ilustracja bolidu DAD Racing League">
   <defs>
     <linearGradient id="cBody" x1="0" y1="0" x2="0" y2="1">
@@ -1861,6 +1867,7 @@ function renderTop(){
 }
 function renderStart(){
   const n=ST.next;
+  safe('start: obrazek',renderHomeImg);
   safe('start: pasek sezonu',renderSeason);
   safe('start: lider i ostatni wyścig',renderTop);
   safe('start: następny wyścig',()=>{
@@ -4085,6 +4092,108 @@ document.addEventListener('change',async e=>{ const t=e.target; if(!t||t.type!==
   const f=t.files&&t.files[0]; if(!f) return;
   try{ LOGOD.v=await logoRead(f); logoPv(t.id); }catch(x){ t.value=''; logoPv(t.id,x.message||'Nie udało się wczytać pliku.'); } });
 
+/* ---------- obrazek na stronie głównej ----------
+   D.obraz = obraz wgrany w panelu admina (data:image), pokazywany zamiast bolidu. Pusto = bolid. */
+function renderHomeImg(){
+  const img=$('#homeImg'), src=logoSrc(D.obraz);
+  if(!src) img.removeAttribute('src'); else if(img.getAttribute('src')!==src) img.setAttribute('src',src);
+  img.hidden=!src; img.parentElement.classList.toggle('has-img',!!src);
+}
+/* zmniejszamy do maks. 1600 px i pilnujemy, żeby zapis był lżejszy niż ok. 300 tys. znaków */
+function imgRead(f){
+  return new Promise((ok,no)=>{
+    if(!f||!/^image\//.test(f.type)) return no(new Error('Wybierz plik graficzny.'));
+    if(f.size>20*1024*1024) return no(new Error('Plik jest za duży (maksymalnie 20 MB).'));
+    const fr=new FileReader(); fr.onerror=()=>no(new Error('Nie udało się odczytać pliku.'));
+    fr.onload=()=>{ const im=new Image(); im.onerror=()=>no(new Error('Przeglądarka nie otworzyła tego obrazu. Zapisz go jako JPG lub PNG.'));
+      im.onload=()=>{ try{
+        const w0=im.naturalWidth||1200, h0=im.naturalHeight||675;
+        for(const mx of [1600,1280,960,720,540]){
+          const k=Math.min(1,mx/Math.max(w0,h0)), c=document.createElement('canvas');
+          c.width=Math.max(1,Math.round(w0*k)); c.height=Math.max(1,Math.round(h0*k));
+          c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+          for(const q of [.85,.7]){
+            let out=c.toDataURL('image/webp',q);
+            if(!/^data:image\/webp/.test(out)) out=c.toDataURL('image/jpeg',q); /* starsze przeglądarki bez WebP */
+            if(out.length<=300000) return ok(out);
+          }
+        }
+        no(new Error('Nie udało się wystarczająco zmniejszyć obrazu.'));
+      }catch(_){ no(new Error('Nie udało się przetworzyć obrazu.')); } };
+      im.src=fr.result; };
+    fr.readAsDataURL(f); });
+}
+/* OBRD.v: undefined = bez zmian, '' = usuń, tekst = nowy obrazek (zapisze się po kliknięciu „Zapisz”) */
+const OBRD={v:undefined};
+function imgBox(){
+  const s=logoSrc(OBRD.v!==undefined?OBRD.v:D.obraz);
+  return `<div class="field"><label for="a_obr">Obrazek na stronie głównej (zamiast bolidu)</label><div class="logo-ed"><div class="logo-ed-pv wide" id="a_obr_pv">${s?`<img src="${esc(s)}" alt="Podgląd">`:''}</div>
+<div class="logo-ed-in"><input id="a_obr" type="file" accept="image/*"><span class="mu sm" id="a_obr_st" role="status">Wybierz obrazek i kliknij „Zapisz”.</span>
+<button type="button" class="btn2 btn-sm" data-a="obrRm">Usuń obrazek (wróć do bolidu)</button></div></div></div>`;
+}
+function imgPv(msg,err){
+  const s=logoSrc(OBRD.v!==undefined?OBRD.v:D.obraz), st=document.getElementById('a_obr_st');
+  document.getElementById('a_obr_pv').innerHTML=s?`<img src="${esc(s)}" alt="Podgląd">`:'';
+  st.classList.toggle('bad',!!err); st.textContent=msg;
+}
+function imgPut(n){ if(OBRD.v===undefined) return;
+  if(OBRD.v) n.ustaw.obraz=OBRD.v; else delete n.ustaw.obraz; }
+document.addEventListener('change',async e=>{ const t=e.target; if(!t||t.id!=='a_obr') return;
+  const f=t.files&&t.files[0]; if(!f) return;
+  try{ OBRD.v=await imgRead(f); imgPv('Obrazek wczytany. Kliknij „Zapisz”.'); }catch(x){ t.value=''; imgPv(x.message,true); } });
+
+/* ---------- przesuwanie tekstów (tryb edycji) ----------
+   D.pozycje = {klucz tekstu: {x, y}} w pikselach. Działa od 900 px szerokości; na telefonach teksty zostają na miejscu, żeby nie uciekały z ekranu. */
+const MV={on:false,drag:null}, mvWide=matchMedia('(min-width:900px)');
+function mvSet(el,p){
+  const on=!!(p&&(p.x||p.y));
+  if(!on&&!el.classList.contains('mv-on')) return;
+  el.classList.toggle('mv-on',on);
+  el.style.translate=on?`${Number(p.x)||0}px ${Number(p.y)||0}px`:'';
+  if(!on){ el.style.position=''; el.style.display=''; return; }
+  const cs=getComputedStyle(el);
+  if(cs.position==='static') el.style.position='relative';
+  if(cs.display==='inline') el.style.display='inline-block'; /* translate nie działa na elementach inline */
+}
+function mvApply(){ const P=D.pozycje||{}; $$('[data-tk]').forEach(el=>mvSet(el,mvWide.matches?P[el.dataset.tk]:null)); }
+mvWide.addEventListener('change',mvApply);
+function mvSave(change,msg){
+  txQ=txQ.then(async()=>{
+    const n=cp(OV||{}); n.ustaw={...(n.ustaw||{})};
+    const P={...(n.ustaw.pozycje||{})}; change(P);
+    if(Object.keys(P).length) n.ustaw.pozycje=P; else delete n.ustaw.pozycje;
+    try{ await admSave(n); toast(msg||'Zapisano położenie'); }catch(e){ toast('Nie zapisano: '+(e.message||'błąd zapisu'),6000); }
+    refresh(); mvApply(); txUI();
+  });
+}
+function mvMode(on){
+  MV.on=on; MV.drag=null; document.body.classList.toggle('mv-mode',on);
+  const b=document.getElementById('mvBtn'); if(b){ b.setAttribute('aria-pressed',on); b.textContent=on?'Gotowe z przesuwaniem':'Przesuń teksty'; }
+}
+const mvHit=e=>MV.on&&TX.on&&e.target.closest&&!e.target.closest('#txBar')?e.target.closest('[data-tk]'):null;
+window.addEventListener('pointerdown',e=>{
+  const el=mvHit(e); if(!el||e.button) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if(!mvWide.matches){ toast('Teksty przesuwa się na szerokim ekranie (komputer)',4000); return; }
+  const p=(D.pozycje||{})[el.dataset.tk]||{x:0,y:0};
+  MV.drag={el,sx:e.pageX,sy:e.pageY,x:p.x,y:p.y,nx:p.x,ny:p.y,moved:false};
+},true);
+window.addEventListener('pointermove',e=>{
+  const d=MV.drag; if(!d) return;
+  const dx=e.pageX-d.sx, dy=e.pageY-d.sy; if(!d.moved&&Math.hypot(dx,dy)<4) return;
+  d.moved=true; d.nx=Math.round(d.x+dx); d.ny=Math.round(d.y+dy); mvSet(d.el,{x:d.nx,y:d.ny});
+},true);
+window.addEventListener('pointerup',()=>{
+  const d=MV.drag; MV.drag=null; if(!d||!d.moved) return;
+  mvSave(P=>{ P[d.el.dataset.tk]={x:d.nx,y:d.ny}; });
+},true);
+window.addEventListener('pointercancel',()=>{ MV.drag=null; mvApply(); },true);
+window.addEventListener('click',e=>{ if(mvHit(e)){ e.preventDefault(); e.stopImmediatePropagation(); } },true);
+window.addEventListener('dblclick',e=>{
+  const el=mvHit(e); if(!el) return; e.preventDefault(); e.stopImmediatePropagation();
+  mvSave(P=>{ delete P[el.dataset.tk]; },'Tekst wrócił na miejsce');
+},true);
+
 /* ---------- panel admina (#/admin): ręczne dodawanie i usuwanie, zapis w Firebase (live-timing nie jest potrzebny) ---------- */
 let OV={}, PUBOV={}, ovSig=''; const LS_OV='drl-ov'+LG.ls; /* OV = węzeł publiczny (PUBOV) + kalendarz prywatny (PRIV), składane w ovBuild() */
 /* Firebase oddaje obiekt z małymi liczbowymi kluczami (np. numery rund: kalendarz/1) jako tablicę z pustym miejscem (null) na początku.
@@ -4434,7 +4543,7 @@ function admTab(){
   }
   if(t==='set'){
     const L=D.linki||{};
-    return `<div class="card adm-card"><h2 class="tw h3">Ustawienia ligi</h2><div class="adm-grid">${fld('a_naz','Nazwa ligi',D.nazwa)}${fld('a_sez','Numer sezonu',D.sezon,'number')}</div>${logoBox('a_logo')}${kolorBox('a_kol')}<label style="display:flex;gap:10px;align-items:center;margin:16px 0"><input type="checkbox" id="a_zap" ${D.zapisyOtwarte?'checked':''}> <span>Zapisy otwarte <span class="mu sm">· odznacz i zapisz, żeby zablokować formularz zapisów</span></span></label><label style="display:flex;gap:10px;align-items:center;margin:0 0 16px"><input type="checkbox" id="a_kal" ${D.kalendarzWidoczny?'checked':''}> <span>Kalendarz widoczny <span class="mu sm">· odznacz i zapisz, żeby ukryć kalendarz przed odwiedzającymi (admin widzi go zawsze)</span></span></label><div class="adm-grid">${['discord','youtube','twitch','instagram','facebook','tiktok'].map(k=>fld('a_l_'+k,cap(k),L[k]||'')).join('')}</div>${D.webhook?'<div class="errs" role="status" style="margin-bottom:16px"><span>W bazie jest zapisany stary webhook zgłoszeń, który był publicznie widoczny. Kliknij Zapisz, żeby go usunąć, a na Discordzie usuń ten webhook i utwórz nowy. Nowy adres wpisz tylko w sekretach Workera Cloudflare.</span></div>':''}<div class="adm-grid">${fld('a_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${fld('a_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>${area('a_ust','Ustawienia lobby (każde w osobnym wierszu, np. Pogoda: Dynamiczna)',(D.ustawienia||[]).map(([k,v])=>k+': '+v).join('\n'),10)}<button type="button" class="btn btn-sm" data-a="saveSet">Zapisz</button></div>`;
+    return `<div class="card adm-card"><h2 class="tw h3">Ustawienia ligi</h2><div class="adm-grid">${fld('a_naz','Nazwa ligi',D.nazwa)}${fld('a_sez','Numer sezonu',D.sezon,'number')}</div>${logoBox('a_logo')}${imgBox()}${kolorBox('a_kol')}<label style="display:flex;gap:10px;align-items:center;margin:16px 0"><input type="checkbox" id="a_zap" ${D.zapisyOtwarte?'checked':''}> <span>Zapisy otwarte <span class="mu sm">· odznacz i zapisz, żeby zablokować formularz zapisów</span></span></label><label style="display:flex;gap:10px;align-items:center;margin:0 0 16px"><input type="checkbox" id="a_kal" ${D.kalendarzWidoczny?'checked':''}> <span>Kalendarz widoczny <span class="mu sm">· odznacz i zapisz, żeby ukryć kalendarz przed odwiedzającymi (admin widzi go zawsze)</span></span></label><div class="adm-grid">${['discord','youtube','twitch','instagram','facebook','tiktok'].map(k=>fld('a_l_'+k,cap(k),L[k]||'')).join('')}</div>${D.webhook?'<div class="errs" role="status" style="margin-bottom:16px"><span>W bazie jest zapisany stary webhook zgłoszeń, który był publicznie widoczny. Kliknij Zapisz, żeby go usunąć, a na Discordzie usuń ten webhook i utwórz nowy. Nowy adres wpisz tylko w sekretach Workera Cloudflare.</span></div>':''}<div class="adm-grid">${fld('a_lob','Lobby otwiera się (minut przed startem)',D.lobbyMin,'number','min="0"')}${fld('a_odp','Odprawa (minut przed startem)',D.odprawaMin,'number','min="0"')}</div>${area('a_ust','Ustawienia lobby (każde w osobnym wierszu, np. Pogoda: Dynamiczna)',(D.ustawienia||[]).map(([k,v])=>k+': '+v).join('\n'),10)}<button type="button" class="btn btn-sm" data-a="saveSet">Zapisz</button></div>`;
   }
   return `<div class="card adm-card"><h2 class="tw h3">Wszystkie ręczne zmiany (JSON)</h2><p class="mu sm">Dla zaawansowanych. Klucz <code>ustaw</code> nadpisuje dowolne pole bloku DANE LIGI (np. <code>ustawienia</code>, <code>zespoly</code>, <code>linki</code>). Pozostałe klucze: <code>dodaj</code>, <code>usun</code>, <code>zmien</code>, <code>kalendarz</code>, <code>wyniki</code>, <code>teksty</code> i <code>napisy</code> (teksty zmienione w trybie edycji).</p>${area('a_json','',JSON.stringify(OV||{},null,2),16)}<div class="row" style="margin-top:20px"><button type="button" class="btn btn-sm" data-a="saveJson" style="margin-top:0">Zapisz JSON</button><button type="button" class="btn2 btn-sm" data-a="clearAll">Usuń wszystkie ręczne zmiany</button></div></div>`;
 }
@@ -4568,7 +4677,7 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(b&&b.closest('#admView')) admClick(b.dataset.a,b.dataset.k); });
 async function admClick(a,k){
-  if(a==='tab'){ADM.tab=k;ADM.edit=null;LOGOD.v=undefined;applyAccent();renderAdmin();if(k==='zgl') Promise.all([loadPend(true),loadShots()]).then(renderAdmin);return;}
+  if(a==='tab'){ADM.tab=k;ADM.edit=null;LOGOD.v=undefined;OBRD.v=undefined;applyAccent();renderAdmin();if(k==='zgl') Promise.all([loadPend(true),loadShots()]).then(renderAdmin);return;}
   if(a==='png'){ calPng(k); return; }
   if(a==='calImport'){ const f=document.getElementById('a_calfile'); if(f){ f.value=''; f.click(); } return; }
   if(a==='calExport'){ const p=PRIV||{kalendarz:{},usun:[]}, u=URL.createObjectURL(new Blob([JSON.stringify({kalendarz:p.kalendarz,usun:p.usun},null,2)],{type:'application/json'})), el=document.createElement('a');
@@ -4664,8 +4773,9 @@ async function admClick(a,k){
     return admDo(n=>{delete n.wyniki[ADM.round]; addTo(n.usun,'wyniki',Number(ADM.round)); dodatkiPut(n,ADM.round);},'Usunięto wyniki'); }
   if(a==='resetRes') return admDo(n=>{dodatkiPut(n,ADM.round); delete n.wyniki[ADM.round]; n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==Number(ADM.round));},'Przywrócono');
   if(a==='logoRm'){ logoRm('a_logo'); return; }
+  if(a==='obrRm'){ OBRD.v=''; document.getElementById('a_obr').value=''; imgPv('Po kliknięciu „Zapisz” wróci bolid.'); return; }
   if(a==='kolorRst'){ kolorRst('a_kol'); return; }
-  if(a==='saveSet') return admDo(n=>{logoPut(n); kolorPut(n,'a_kol'); const L={}; ['discord','youtube','twitch','instagram','facebook','tiktok'].forEach(x=>{L[x]=linkIn(x,iv('a_l_'+x));});
+  if(a==='saveSet') return admDo(n=>{logoPut(n); imgPut(n); kolorPut(n,'a_kol'); const L={}; ['discord','youtube','twitch','instagram','facebook','tiktok'].forEach(x=>{L[x]=linkIn(x,iv('a_l_'+x));});
     n.ustaw.nazwa=iv('a_naz')||D.nazwa; n.ustaw.sezon=Number(iv('a_sez'))||D.sezon; n.ustaw.zapisyOtwarte=!!iv('a_zap'); n.ustaw.kalendarzWidoczny=!!iv('a_kal'); n.ustaw.linki=L;
     delete n.ustaw.webhook; /* adres webhooka trzymamy w sekretach Workera, nie w publicznej bazie */
     const lb=iv('a_lob'), od=iv('a_odp'); if(lb!=='') n.ustaw.lobbyMin=Math.max(0,Number(lb)||0); if(od!=='') n.ustaw.odprawaMin=Math.max(0,Number(od)||0);
@@ -4726,7 +4836,7 @@ function txInit(){
 /* teksty, które skrypt strony sam zmienia (np. liczniki), obsługuje warstwa "napisy" */
 function txCheck(){ $$('[data-tk]').forEach(el=>{ if(TX.own.has(el)&&TX.own.get(el)!==txOwn(el)) el.removeAttribute('data-tk'); }); TX.own.clear(); }
 function txApply(){
-  if(DEMO) return; const T=txT();
+  if(DEMO) return; const T=txT(); mvApply();
   $$('[data-tk]').forEach(el=>{ if(el===TX.cur) return; const k=el.dataset.tk, has=txHasK(k), o=TX.orig.get(k);
     el.classList.toggle('tx-mod',has);
     if(!has){ if(o==null||el.innerHTML===o) return; if(txNorm(el.innerHTML)!==txNorm(o)) el.innerHTML=o; return; }
@@ -4767,7 +4877,7 @@ function txOnMode(){
 }
 function txOff(){
   txStop(); txBtnClose(); nxStop(); nxBarClose(); TX.on=false; TX.last=null; NX.last=null; TX.pend=null;
-  document.body.classList.remove('tx-on'); edClose(); $$('.ted').forEach(x=>x.remove());
+  document.body.classList.remove('tx-on'); mvMode(false); edClose(); $$('.ted').forEach(x=>x.remove());
   $$('details[data-txo]').forEach(d=>{d.open=false; delete d.dataset.txo;});
   txUI();
 }
@@ -5129,11 +5239,15 @@ function txBuild(){
 <span class="txx" id="txExtra" hidden><label class="sr" for="txScope">Gdzie zmienić</label><select id="txScope" hidden></select><button type="button" class="btn2 btn-sm" data-tx="tip" id="txTip" hidden>Zmień dymek</button><button type="button" class="btn btn-sm" data-tx="data" id="txData" hidden>Zmień dane</button></span>
 <span class="txr"><label class="sr" for="txGo">Przejdź do strony</label><select id="txGo"></select>
 <button type="button" class="btn2 btn-sm" id="txReset" data-tx="reset" disabled>Przywróć oryginał</button>
+<button type="button" class="btn2 btn-sm" id="mvBtn" aria-pressed="false">Przesuń teksty</button>
+<button type="button" class="btn2 btn-sm" id="mvReset">Wyzeruj położenia</button>
 <button type="button" class="btn2 btn-sm" data-tx="liga">Ustawienia ligi</button>
 <button type="button" class="btn btn-sm" data-tx="off">Zakończ edycję</button></span>
 <span class="mu sm txnote" id="txNote" hidden></span>
 </div></div>`);
   $('#txFab').addEventListener('click',txOnMode);
+  $('#mvBtn').addEventListener('click',()=>{ const on=!MV.on; if(on){ txStop(); txBtnClose(); nxStop(); nxBarClose(); txUI(); } mvMode(on); if(on) toast('Przeciągnij tekst w nowe miejsce. Dwuklik przywraca go na miejsce.',4000); });
+  $('#mvReset').addEventListener('click',()=>mvSave(P=>{ Object.keys(P).forEach(k=>delete P[k]); },'Wszystkie teksty wróciły na miejsce'));
   $('#txFmt').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.col) txColor(b.dataset.col); else if(b.dataset.fmt) txFmt(b.dataset.fmt); });
   $('#txCol').addEventListener('input',e=>txColor(e.target.value));
   $('#txGo').addEventListener('change',e=>{txStop(); txBtnClose(); nxStop(); nxBarClose(); location.hash=e.target.value==='start'?'#/':'#/'+e.target.value;});
