@@ -634,7 +634,7 @@ h2>.ted{top:50%;transform:translateY(-50%);right:0}
 .hero-stage.kola-ust #homeImg,.hero-stage.kola-ust .kolo{animation:none!important}
 .hero-stage.kola-ust #homeImg{cursor:crosshair}
 @keyframes koloObr{to{transform:rotate(-360deg)}}
-#homeImg[hidden],.hero-stage.has-img .car{display:none}
+#homeImg[hidden],.hero-stage.has-img .car,.hero-stage.bez-bolidu .car,.hero-stage.bez-bolidu:not(.has-img){display:none}
 .hero-stage.has-img[data-anim=brak] .speed{display:none}
 .hero-stage[data-anim=jazda] #homeImg{animation:imIn 1.6s cubic-bezier(.2,.8,.2,1) both,imRun .45s 1.6s ease-in-out infinite}
 .hero-stage[data-anim=przejazd] #homeImg{animation:imPass 6s linear infinite}
@@ -4130,6 +4130,7 @@ function renderHomeImg(){
   const box=$('#homeImg'), img=$('#homeImgPic'), src=logoSrc(D.obraz);
   if(!src) img.removeAttribute('src'); else if(img.getAttribute('src')!==src) img.setAttribute('src',src);
   box.hidden=!src; box.parentElement.classList.toggle('has-img',!!src);
+  box.parentElement.classList.toggle('bez-bolidu',!!D.bezBolidu);
   const an=!src?'':['przejazd','brak'].includes(D.anim)?D.anim:'jazda';
   box.parentElement.dataset.anim=an;
   const sel=document.getElementById('anSel'); if(sel) sel.value=an||'jazda';
@@ -4196,14 +4197,17 @@ function imgBox(){
   const s=logoSrc(OBRD.v!==undefined?OBRD.v:D.obraz);
   return `<div class="field"><label for="a_obr">Obrazek na stronie głównej (zamiast bolidu)</label><div class="logo-ed"><div class="logo-ed-pv wide" id="a_obr_pv">${s?`<img src="${esc(s)}" alt="Podgląd">`:''}</div>
 <div class="logo-ed-in"><input id="a_obr" type="file" accept="image/*"><span class="mu sm" id="a_obr_st" role="status">Wybierz obrazek i kliknij „Zapisz”.</span>
-<button type="button" class="btn2 btn-sm" data-a="obrRm">Usuń obrazek (wróć do bolidu)</button></div></div></div>`;
+<button type="button" class="btn2 btn-sm" data-a="obrRm">Usuń obrazek</button></div></div>
+<label style="display:flex;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="a_bez" ${D.bezBolidu?'checked':''}> <span>Bez bolidu <span class="mu sm">· bez własnego obrazka nic się tu nie pokaże</span></span></label></div>`;
 }
 function imgPv(msg,err){
   const s=logoSrc(OBRD.v!==undefined?OBRD.v:D.obraz), st=document.getElementById('a_obr_st');
   document.getElementById('a_obr_pv').innerHTML=s?`<img src="${esc(s)}" alt="Podgląd">`:'';
   st.classList.toggle('bad',!!err); st.textContent=msg;
 }
-function imgPut(n){ if(OBRD.v===undefined) return;
+function imgPut(n){ const bez=document.getElementById('a_bez');
+  if(bez){ if(bez.checked) n.ustaw.bezBolidu=true; else if(OVB.snap&&OVB.snap.bezBolidu) n.ustaw.bezBolidu=false; else delete n.ustaw.bezBolidu; }
+  if(OBRD.v===undefined) return;
   delete n.ustaw.kola;
   if(OBRD.v) n.ustaw.obraz=OBRD.v; else delete n.ustaw.obraz; }
 document.addEventListener('change',async e=>{ const t=e.target; if(!t||t.id!=='a_obr') return;
@@ -5055,7 +5059,7 @@ async function admClick(a,k){
     return admDo(n=>{delete n.wyniki[ADM.round]; addTo(n.usun,'wyniki',Number(ADM.round)); dodatkiPut(n,ADM.round);},'Usunięto wyniki'); }
   if(a==='resetRes') return admDo(n=>{dodatkiPut(n,ADM.round); delete n.wyniki[ADM.round]; n.usun.wyniki=(n.usun.wyniki||[]).filter(x=>Number(x)!==Number(ADM.round));},'Przywrócono');
   if(a==='logoRm'){ logoRm('a_logo'); return; }
-  if(a==='obrRm'){ OBRD.v=''; document.getElementById('a_obr').value=''; imgPv('Po kliknięciu „Zapisz” wróci bolid.'); return; }
+  if(a==='obrRm'){ OBRD.v=''; document.getElementById('a_obr').value=''; imgPv('Po kliknięciu „Zapisz” obrazek zniknie.'); return; }
   if(a==='kolorRst'){ kolorRst('a_kol'); return; }
   if(a==='saveSet') return admDo(n=>{logoPut(n); imgPut(n); kolorPut(n,'a_kol'); const L={}; ['discord','youtube','twitch','instagram','facebook','tiktok'].forEach(x=>{L[x]=linkIn(x,iv('a_l_'+x));});
     n.ustaw.nazwa=iv('a_naz')||D.nazwa; n.ustaw.sezon=Number(iv('a_sez'))||D.sezon; n.ustaw.zapisyOtwarte=!!iv('a_zap'); n.ustaw.kalendarzWidoczny=!!iv('a_kal'); n.ustaw.linki=L;
